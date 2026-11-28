@@ -1635,8 +1635,11 @@ var LETTER_SIZE = /^(?:xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl|sm|md|lg)$/;
 var SITE_SUFFIX = /\s*[-|–—]\s*(?:fiyat[ıi](?!\p{L}).*|fiyatlar[ıi](?!\p{L}).*|yorumlar[ıi](?!\p{L}).*|trendyol(?!\p{L}).*|hepsiburada(?!\p{L}).*|n11(?!\p{L}).*|amazon(?:\.com\.tr)?(?!\p{L}).*|akak[çc]e(?!\p{L}).*|cimri(?!\p{L}).*|pttavm(?!\p{L}).*|teknosa(?!\p{L}).*|mediamarkt(?!\p{L}).*|vatan(?!\p{L}).*)$/iu;
 var SEO_SUFFIX = /\s+(?:en\s+ucuz\s+)?fiyat(?:[ıi]|lar[ıi])(?:\s*(?:ve|,)\s*(?:özellikleri|ozellikleri|yorumlar[ıi]))*\s*$/iu;
 var SELLER_PREFIX = /^[\p{L}\d&.'-]{2,20}\s+(?:store|shop|market|mağaza|magaza|online|outlet|butik)\s+(?=\S)/iu;
+function stripSiteSuffix(raw) {
+  return raw.replace(/\s+/g, " ").trim().replace(SITE_SUFFIX, "").replace(SEO_SUFFIX, "").replace(/\s*[-|–—]\s*$/, "").trim();
+}
 function cleanTitle(raw) {
-  let title = raw.replace(/\s+/g, " ").trim().replace(SITE_SUFFIX, "").replace(SEO_SUFFIX, "").replace(/\s*[-|–—]\s*$/, "").replace(SELLER_PREFIX, "").trim();
+  let title = stripSiteSuffix(raw).replace(SELLER_PREFIX, "").trim();
   let sponsored = false;
   const prefix = /^(?:sponsorlu(?:\s+reklam)?|sponsored|reklam)\s*[-–—:|]\s*/i;
   if (prefix.test(title)) {
@@ -3893,6 +3896,7 @@ export {
   runSearch,
   scoreOffers,
   stripGifts,
+  stripSiteSuffix,
   tokenize,
   trLower
 };
