@@ -12,7 +12,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ### Minor Changes
 
-- İsteğin panelinde "Diğer Mağazalarda Ara": telefon Akakçe'ye, Cimri'ye ve dokuz mağazaya bakar, aynı ürünü en ucuzu üstte gösterir; "+" ile bağlantı olarak eklenir.
+- İsteğin panelinde "Diğer Mağazalarda Ara": telefon ürünün cinsini satan mağazalara bakar, aynı ürünü en ucuzu üstte gösterir; "+" ile bağlantı olarak eklenir. Bağlantısı olmayan istekte adıyla satılan modeller listelenir; birine dokununca o modelin fiyatlarına bakılır.
 - Hatırlatıcılar açıksa, bir isteğin bağlantısındaki fiyat düşünce telefona bildirim gelir; fiyatlar Gital açıldığında, en çok altı saatte bir okunur.
 - Bilgisayarda gital uygun fiyat eklentisi kuruluysa, web'deki istek panelinden de "Diğer Mağazalarda Ara" ile eklentide arama açılır.
 

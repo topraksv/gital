@@ -22,12 +22,12 @@ function normalizeText(input) {
   let s = fold(input.replace(/([A-Za-zÇĞİÖŞÜçğıöşü]{3,})(?:TM|™|®)(?![A-Za-z])/g, "$1").replace(/[™®©]/g, " ")).replace(/[\u00a0\u2009\u202f\u200b]/g, " ").replace(/[’‘`´]/g, "'").replace(/[“”″]/g, '"').replace(/[–—]/g, "-").replace(/(?<![a-z0-9.])(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:litre|lt|l)(?![a-z])/g, (_m, a, b) => `${Number(a) + Number(b)} lt`).replace(
     /(?<![a-z0-9])([a-z]*\d[a-z0-9]*)\+(?=[\s,;)]|$)/g,
     (_m, model) => UNIT_TOKEN.test(model) ? `${model} ` : `${model} plus`
-  ).replace(/(?<![a-z])air\s*-?\s*fryer/g, "airfryer").replace(/(?<![a-z0-9-])([a-z]{1,4})-(\d{2,}[a-z]{0,3})(?![a-z0-9])/g, "$1$2").replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r) => ROMAN[r] ?? r);
+  ).replace(/(?<![a-z])air\s*-?\s*fryer/g, "airfryer").replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r) => ROMAN[r] ?? r);
   s = s.replace(
     /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?\s*(cm|mm)?(?![a-z0-9])/g,
-    (m, a, b, c, unit, offset, all) => (
-      // "6X 12 Parça" is a 6X model with 12 pieces, not 6×12.
-      !unit && !c && /^\s*'?\s*(?:parca|adet|li|lu|kisilik|vites|jant|telli|rafli)(?![a-z])/.test(all.slice(offset + m.length)) ? m : [a, b, c].filter((v) => Boolean(v)).map(toDecimal).join("x") + (unit ?? "")
+    (m, a, b, c, unit2, offset, all) => (
+      // "6X 12 Parça" is a 6X model with 12 pieces, not 6×12; "2 x 3 kg" is two packs of three kilos.
+      !unit2 && !c && /^\s*'?\s*(?:parca|adet|li|lu|kisilik|vites|jant|telli|rafli)(?![a-z])/.test(all.slice(offset + m.length)) ? m : !unit2 && !c && /^\s*(?:kg|gr|g|lt|litre|l|ml|cl)(?![a-z])/.test(all.slice(offset + m.length)) ? `${a} x ${b}` : [a, b, c].filter((v) => Boolean(v)).map(toDecimal).join("x") + (unit2 ?? "")
     )
   );
   s = s.replace(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:"|''|inch|inc)(?![a-z])/g, (_m, n) => `${toDecimal(n)}inc`);
@@ -35,12 +35,13 @@ function normalizeText(input) {
   s = s.replace(/(?<![a-z0-9.])(\d{1,2})\s+ram(?![a-z])/g, "$1gb ram");
   s = s.replace(
     /(?<![a-z]\d*)(\d+(?:[.,]\d+)?)\s*(gb|tb|mb|kg|gr|g|lt|litre|l|ml|w|watt|hz|mah|cm|mm|ms|nits|mp|oz)(?![a-z0-9])/g,
-    (_m, n, unit) => `${toDecimal(n)}${UNIT_ALIASES[unit] ?? unit}`
+    (_m, n, unit2) => `${toDecimal(n)}${UNIT_ALIASES[unit2] ?? unit2}`
   );
   s = s.replace(
     /(?<![a-z0-9.\-/])([a-z]{2,8})(\d{1,3})(?![a-z0-9.\-/])/g,
     (m, word, n) => GLUED_KEEP.test(word) || n.startsWith("0") ? m : `${word} ${n}`
   );
+  s = s.replace(/(?<![a-z0-9-])([a-z]{1,4})-(\d{2,}[a-z]{0,3})(?![a-z0-9])/g, "$1$2");
   return s.replace(/\s+/g, " ").trim();
 }
 function tokenize(normalized) {
@@ -265,7 +266,7 @@ var PRODUCT_TYPES = [
   t("air-conditioner", "Klima", "large-appliance", ["klima"]),
   t("boiler", "Kombi", "large-appliance", ["kombi"]),
   t("hood", "Davlumbaz", "large-appliance", ["davlumbaz", "aspirator"]),
-  t("vacuum", "S\xFCp\xFCrge", "small-appliance", ["robot supurge", "dikey supurge", "supurge"]),
+  t("vacuum", "S\xFCp\xFCrge", "small-appliance", ["robot supurge", "dikey supurge", "supurge", "robot vacuum", "vacuum cleaner"]),
   t("coffee-machine", "Kahve makinesi", "small-appliance", ["kahve makinesi", "espresso makinesi", "turk kahvesi makinesi"]),
   t("tea-machine", "\xC7ay makinesi", "small-appliance", ["cay makinesi"]),
   t("blender", "Blender", "small-appliance", ["blender", "el blender", "blender seti"]),
@@ -313,7 +314,11 @@ var PRODUCT_TYPES = [
   t("display-cabinet", "Vitrin", "furniture", ["vitrin", "vitrin dolab"]),
   t("rug", "Hal\u0131", "textile", ["hali", "kilim", "yolluk"]),
   t("doormat", "Paspas", "textile", ["kapi onu paspasi", "banyo paspasi", "paspas"]),
-  t("bedding", "Nevresim", "textile", ["nevresim takimi", "nevresim", "carsaf", "yorgan", "yastik", "battaniye", "pike"]),
+  t("bedding", "Nevresim", "textile", ["nevresim takimi", "nevresim"]),
+  t("sheet", "\xC7ar\u015Faf", "textile", ["carsaf"]),
+  t("quilt", "Yorgan", "textile", ["yorgan"]),
+  t("pillow", "Yast\u0131k", "textile", ["yastik"]),
+  t("blanket", "Battaniye", "textile", ["battaniye", "pike"]),
   t("curtain", "Perde", "textile", ["tul perde", "stor perde", "zebra perde", "zebra stor", "perde", "jaluzi", "guneslik", "stor"]),
   t("towel", "Havlu", "textile", ["plaj havlusu", "havlu", "bornoz"]),
   t("cushion", "K\u0131rlent", "textile", ["kirlent"]),
@@ -338,16 +343,30 @@ var PRODUCT_TYPES = [
   t("garden-tool", "Bah\xE7e aleti", "outdoor", ["bahce hortumu", "cim bicme makinesi"]),
   t("bicycle", "Bisiklet", "sports", ["elektrikli bisiklet", "bisiklet", "mtb"]),
   t("scooter", "Scooter", "sports", ["elektrikli scooter", "scooter"]),
-  t("fitness", "Fitness ekipman\u0131", "sports", ["kosu bandi", "kondisyon bisikleti", "dambil", "agirlik seti", "yoga mati", "pilates topu"]),
+  t("treadmill", "Ko\u015Fu band\u0131", "sports", ["kosu bandi"]),
+  t("exercise-bike", "Kondisyon bisikleti", "sports", ["kondisyon bisikleti"]),
+  t("weights", "Damb\u0131l", "sports", ["dambil", "agirlik seti"]),
+  t("yoga-mat", "Yoga mat\u0131", "sports", ["yoga mati"]),
+  t("exercise-ball", "Pilates topu", "sports", ["pilates topu"]),
   t("ball", "Top", "sports", ["futbol topu", "basketbol topu", "voleybol topu"]),
   t("shoes", "Ayakkab\u0131", "shoes", ["spor ayakkabi", "kosu ayakkabisi", "topuklu ayakkabi", "ayakkabi", "sneaker", "krampon"]),
   t("boots", "Bot", "shoes", ["bot", "cizme"]),
   t("slippers", "Terlik", "shoes", ["terlik", "sandalet", "babet", "loafer", "patik"]),
-  t("top", "\xDCst giyim", "clothing", ["tisort", "t-shirt", "tshirt", "t shirt", "gomlek", "bluz", "sweatshirt", "hoodie", "kazak", "hirka", "atlet", "polo yaka"]),
-  t("bottom", "Alt giyim", "clothing", ["kot pantolon", "pantolon", "jean", "etek", "sort", "tayt", "esofman alti"]),
-  t("outerwear", "D\u0131\u015F giyim", "clothing", ["mont", "kaban", "ceket", "yelek", "yagmurluk", "trenckot", "blazer"]),
+  t("t-shirt", "Ti\u015F\xF6rt", "clothing", ["tisort", "t-shirt", "tshirt", "t shirt", "atlet", "polo yaka"]),
+  t("shirt", "G\xF6mlek", "clothing", ["gomlek", "bluz"]),
+  t("sweatshirt", "Sweatshirt", "clothing", ["sweatshirt", "hoodie", "esofman ustu"]),
+  t("knitwear", "Kazak", "clothing", ["kazak", "hirka"]),
+  t("trousers", "Pantolon", "clothing", ["kot pantolon", "pantolon", "jean"]),
+  t("skirt", "Etek", "clothing", ["etek"]),
+  t("shorts", "\u015Eort", "clothing", ["sort"]),
+  t("leggings", "Tayt", "clothing", ["tayt"]),
+  t("sweatpants", "E\u015Fofman alt\u0131", "clothing", ["esofman alti"]),
+  // Sellers call one jacket "mont" and "ceket" (Akakçe pairs: Columbia Powder Lite, Jack & Jones Berg): one type.
+  t("coat", "Mont", "clothing", ["mont", "kaban", "yagmurluk", "trenckot", "ceket", "blazer"]),
+  t("vest", "Yelek", "clothing", ["yelek"]),
   t("dress", "Elbise", "clothing", ["elbise", "takim elbise", "tulum"]),
-  t("homewear", "Ev giyim", "clothing", ["pijama takimi", "pijama", "gecelik", "esofman takimi", "esofman"]),
+  t("homewear", "Ev giyim", "clothing", ["pijama takimi", "pijama", "gecelik"]),
+  t("tracksuit", "E\u015Fofman tak\u0131m\u0131", "clothing", ["esofman takimi", "esofman"]),
   t("underwear", "\u0130\xE7 giyim", "clothing", ["ic camasiri", "boxer", "sutyen", "corap", "mayo", "bikini"]),
   t("headwear", "\u015Eapka", "clothing", ["sapka", "bere", "atki", "eldiven"]),
   t("bag", "\xC7anta", "bag", ["sirt cantasi", "el cantasi", "laptop cantasi", "bel cantasi", "omuz cantasi", "canta", "valiz", "cuzdan"]),
@@ -355,16 +374,34 @@ var PRODUCT_TYPES = [
   t("sunglasses", "G\xF6zl\xFCk", "jewelry", ["gunes gozlugu", "gozluk"]),
   t("jewelry", "Tak\u0131", "jewelry", ["kolye", "bileklik", "yuzuk", "kupe"]),
   t("perfume", "Parf\xFCm", "beauty", ["parfum", "edp", "edt", "deodorant"]),
-  t("skincare", "Cilt bak\u0131m\u0131", "beauty", ["nemlendirici", "krem", "serum", "tonik", "temizleme jeli", "yuz maskesi"]),
+  t("skincare", "Krem", "beauty", ["nemlendirici", "krem"]),
+  t("serum", "Serum", "beauty", ["serum"]),
+  t("toner", "Tonik", "beauty", ["tonik"]),
+  t("cleanser", "Y\xFCz temizleyici", "beauty", ["temizleme jeli"]),
+  t("face-mask", "Y\xFCz maskesi", "beauty", ["yuz maskesi"]),
   t("makeup", "Makyaj", "beauty", ["ruj", "fondoten", "maskara", "kapatici", "far paleti", "oje"]),
   t("haircare", "Sa\xE7 bak\u0131m\u0131", "beauty", ["sampuan", "sac kremi", "sac maskesi"]),
-  t("oral-care", "A\u011F\u0131z bak\u0131m\u0131", "beauty", ["elektrikli dis fircasi", "dis fircasi", "dis macunu"]),
+  t("electric-toothbrush", "Elektrikli di\u015F f\u0131r\xE7as\u0131", "small-appliance", ["elektrikli dis fircasi", "sarjli dis fircasi"]),
+  t("oral-care", "A\u011F\u0131z bak\u0131m\u0131", "beauty", ["dis fircasi", "dis macunu"]),
   t("stroller", "Bebek arabas\u0131", "baby", ["bebek arabasi", "puset"]),
-  t("baby-gear", "Bebek \xFCr\xFCn\xFC", "baby", ["oto koltugu", "mama sandalyesi", "bebek bezi", "biberon", "emzik", "park yatak", "bebek yatagi"]),
-  t("toy", "Oyuncak", "toy", ["oyuncak", "lego", "yapboz", "puzzle", "pelus", "kutu oyunu", "oyun seti"]),
-  t("power-tool", "Elektrikli alet", "tool", ["sarjli vidalama", "vidalama", "matkap", "spiral", "zimpara", "testere"]),
+  t("car-seat", "Oto koltu\u011Fu", "baby", ["oto koltugu"]),
+  t("high-chair", "Mama sandalyesi", "baby", ["mama sandalyesi"]),
+  t("diaper", "Bebek bezi", "baby", ["bebek bezi", "kulot bez", "kulot bezi"]),
+  t("baby-bottle", "Biberon", "baby", ["biberon"]),
+  t("pacifier", "Emzik", "baby", ["emzik"]),
+  t("baby-bed", "Bebek yata\u011F\u0131", "baby", ["park yatak", "bebek yatagi"]),
+  t("toy", "Oyuncak", "toy", ["oyuncak", "lego", "oyun seti"]),
+  t("puzzle", "Yapboz", "toy", ["yapboz", "puzzle"]),
+  t("plush", "Pelu\u015F", "toy", ["pelus"]),
+  t("board-game", "Kutu oyunu", "toy", ["kutu oyunu"]),
+  t("power-tool", "Matkap", "tool", ["sarjli vidalama", "vidalama", "matkap"]),
+  t("grinder", "Ta\u015Flama", "tool", ["spiral"]),
+  t("sander", "Z\u0131mpara", "tool", ["zimpara"]),
+  t("saw", "Testere", "tool", ["testere"]),
   t("hand-tool", "El aleti", "tool", ["takim cantasi", "tornavida", "pense", "merdiven"]),
-  t("pet-food", "Mama", "pet", ["kedi mamasi", "kopek mamasi", "mama"]),
+  t("cat-food", "Kedi mamas\u0131", "pet", ["kedi mamasi"]),
+  t("dog-food", "K\xF6pek mamas\u0131", "pet", ["kopek mamasi"]),
+  t("pet-food", "Mama", "pet", ["mama"]),
   t("pet-supply", "Evcil hayvan \xFCr\xFCn\xFC", "pet", ["kedi kumu", "kedi tirmalama", "tasma"]),
   t("tyre", "Lastik", "auto", ["oto lastik", "lastik"]),
   t("car-electronics", "Ara\xE7 elektroni\u011Fi", "auto", ["arac kamerasi", "oto teyp"]),
@@ -373,12 +410,12 @@ var PRODUCT_TYPES = [
   // A guide about a product names the product: "Canon EOS R50 User Guide", "… For Dummies".
   t("book", "Kitap", "office", ["kitap", "kitabi", "user guide", "handbook", "for dummies", "pocket guide", "kullanim kilavuzu", "rehberi"]),
   // Accessories: the listing is an add-on for another product.
-  t("case", "K\u0131l\u0131f", "accessory", ["telefon kilifi", "kilif", "kapak"]),
+  t("case", "K\u0131l\u0131f", "accessory", ["telefon kilifi", "kilif", "kapak", "semsiye kilifi"]),
   t("screen-protector", "Ekran koruyucu", "accessory", ["ekran koruyucu", "kamera koruyucu", "lens koruyucu", "kamera lens koruma", "kamera lensi", "temperli cam", "koruma cami", "hayalet cam", "koruyucu film", "cam ekran"]),
   t("charger", "\u015Earj aleti", "accessory", ["sarj aleti", "sarj cihazi", "sarj kablosu", "sarj adaptoru", "guc adaptoru", "sarj kutusu", "powerbank", "kablo"]),
   t("strap", "Kordon", "accessory", ["kordon", "kayis"]),
   t("holder", "Tutucu", "accessory", ["telefon tutucu", "telefon standi", "tutucu"]),
-  t("spare-part", "Yedek par\xE7a", "accessory", ["yedek parca", "aksesuar", "aksesuar seti", "bagcik", "tabanlik", "temizleme kiti", "semsiye kazigi", "semsiye kilifi", "izgara teli"])
+  t("spare-part", "Yedek par\xE7a", "accessory", ["yedek parca", "aksesuar", "aksesuar seti", "bagcik", "tabanlik", "temizleme kiti", "semsiye kazigi", "izgara teli"])
 ];
 var ACCESSORY_NOUNS = [
   "kilif",
@@ -414,7 +451,15 @@ var ACCESSORY_NOUNS = [
   "kablosu",
   "aksesuar",
   "aksesuari",
-  "aksesuarlari"
+  "aksesuarlari",
+  "firca",
+  "fircasi",
+  "minder",
+  "minderi",
+  "iskelet",
+  "iskeleti",
+  "hazne",
+  "haznesi"
 ];
 var COMPATIBILITY_MARKERS = ["uyumlu", "icin"];
 var SERIES_TYPE = {
@@ -467,7 +512,8 @@ var WEAK_TYPE_TERMS = /* @__PURE__ */ new Set([
   "klavye",
   "mouse",
   "organizer",
-  "duzenleyici"
+  "duzenleyici",
+  "mama"
 ]);
 var TYPE_WORDS = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.flatMap((term) => term.split(" "))));
 var TYPE_HEAD_WORDS = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.map((term) => term.split(" ").pop() ?? "")));
@@ -479,7 +525,8 @@ var COLOR_FAMILIES = [
   { family: "black", names: ["siyah", "black", "gece yarisi", "gece siyahi", "obsidyen", "uzay siyahi", "mat siyah", "jet black", "titanyum siyah"] },
   { family: "white", names: ["beyaz", "white", "pamuk beyazi", "kirik beyaz", "inci beyazi", "titanyum beyaz"] },
   { family: "gray", names: ["gri", "gray", "grey", "uzay grisi", "space gray", "grafit", "graphite", "antrasit", "fume", "koyu gri", "acik gri", "titanyum gri"] },
-  { family: "silver", names: ["gumus", "silver", "gumus rengi"] },
+  { family: "silver", names: ["gumus", "silver", "gumus rengi", "krom", "chrome"] },
+  { family: "copper", names: ["bakir", "copper", "bakir rengi"] },
   { family: "gold", names: ["altin", "gold", "dore", "altin rengi", "ucuk altin", "ucuk altin rengi", "sampanya"] },
   { family: "blue", names: ["mavi", "blue", "derin mavi", "abis", "buz mavisi", "acik mavi", "koyu mavi", "gok mavisi", "sis mavisi", "okyanus mavisi", "pasifik mavisi", "sierra mavisi", "indigo"] },
   { family: "navy", names: ["lacivert", "navy", "gece mavisi"] },
@@ -487,7 +534,8 @@ var COLOR_FAMILIES = [
   { family: "green", names: ["yesil", "green", "koyu yesil", "acik yesil", "zeytin yesili", "alpin yesili", "nane yesili", "mint"] },
   { family: "khaki", names: ["haki", "khaki"] },
   { family: "red", names: ["kirmizi", "red", "product red"] },
-  { family: "burgundy", names: ["bordo", "burgundy"] },
+  { family: "burgundy", names: ["bordo", "burgundy", "burgonya"] },
+  { family: "glacier", names: ["buzul"] },
   { family: "orange", names: ["turuncu", "orange", "kozmik turuncu"] },
   { family: "yellow", names: ["sari", "yellow", "hardal"] },
   { family: "pink", names: ["pembe", "pink", "pudra", "gul kurusu", "fusya"] },
@@ -500,27 +548,6 @@ var COLOR_NAME_TO_FAMILY = new Map(
   COLOR_FAMILIES.flatMap((f) => f.names.map((n) => [n, f.family]))
 );
 var ALL_COLOR_NAMES = [...COLOR_NAME_TO_FAMILY.keys()];
-var COLOR_FAMILY_LABEL = {
-  black: "siyah",
-  white: "beyaz",
-  gray: "gri",
-  silver: "g\xFCm\xFC\u015F",
-  gold: "alt\u0131n",
-  blue: "mavi",
-  navy: "lacivert",
-  turquoise: "turkuaz",
-  green: "ye\u015Fil",
-  khaki: "haki",
-  red: "k\u0131rm\u0131z\u0131",
-  burgundy: "bordo",
-  orange: "turuncu",
-  yellow: "sar\u0131",
-  pink: "pembe",
-  purple: "mor",
-  brown: "kahverengi",
-  beige: "bej",
-  multi: "\xE7ok renkli"
-};
 
 // src/domain/dictionaries/materials.ts
 var MATERIAL_PHRASES = {
@@ -570,14 +597,6 @@ var MATERIAL_PHRASES = {
   denim: "denim",
   viskon: "viscose",
   kasmir: "cashmere"
-};
-var MATERIAL_PARENT = {
-  steel: "metal",
-  aluminium: "metal",
-  "cast-iron": "metal",
-  titanium: "metal",
-  porcelain: "ceramic",
-  bamboo: "wood"
 };
 var MATERIAL_LABEL = {
   plastic: "plastik",
@@ -991,7 +1010,12 @@ var GENDER_TERMS = [
   { value: "women", phrase: "kadin" },
   { value: "unisex", phrase: "unisex" },
   { value: "kids", phrase: "cocuk" },
-  { value: "baby", phrase: "bebek" }
+  { value: "baby", phrase: "bebek" },
+  // A pet's age: kitten and puppy food is not the adult one.
+  { value: "kids", phrase: "yavru" },
+  { value: "kids", phrase: "kitten" },
+  { value: "kids", phrase: "puppy" },
+  { value: "kids", phrase: "junior" }
 ];
 
 // src/domain/dictionaries/descriptors.ts
@@ -1189,6 +1213,20 @@ var ECOMMERCE_DESCRIPTORS = [
   "yol",
   "yaris",
   "gezi",
+  "kuru",
+  "bakim",
+  // Patterns, like colours, are options of a garment, not its name.
+  "ekose",
+  "kareli",
+  "puantiyeli",
+  "leopar",
+  "kamuflaj",
+  "zebra",
+  "etnik",
+  "geometrik",
+  "cicekli",
+  "floral",
+  "jakarli",
   "intel",
   "amd",
   "nvidia",
@@ -1292,7 +1330,8 @@ var FLUFF = /* @__PURE__ */ new Set([
   "dekor",
   "decor",
   "official",
-  "boy"
+  "boy",
+  "ticaret"
 ]);
 var commonTr = null;
 var commonEn = null;
@@ -1315,12 +1354,9 @@ function isDescriptor(token) {
   if (/\d/.test(token)) return false;
   if (DISCRIMINATORS.has(token) || FORCED_IDENTIFIERS.has(token)) return false;
   if (CURATED.has(token) || isCommon(token)) return true;
+  const stem = token.replace(/(?:lar|ler)(?:i|in|a|e|da|de|dan|den)?$/, "");
+  if (stem !== token && stem.length >= 3 && isCommon(stem)) return true;
   return token.length >= 5 && DESCRIPTIVE_SUFFIX.test(token);
-}
-function tokenWeight(token) {
-  if (/\d/.test(token)) return 2;
-  if (DISCRIMINATORS.has(token)) return 1;
-  return isDescriptor(token) ? 0.3 : 1.5;
 }
 function stemTr(token) {
   if (token.length < 4 || /\d/.test(token)) return token;
@@ -1611,7 +1647,11 @@ var GIFT_CONNECTORS = /* @__PURE__ */ new Set(["+", "ve", "&", "ile", "veya"]);
 var GIFT_WORD = /^(?:hediye(?:li|si|siyle)?|dahil|dahildir)$/;
 var PACK_PATTERNS = [
   /(?<![a-z0-9])(\d{1,3})\s?'?(?:li|lu)(?:\s?(?:paket|set))?(?![a-z0-9])/g,
-  /(?<![a-z0-9])(\d{1,3})\s?(?:adet|pcs|pack)(?![a-z0-9])/g
+  /(?<![a-z0-9])(\d{1,3})\s?(?:adet|pcs|pack)(?![a-z0-9])/g,
+  /(?<![a-z0-9])(\d{1,2})\s?(?:paket|paketi|koli)(?![a-z0-9])/g,
+  // A count times a weight or volume: "2 x 3 KG", "400 ml x 6".
+  /(?<![a-z0-9.,])(\d{1,2})\s?x\s?\d+(?:[.,]\d+)?\s?(?:kg|gr|g|ml|lt|l|cl)(?![a-z0-9])/g,
+  /(?<![a-z0-9.,])\d+(?:[.,]\d+)?\s?(?:kg|gr|g|ml|lt|l|cl)\s?x\s?(\d{1,2})(?![a-z0-9.,])/g
 ];
 var ACCESSORY_NOUN_TYPE = {
   kilif: "case",
@@ -1659,7 +1699,7 @@ function cleanTitle(raw) {
 }
 function stripGifts(norm) {
   const tokens = norm.split(" ");
-  const removable = (t2) => GIFT_CONNECTORS.has(t2) || !/\d/.test(t2) && !DISCRIMINATORS.has(t2) && (isTypeWord(t2) || isDescriptor(t2));
+  const removable = (t2) => GIFT_CONNECTORS.has(t2) || !/\d/.test(t2) && !DISCRIMINATORS.has(t2) && !COLOR_NAME_TO_FAMILY.has(t2) && (isTypeWord(t2) || isDescriptor(t2));
   for (let i = 0; i < tokens.length; i++) {
     if (!GIFT_WORD.test(tokens[i] ?? "")) continue;
     let start = i;
@@ -1689,7 +1729,12 @@ function typeMatches(text) {
   }
   return out.sort((a, b) => a.index - b.index);
 }
-var isCompatTarget = (text, m) => text.slice(m.end).trim().split(" ").slice(0, 4).some((w) => w === "icin" || w === "uyumlu");
+var isCompatTarget = (text, m) => {
+  const next = text.slice(m.end).trim().split(" ").slice(0, 4);
+  const marker = next.findIndex((w) => w === "icin" || w === "uyumlu");
+  if (marker < 0) return false;
+  return next[marker] === "uyumlu" || next.slice(0, marker).every((w) => /\d/.test(w));
+};
 var firstSeparator = (text) => {
   const m = /\s[-|/]\s|[,()[\]:;|]|\s\+\s|\+|\sve\s|\s&\s/.exec(text);
   return m ? m.index : text.length;
@@ -1703,13 +1748,13 @@ function chooseTitleType(text) {
   const target = targets[0] ?? null;
   if (!pool.length) return { match: null, target };
   const end = firstSeparator(text);
-  const modifier = (m) => /^\s*[a-z]{2,}(?:li|lu)(?![a-z])/.test(text.slice(m.end));
+  const modifier = (m) => /^\s*[a-z]{2,}(?:li|lu|ici|ucu)(?![a-z])/.test(text.slice(m.end));
   const main = pool.filter((m) => m.index < end);
   const heads = main.length > 1 ? main.filter((m) => !modifier(m)) : main;
   const chosen = heads.length ? heads : main;
   return { match: chosen.length ? chosen[chosen.length - 1] ?? null : pool[0] ?? null, target };
 }
-function detectType(text, structured, title) {
+function detectType(text, structured, title, gtin) {
   if (title.match && !WEAK_TYPE_TERMS.has(title.match.term)) return title.match;
   if (structured) {
     const parts = structured.split(/\s*(?:>|\/|\||»|›|,)\s*/).map((p) => normalizeText(p)).filter(Boolean).reverse();
@@ -1721,15 +1766,20 @@ function detectType(text, structured, title) {
   const series = findPhrase(text, Object.keys(SERIES_TYPE));
   const seriesType = series ? TYPE_BY_ID.get(SERIES_TYPE[series.phrase] ?? "") : void 0;
   if (title.match && !(seriesType && WEAK_TYPE_TERMS.has(title.match.term))) return title.match;
-  return seriesType ? { type: seriesType, term: series?.phrase ?? "", index: series?.index ?? -1, end: -1 } : null;
+  if (seriesType) return { type: seriesType, term: series?.phrase ?? "", index: series?.index ?? -1, end: -1 };
+  const book = gtin && /^97[89]\d{10}$/.test(gtin) ? TYPE_BY_ID.get("book") : void 0;
+  return book ? { type: book, term: "", index: -1, end: -1 } : null;
 }
 function accessoryType(text, title) {
   const m = title.match;
   if (m?.type.group === "accessory") return m.type;
+  let part = null;
   if (m) {
-    for (const next of tokenize(text.slice(m.end)).slice(0, 2)) {
+    const after = text.slice(m.end);
+    for (const next of tokenize(after.slice(0, firstSeparator(after))).slice(0, 2)) {
       const accessory = ACCESSORY_NOUN_TYPE[next] ?? (ACCESSORY_NOUNS.includes(next) ? "spare-part" : null);
       if (accessory) return TYPE_BY_ID.get(accessory) ?? null;
+      if (PART_HEADS.has(next) && /[iu]$/.test(next)) part ??= next;
       if (isTypeWord(next)) break;
     }
   }
@@ -1738,12 +1788,15 @@ function accessoryType(text, title) {
     const term = findPhrase(text, ACCESSORY_TERMS, true);
     if (term) return PRODUCT_TYPES.find((p) => p.group === "accessory" && p.terms.includes(term.phrase)) ?? null;
     if (title.target && !m || forProduct) return TYPE_BY_ID.get("spare-part") ?? null;
+    const end = headWords(withoutTrailingTarget(text)).pop();
+    if (end && PART_HEADS.has(end)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[end] ?? "spare-part") ?? null;
   }
   const clause = text.slice(0, firstSeparator(text));
   const last = headWords(withoutTrailingTarget(clause)).pop();
-  const typeHead = (t2) => typeMatches(clause).some((x) => x.type.group !== "accessory" && clause.slice(x.index, x.end).split(" ").pop() === t2);
+  const stem = (t2) => t2.replace(/(?:leri|lari|si|su|i|u)$/, "");
+  const typeHead = (t2) => typeMatches(clause).some((x) => x.type.group !== "accessory" && stem(clause.slice(x.index, x.end).split(" ").pop() ?? "") === stem(t2));
   if (last && PART_HEADS.has(last) && !typeHead(last)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[last] ?? "spare-part") ?? null;
-  return null;
+  return part ? TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[part] ?? "spare-part") ?? null : null;
 }
 var SERIES_NUMBER = /(?<![a-z0-9])(\d{1,5}[a-z]?)\s+(?:seri|serisi|series)(?![a-z])|(?<![a-z])(?:serie|series|seri|serisi)\s+(\d{1,5}[a-z]?)(?![a-z0-9])/g;
 function withoutTrailingTarget(clause) {
@@ -1803,29 +1856,52 @@ var PART_HEADS = /* @__PURE__ */ new Set([
   "yedegi",
   "parcasi",
   "kiti",
-  "memesi"
+  "memesi",
+  "teker",
+  "tekeri",
+  "tekerlek",
+  "tekerlegi",
+  "tekerlekleri",
+  "motoru",
+  "sensoru",
+  "filtre",
+  "firca",
+  "fircasi",
+  "fircalari",
+  "haznesi",
+  "minderi",
+  "minderleri",
+  "iskeleti",
+  "rezistans",
+  "rezistansi",
+  "karti",
+  "sensor",
+  "grubu"
 ]);
 var PACKAGING_WORDS = /* @__PURE__ */ new Set(["seti", "set", "takimi", "takim", "paketi", "paket", "adet", "li", "lu", "kutu", "kutusu"]);
 var headWords = (phrase) => tokenize(phrase).filter((t2) => !/\d/.test(t2) && !COLOR_NAME_TO_FAMILY.has(t2) && !isFluff(t2) && !PACKAGING_WORDS.has(t2));
 var UNIT_TOKEN2 = /^\d+(?:[.,]\d+)?(?:mm|cm|m|ml|lt|l|gb|tb|mb|mah|wh|w|kw|pa|kpa|kg|gr|g|v|hz|mhz|ghz|inc|inch|cc|oz|mp|dpi|rpm|bar|li|lu)$/;
 function madeForProduct(text) {
-  const first = tokenize(text.split(/\s\+\s|\+/)[0] ?? "");
+  const first = tokenize(text.slice(0, firstSeparator(text)));
   if (first.includes("yedek") || first.includes("compatible") || first.includes("replacement")) return true;
   for (const marker of text.matchAll(/(?<![a-z])(?:uyumlu|uyumludur|icin)(?![a-z])/g)) {
     const lead = text.slice(0, marker.index);
     const cut = Math.max(...[...lead.matchAll(/\s[-|/]\s|[,()[\]:;|]|\s\+\s/g)].map((m) => (m.index ?? 0) + m[0].length), 0);
     const before = tokenize(lead.slice(cut)).filter((t2) => t2 !== "ile" && t2 !== "ve").slice(marker[0] === "icin" ? -2 : -6);
-    const named = before.some((t2, k) => {
+    const named2 = before.some((t2, k) => {
       if (/[a-z]/.test(t2) && /\d/.test(t2) && !UNIT_TOKEN2.test(t2)) return true;
       if (PART_HEADS.has(t2)) return true;
       const brandHere = brandAt(before, k);
       return Boolean(brandHere && !brandHere.entry.ambiguous);
     });
-    if (!named) continue;
+    if (!named2) continue;
     const rest = text.slice((marker.index ?? 0) + marker[0].length);
     const phrase = rest.slice(0, firstSeparator(rest));
     const head = headWords(phrase).pop();
-    if (!head) continue;
+    if (!head) {
+      if (/[a-z]+\d/.test(phrase)) return true;
+      continue;
+    }
     if (PART_HEADS.has(head)) return true;
     const product = typeMatches(phrase).some((m) => m.type.group !== "accessory" && phrase.slice(m.index, m.end).split(" ").pop() === head);
     if (!product) return true;
@@ -1858,8 +1934,8 @@ function detectMaterials(text) {
   for (const hit of findAllPhrases(text, MATERIAL_LIST)) {
     const next = tokenize(text.slice(hit.index + hit.phrase.length))[0] ?? "";
     if (PART_WORDS.some((p) => next.startsWith(p))) continue;
-    const family = MATERIAL_PHRASES[hit.phrase];
-    if (family) families.add(family);
+    const family2 = MATERIAL_PHRASES[hit.phrase];
+    if (family2) families.add(family2);
   }
   return [...families].sort();
 }
@@ -1898,8 +1974,8 @@ function headNoun(clause, brand) {
 var CUT_WORDS = /* @__PURE__ */ new Set(["kisa", "uzun", "buyuk", "kucuk", "orta", "genis", "dar", "maxi", "midi", "jumbo", "compact", "kompakt"]);
 function modelClause(masked) {
   const clauses = masked.split(CLAUSE_SEPARATOR);
-  const named = (c) => wordsIn(c).some((t2) => isIdentifier(t2) && !DISCRIMINATORS.has(t2));
-  let clause = clauses.find(named) ?? clauses[0] ?? "";
+  const named2 = (c) => wordsIn(c).some((t2) => isIdentifier(t2) && !DISCRIMINATORS.has(t2));
+  let clause = clauses.find(named2) ?? clauses[0] ?? "";
   if (clause !== clauses[0] && wordsIn(clauses[0] ?? "").length >= 3 && wordsIn(clause).length <= 1) clause = clauses[0] ?? "";
   const first = typeMatches(clause)[0];
   if (first) {
@@ -1907,6 +1983,16 @@ function modelClause(masked) {
     if (wordsIn(before).some((t2) => isIdentifier(t2) && !DISCRIMINATORS.has(t2))) return { clause, part: before };
   }
   return { clause, part: clause };
+}
+function isBundle(norm) {
+  if (norm.split(" ").some((t2) => /^hediye(?:li|si|siyle)?$/.test(t2))) return true;
+  for (const plus of norm.matchAll(/\+/g)) {
+    const rest = norm.slice((plus.index ?? 0) + 1).trim();
+    const phrase = rest.slice(0, firstSeparator(rest));
+    const words = tokenize(phrase);
+    if (words.some((t2) => PART_HEADS.has(t2) || ACCESSORY_NOUNS.includes(t2)) || typeMatches(phrase).length) return true;
+  }
+  return false;
 }
 function extractIdentity(input) {
   const { title, sponsored, tail } = cleanTitle(input.title);
@@ -1916,13 +2002,15 @@ function extractIdentity(input) {
   const colorHits = findAllPhrases(text, ALL_COLOR_NAMES);
   const typeText = removePhrases(` ${text} `, colorHits.map((h) => h.phrase)).trim();
   const titleType = chooseTitleType(typeText);
-  const match = detectType(typeText, input.category, titleType);
+  const match = detectType(typeText, input.category, titleType, input.gtin);
   const accessory = accessoryType(typeText, titleType);
   const isAccessory = accessory !== null;
   const productType = accessory ?? match?.type ?? null;
   const category = productType?.group ?? null;
   const codes = extractCodes(title, input);
   const brand = detectBrand(norm, input.brand, isAccessory) ?? probableBrand(norm, title);
+  const brandSpans = brand ? [...text.matchAll(phraseRegex(brand.name))].map((m) => [m.index, m.index + m[0].length]) : [];
+  const colours = colorHits.filter((h) => !brandSpans.some(([s, e]) => h.index >= s && h.index < e));
   let attributes = extractAttributes(norm, category);
   const bare = (category === "phone" || category === "tablet") && attributes.storageGb === void 0 ? /(?<![a-z0-9.])(32|64|128|256|512)(?![a-z0-9.])/.exec(norm) : null;
   if (bare) attributes = { ...attributes, storageGb: Number(bare[1]) };
@@ -1934,7 +2022,10 @@ function extractIdentity(input) {
   const warranty = detected === "unknown" && (codes.apple?.region === "TU" || codes.samsung?.region === "TUR") ? "official" : detected;
   const condition = input.condition && input.condition !== "new" ? input.condition : detectCondition(`${norm} ${tailNorm}`);
   const packCount = detectPack(norm);
-  let masked = ` ${text} `;
+  let masked = ` ${text.replace(
+    /(?<![a-z0-9])([a-z0-9.,]+)\+(?![a-z0-9+])/g,
+    (_m, word) => UNIT_TOKEN2.test(word) || /^(?:lt|l|litre|ml|kg|gr|g|cm|mm|gb|tb|adet)$/.test(word) ? `${word} ` : `${word} plus`
+  )} `;
   for (const code of [codes.apple?.raw, codes.samsung?.raw, codes.style?.raw]) {
     if (code) masked = masked.split(code.toLowerCase()).join(" ");
   }
@@ -1945,14 +2036,21 @@ function extractIdentity(input) {
   masked = removePhrases(masked, CONDITION_PHRASES);
   masked = removeBrand(masked, brand);
   masked = removePhrases(masked, colorHits.map((h) => h.phrase));
-  if (size) masked = masked.replace(size.raw, " ");
+  if (size) {
+    const raw = size.raw.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const at = [...masked.matchAll(new RegExp(`(?<![a-z0-9])${raw}(?![a-z0-9])`, "g"))].pop();
+    if (at) masked = `${masked.slice(0, at.index)} ${masked.slice(at.index + at[0].length)}`;
+  }
+  for (const re of PACK_PATTERNS) masked = masked.replace(re, " ");
   for (const re of ATTRIBUTE_PATTERNS) masked = masked.replace(re, " ");
   if (bare) masked = masked.replace(new RegExp(`(?<![a-z0-9.])${bare[1]}(?![a-z0-9.])`), " ");
-  for (const re of PACK_PATTERNS) masked = masked.replace(re, " ");
   const genders = GENDER_TERMS.map((g) => g.phrase);
   const located = modelClause(masked);
   const part = removePhrases(located.part, genders);
   const clauseText = removePhrases(located.clause, genders);
+  const names2 = (c) => wordsIn(c).some((t2) => isIdentifier(t2) && !DISCRIMINATORS.has(t2) && !isLongCode(t2));
+  const codeOnly = !names2(clauseText) && wordsIn(clauseText).some(isLongCode);
+  const nameClause = codeOnly ? removePhrases(masked.split(CLAUSE_SEPARATOR).find(names2) ?? clauseText, genders) : clauseText;
   masked = removePhrases(masked, genders);
   const colonTail = tailNorm ? wordsIn(removePhrases(` ${tailNorm} `, [...NOISE_PHRASES, ...WARRANTY_PHRASES])) : [];
   const contentTokens = unique([...wordsIn(masked), ...colonTail]);
@@ -1993,6 +2091,9 @@ function extractIdentity(input) {
   const hasModelName = keyTokens.some((t2) => !DISCRIMINATORS.has(t2));
   const partContent = new Set(wordsIn(clauseText));
   const tailTokens = contentTokens.filter((t2) => !partContent.has(t2));
+  const brandTokens = new Set(brand ? brand.name.split(/\s+/) : []);
+  const ownTypeWords = productType ? typeWordsOf(title, productType) : [];
+  const typeWords = ownTypeWords.length || !titleType.match ? ownTypeWords : typeWordsOf(title, titleType.match.type);
   return {
     title,
     normTitle: norm,
@@ -2002,12 +2103,16 @@ function extractIdentity(input) {
     head,
     category,
     isAccessory,
+    bundle: isBundle(norm),
     codes,
     contentTokens,
     tailTokens,
     modelTokens,
     keyTokens,
     softKeys: keyTokens.filter((t2) => slot.has(t2)),
+    nameTokens: unique(wordsIn(removePhrases(removePhrases(nameClause, ALL_TYPE_TERMS, true), ACCESSORY_NOUNS))).filter(
+      (t2) => !brandTokens.has(t2) && !sellerWords.has(t2) && t2 !== initials && !isLongCode(t2) && t2 !== "serie"
+    ),
     cutWords: [...primary].filter((t2) => CUT_WORDS.has(t2)),
     extraKeys: modelTokens.filter((t2) => isKey(t2) && !keyTokens.includes(t2)),
     descTokens: modelTokens.filter((t2) => !isKey(t2)),
@@ -2015,7 +2120,7 @@ function extractIdentity(input) {
     digitTokens: modelTokens.filter((t2) => isKey(t2) && primary.has(t2) && /\d/.test(t2)),
     longCodes: contentTokens.filter(isLongCode),
     attributes,
-    color: toColor(input.color, colorHits[0]?.phrase ?? findAllPhrases(tailNorm, ALL_COLOR_NAMES)[0]?.phrase, compoundColor(text, colorHits)),
+    color: toColor(input.color, colours[0]?.phrase ?? findAllPhrases(tailNorm, ALL_COLOR_NAMES)[0]?.phrase, compoundColor(text, colours)),
     warranty,
     condition,
     packCount,
@@ -2026,14 +2131,14 @@ function extractIdentity(input) {
     groupConfirmed: input.groupConfirmed ?? null,
     // Search queries also carry a model code of the model part ("HD9650/90").
     queryWords: wordsOf(title, /* @__PURE__ */ new Set([...keyTokens, ...modelTokens.filter((t2) => primary.has(t2) && isLongCode(t2))])),
-    typeWords: productType ? typeWordsOf(title, productType) : []
+    typeWords
   };
 }
 function isLongCode(t2) {
-  const compact = t2.replace(/[-/.]/g, "");
-  if (compact.length < 6 || !/\d/.test(compact)) return false;
-  if (/^\d+$/.test(compact)) return compact.length >= 7;
-  return /[a-z]/.test(compact) && (compact.match(/\d/g)?.length ?? 0) >= 2;
+  const compact2 = t2.replace(/[-/.]/g, "");
+  if (compact2.length < 6 || !/\d/.test(compact2)) return false;
+  if (/^\d+$/.test(compact2)) return compact2.length >= 7;
+  return /[a-z]/.test(compact2) && (compact2.match(/\d/g)?.length ?? 0) >= 2;
 }
 function detectBrand(norm, structuredRaw, isAccessory) {
   const structured = structuredRaw && !PLACEHOLDER_BRANDS.has(fold(structuredRaw).trim()) ? structuredRaw : null;
@@ -2103,15 +2208,14 @@ function detectCondition(text) {
   return "new";
 }
 function detectPack(norm) {
+  const counts = /* @__PURE__ */ new Set();
   for (const re of PACK_PATTERNS) {
     re.lastIndex = 0;
     const m = re.exec(norm);
-    if (m) {
-      const n = Number(m[1]);
-      return n >= 2 && n <= 500 ? n : 1;
-    }
+    if (m) counts.add(Number(m[1]));
   }
-  return 1;
+  const n = [...counts].reduce((a, b) => a * b, 1);
+  return n >= 2 && n <= 500 ? n : 1;
 }
 function findAllPhrases(text, phrases) {
   const taken = [];
@@ -2143,11 +2247,9 @@ function compoundColor(text, hits) {
   return null;
 }
 function toColor(structured, detected, compound = null) {
-  if (structured) {
-    const raw = normalizeText(structured);
-    const hit = findAllPhrases(raw, ALL_COLOR_NAMES)[0];
-    return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null : null };
-  }
+  const raw = structured ? normalizeText(structured) : "";
+  const hit = findAllPhrases(raw, ALL_COLOR_NAMES)[0];
+  if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null : null };
   if (compound) return compound;
   if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected) ?? null };
   return null;
@@ -2177,6 +2279,682 @@ function typeWordsOf(title, type) {
     if (out.length < wanted.length && wanted.includes(normalizeText(clean))) out.push(clean);
   }
   return out;
+}
+
+// src/domain/text/similarity.ts
+function withinOneEdit(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (a.length < b.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+var compactCode = (t2) => t2.replace(/[-/.]/g, "").replace(/^0+(?=\d)/, "");
+function codeCore(t2) {
+  let best = null;
+  for (const m of t2.matchAll(/([a-z]*)(\d+)/g)) {
+    if (!best || (m[2]?.length ?? 0) > (best[2]?.length ?? 0)) best = m;
+  }
+  if (!best || (best[2]?.length ?? 0) < 3) return null;
+  return { prefix: best[1] ?? "", digits: best[2] ?? "" };
+}
+function sameModelNumber(a, b) {
+  const x = codeCore(a);
+  const y = codeCore(b);
+  if (!x || !y || x.digits !== y.digits) return false;
+  return x.prefix === y.prefix || x.prefix === "" || y.prefix === "";
+}
+var SAME_CODE_REST = /^(?:\d{1,3}|[a-z]{1,3}|[a-z]\d{1,2})$/;
+var MODEL_SUFFIX = /* @__PURE__ */ new Set(["ti", "se", "fe", "xl", "s", "e", "i", "x", "g", "u"]);
+function sameCode(a, b) {
+  const x = compactCode(a);
+  const y = compactCode(b);
+  if (x === y) return true;
+  const [short, long, longRaw] = x.length <= y.length ? [x, y, b] : [y, x, a];
+  const enough = short.length >= 6 || short.length === 5 && /[a-z]/.test(short) && /\d/.test(short);
+  if (!enough || !long.startsWith(short)) return false;
+  const rest = long.slice(short.length);
+  if (/[a-z]/.test(short) && /\d$/.test(short) && /^\d/.test(rest) && longRaw.toLowerCase().split(/[^a-z0-9]+/)[0] !== short) return false;
+  return SAME_CODE_REST.test(rest) && !MODEL_SUFFIX.has(rest);
+}
+function sameWord(a, b) {
+  if (a === b) return true;
+  if ((a.includes("&") || b.includes("&")) && a.replace(/&/g, "") === b.replace(/&/g, "")) return true;
+  const da = /\d/.test(a);
+  const db = /\d/.test(b);
+  if (da || db) return da && db && (a.length >= 6 && b.length >= 6 && sameCode(a, b) || sameModelNumber(a, b));
+  const sa = stemTr(a);
+  const sb = stemTr(b);
+  if (sa === sb || sa === b || a === sb) return true;
+  const short = /^([a-z]{1,2})\.([a-z]{3,})$/;
+  const ma = short.exec(a);
+  const mb = short.exec(b);
+  if (ma && b.length > a.length && b.startsWith(ma[1] ?? "") && b.endsWith(ma[2] ?? "")) return true;
+  if (mb && a.length > b.length && a.startsWith(mb[1] ?? "") && a.endsWith(mb[2] ?? "")) return true;
+  if (WITH_SUFFIX.test(a) && a.length - 2 >= 4 && (a.slice(0, -2) === b || a.slice(0, -2) === sb)) return true;
+  if (WITH_SUFFIX.test(b) && b.length - 2 >= 4 && (b.slice(0, -2) === a || b.slice(0, -2) === sa)) return true;
+  return a.length >= 5 && b.length >= 5 && withinOneEdit(a, b);
+}
+var WITH_SUFFIX = /(?:li|lu)$/;
+function alignJoins(a, b) {
+  const join2 = (list, other) => {
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const t2 = list[i] ?? "";
+      const next = list[i + 1];
+      if (next !== void 0 && !other.has(t2) && other.has(t2 + next)) {
+        out.push(t2 + next);
+        i++;
+      } else out.push(t2);
+    }
+    return out;
+  };
+  return [join2(a, new Set(b)), join2(b, new Set(a))];
+}
+function contentSimilarity(ref, cand, refTail = /* @__PURE__ */ new Set(), candTail = /* @__PURE__ */ new Set(), prior = 0) {
+  const missing = ref.filter((t2) => !cand.some((u) => sameWord(t2, u)));
+  const extra = cand.filter((u) => !ref.some((t2) => sameWord(t2, u)));
+  const weigh = (tail) => (list) => list.reduce((s, t2) => s + contentWeight(t2) * (tail.has(t2) ? TAIL_FACTOR : 1), 0);
+  const refWeight = weigh(refTail);
+  const candWeight = weigh(candTail);
+  const refTotal = refWeight(ref) + prior;
+  const candTotal = candWeight(cand) + prior;
+  const recall = refTotal ? 1 - refWeight(missing) / refTotal : 1;
+  const precision = candTotal ? 1 - candWeight(extra) / candTotal : 1;
+  const f1 = recall + precision > 0 ? 2 * recall * precision / (recall + precision) : 0;
+  return { recall, precision, f1, missing, extra };
+}
+var TAIL_FACTOR = 0.35;
+
+// src/domain/matching/compare.ts
+var good = (code, text, delta) => ({ code, text, delta, tone: "good" });
+var bad = (code, text, delta) => ({ code, text, delta, tone: "bad" });
+function kindRelation(a, b) {
+  const typed = typeRelation(a, b);
+  if (typed === "related") return sharesTypeWord(a, b) ? "related" : "different";
+  if (typed !== "unknown") return typed;
+  const headOf = (id) => id.head;
+  const typeHasHead = (typed2, other) => Boolean(typed2.productType && other.head && typed2.productType.terms.some((t2) => t2.split(" ").some((w) => stemTr(w) === other.head || w === other.head)));
+  if (a.productType && !b.productType) return typeHasHead(a, b) ? "same" : b.head ? "different" : "unknown";
+  if (b.productType && !a.productType) return typeHasHead(b, a) ? "same" : a.head ? "different" : "unknown";
+  if (headOf(a) && headOf(b)) return headOf(a) === headOf(b) ? "same" : "different";
+  return "unknown";
+}
+var GENERIC_TYPE_WORDS = /* @__PURE__ */ new Set(["makinesi", "makine", "cihazi", "cihaz", "seti", "set", "aleti", "takimi", "urunu", "elektrikli", "mamasi", "mama"]);
+function sharesTypeWord(a, b) {
+  const heads = (id) => new Set((id.productType?.terms ?? []).map((t2) => t2.split(" ").filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? "").filter(Boolean).map(stemTr));
+  const ha = heads(a);
+  return [...heads(b)].some((w) => ha.has(w));
+}
+function signalsOf(ref, cand, content, keyRecall) {
+  const accessoryFor = cand.isAccessory && !ref.isAccessory && Boolean(
+    ref.productType?.terms.some((term) => phraseRegex(term, true).test(cand.normTitle)) || ref.head && cand.normTitle.includes(ref.head) || keyRecall !== null && keyRecall >= 0.5
+  );
+  return {
+    kind: cand.isAccessory !== ref.isAccessory ? "different" : kindRelation(ref, cand),
+    accessoryFor,
+    contentRecall: content?.recall ?? 0,
+    contentF1: content?.f1 ?? 0,
+    keyRecall,
+    priceRatio: ref.price && cand.price ? cand.price / ref.price : null,
+    sameBrand: brandRelation(ref, cand).rel === "same"
+  };
+}
+function hardIdentity(a, b) {
+  if (a.codes.gtin && a.codes.gtin === b.codes.gtin) {
+    return { kind: "same", variantSame: true, reason: good("gtin", "Barkod ayn\u0131") };
+  }
+  if (a.codes.apple && b.codes.apple) {
+    if (a.codes.apple.base === b.codes.apple.base) {
+      return { kind: "same", variantSame: true, reason: good("mpn", `\xDCretici kodu ayn\u0131 (${a.codes.apple.base})`) };
+    }
+  }
+  if (a.codes.ikea && a.codes.ikea === b.codes.ikea) {
+    return { kind: "same", variantSame: true, reason: good("ikea", "IKEA \xFCr\xFCn numaras\u0131 ayn\u0131") };
+  }
+  for (const key of ["samsung", "style"]) {
+    const ca2 = a.codes[key];
+    const cb2 = b.codes[key];
+    if (!ca2 || !cb2) continue;
+    if (ca2.base === cb2.base) {
+      const variantSame = !ca2.variant || !cb2.variant || ca2.variant === cb2.variant;
+      return { kind: "same", variantSame, reason: good("model-code", `Model kodu ayn\u0131 (${ca2.base})`) };
+    }
+    return { kind: "conflict", reason: bad("model-code", `Model kodu farkl\u0131 (${cb2.base} \u2194 ${ca2.base})`) };
+  }
+  const codesOf = (id) => [.../* @__PURE__ */ new Set([...id.longCodes, ...id.digitTokens.filter((t2) => t2.length >= 5)])];
+  const ca = codesOf(a);
+  const cb = codesOf(b);
+  const shared = ca.find((x) => cb.some((y) => (x.length >= 6 || y.length >= 6) && sameCode(x, y)));
+  const onlyA = a.longCodes.filter((x) => !cb.some((y) => sameCode(x, y)));
+  const onlyB = b.longCodes.filter((y) => !ca.some((x) => sameCode(x, y)));
+  if (shared && !(onlyA.length && onlyB.length)) {
+    return { kind: "same", variantSame: true, reason: good("model-code", `Model kodu ayn\u0131 (${shared.toUpperCase()})`) };
+  }
+  const family2 = onlyA.map(codeFamily).find((f) => f && onlyB.some((y) => codeFamily(y) === f)) ?? onlyA.map(compactCode).find((x) => x.length >= 10 && onlyB.some((y) => commonPrefix(x, compactCode(y)) >= 8))?.slice(0, 8);
+  if (family2 && !shared) return { kind: "same", variantSame: false, reason: good("model-code", `Ayn\u0131 \xFCr\xFCn kodu ailesi (${family2.toUpperCase()})`) };
+  return { kind: "none" };
+}
+function commonPrefix(a, b) {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+}
+function codeFamily(code) {
+  const cut = Math.max(code.lastIndexOf("-"), code.lastIndexOf("/"));
+  if (cut <= 0) return null;
+  const base = compactCode(code.slice(0, cut));
+  return base.length >= 5 && (base.match(/\d/g)?.length ?? 0) >= 3 ? base : null;
+}
+function typeRelation(a, b) {
+  if (!a.productType || !b.productType) return "unknown";
+  if (a.productType.id === b.productType.id) return "same";
+  if (a.typeWeak || b.typeWeak) return "unknown";
+  return a.productType.group === b.productType.group ? "related" : "different";
+}
+function mentions(norm, brand) {
+  if (!brand.verified) return false;
+  return leadsWith(norm, brand.name) || brand.source !== "title-confirmed" && phraseRegex(brand.name).test(norm);
+}
+function brandRelation(a, b) {
+  const same = { rel: "same", soft: false };
+  const unknown = { rel: "unknown", soft: false };
+  if (a.brand && b.brand && a.brand.name === b.brand.name) return same;
+  if (a.brand && mentions(b.normTitle, a.brand)) return same;
+  if (b.brand && mentions(a.normTitle, b.brand)) return same;
+  if (!a.brand || !b.brand) return unknown;
+  if (phraseRegex(a.brand.name).test(b.normTitle) || phraseRegex(b.brand.name).test(a.normTitle)) return unknown;
+  if (a.brand.name.length >= 5 && b.brand.name.length >= 5 && withinOneEdit(a.brand.name, b.brand.name)) return unknown;
+  if (a.brand.verified && b.brand.verified) return { rel: "different", soft: false };
+  return { rel: "unknown", soft: true };
+}
+function codeDifference(a, b) {
+  if (a.longCodes.some((x) => b.longCodes.some((y) => sameCode(x, y)))) return null;
+  let result2 = null;
+  for (const x of a.longCodes) {
+    for (const y of b.longCodes) {
+      const cx = compactCode(x);
+      const cy = compactCode(y);
+      const shaped = sameScheme(x, y) || cx.length === cy.length && commonPrefix(cx, cy) >= 2;
+      if (!shaped) continue;
+      const dx = longestDigits(x);
+      const dy = longestDigits(y);
+      if (dx === dy) {
+        result2 ??= "variant";
+        continue;
+      }
+      if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result2 ??= "variant";
+      else return "model";
+    }
+  }
+  if (result2) return result2;
+  for (const x of a.longCodes.filter(isMakerCode)) {
+    for (const y of b.longCodes.filter(isMakerCode)) {
+      const [cx, cy] = [compactCode(x), compactCode(y)];
+      const lx = /^[a-z]+/.exec(cx)?.[0];
+      if (!lx || lx !== /^[a-z]+/.exec(cy)?.[0]) continue;
+      const dx = /^\d+/.exec(cx.slice(lx.length))?.[0] ?? "";
+      const dy = /^\d+/.exec(cy.slice(lx.length))?.[0] ?? "";
+      if (dx.length < 3 || dy.length < 3 || dx === dy) continue;
+      if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result2 ??= "variant";
+      else if (!dx.startsWith(dy) && !dy.startsWith(dx)) return "model";
+    }
+  }
+  if (result2) return result2;
+  const maker = (id) => id.longCodes.filter(isMakerCode);
+  const ma = maker(a);
+  const mb = maker(b);
+  if (ma.length && mb.length && !ma.some((x) => mb.some((y) => sharesPiece(compactCode(x), compactCode(y))))) return "model";
+  return null;
+}
+var isMakerCode = (code) => {
+  const c = compactCode(code);
+  return /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && (c.match(/\d/g)?.length ?? 0) >= 2;
+};
+function sharesPiece(x, y) {
+  if (commonPrefix(x, y) >= 4) return true;
+  for (let i = 0; i + 4 <= x.length; i++) if (y.includes(x.slice(i, i + 4))) return true;
+  return false;
+}
+function longestDigits(code) {
+  return (code.match(/\d+/g) ?? []).reduce((best, d) => d.length > best.length ? d : best, "");
+}
+function sameScheme(x, y) {
+  if (x.length <= 5 && y.length <= 5) return true;
+  const core = (t2) => /([a-z]*)(\d{3,})/.exec(t2);
+  const cx = core(x);
+  const cy = core(y);
+  return Boolean(cx && cy && cx[1] === cy[1] && cx[2]?.length === cy[2]?.length) || sameModelNumber(x, y);
+}
+
+// src/domain/matching/decide.ts
+var good2 = (code, text) => ({ code, text, tone: "good" });
+var bad2 = (code, text) => ({ code, text, tone: "bad" });
+var note = (code, text) => ({ code, text, tone: "info" });
+var FLAVOURS = /* @__PURE__ */ new Set([
+  "vanilya",
+  "vanilyali",
+  "vanilla",
+  "cikolata",
+  "cikolatali",
+  "choco",
+  "chocolate",
+  "karamel",
+  "karamelli",
+  "caramel",
+  "cilek",
+  "cilekli",
+  "strawberry",
+  "muz",
+  "muzlu",
+  "banana",
+  "findik",
+  "findikli",
+  "hazelnut",
+  "mocha",
+  "nane",
+  "naneli",
+  "limon",
+  "limonlu",
+  "lemon",
+  "portakal",
+  "portakalli",
+  "tarcin",
+  "tarcinli",
+  "kakao",
+  "kakaolu",
+  "cacao",
+  "coconut",
+  "badem",
+  "bademli",
+  "almond",
+  "visne",
+  "visneli",
+  "karpuz",
+  "seftali",
+  "mango",
+  "ananas",
+  "frambuaz",
+  "yaban mersini",
+  // A pet food's or a ready meal's protein is its flavour ("Somonlu" / "Hindi Etli").
+  "somon",
+  "somonlu",
+  "salmon",
+  "tavuk",
+  "tavuklu",
+  "chicken",
+  "hindi",
+  "hindili",
+  "turkey",
+  "kuzu",
+  "kuzulu",
+  "lamb",
+  "biftek",
+  "biftekli",
+  "beef",
+  "ordek",
+  "ordekli",
+  "duck",
+  "tuna",
+  // Scents of one line ("Lavanta" / "Okyanus Esintisi").
+  "lavanta",
+  "lavantali",
+  "lavender",
+  "gul",
+  "gullu",
+  "rose",
+  "yasemin",
+  "jasmine",
+  "misk",
+  "musk",
+  "okaliptus",
+  "sandal"
+]);
+var YOUNG = /* @__PURE__ */ new Set(["kids", "baby", "boy", "girl"]);
+var FLAVOURED = /* @__PURE__ */ new Set(["pet", "beauty", "home", "baby"]);
+var flavoursOf = (id) => id.normTitle.replace(/\bton balik\w*/g, "tuna").split(" ").filter((w) => FLAVOURS.has(w)).map((w) => w.replace(/(?:li|lu)$/, ""));
+function wordStrength(t2) {
+  if (FLAVOURS.has(t2)) return null;
+  if (/^0\d$/.test(t2) || t2.length <= 2 && !/\d/.test(t2) && !DISCRIMINATORS.has(t2)) return null;
+  if (/\d/.test(t2) || DISCRIMINATORS.has(t2)) return "strong";
+  if (isTypeWord(t2) || MATERIAL_PHRASES[t2] !== void 0 || isFluff(t2)) return null;
+  if (!isDescriptor(t2)) return "strong";
+  return isCommonEnglish(t2) && !isCommonTurkish(t2) && !isProductDescriptor(t2) ? "soft" : null;
+}
+var titleWords = (id) => {
+  const words = [...id.contentTokens, ...id.normTitle.split(" ")];
+  return [...words, ...words.flatMap((t2) => /[-/&]/.test(t2) ? t2.split(/[-/&]+/) : [])];
+};
+function writes(b, t2) {
+  const words = titleWords(b);
+  if (words.some((u) => sameWord(t2, u))) return true;
+  if (/^\d+(?:\.\d+)?$/.test(t2) && words.some((u) => u.startsWith(t2) && /^[a-z]+$/.test(u.slice(t2.length)))) return true;
+  if (t2.includes(".") && words.some((u) => u.startsWith(`${t2}.`))) return true;
+  const joined = b.normTitle.replace(/[\s-]+/g, "");
+  if (t2.length >= 3 && /\d/.test(t2) && /[a-z]/.test(t2) && joined.split(t2).slice(1).some((after) => !/^\d/.test(after))) return true;
+  const seq = b.normTitle.split(/[\s-]+/);
+  return t2.length >= 5 && seq.some((u, i) => t2.startsWith(u) && (u + (seq[i + 1] ?? "") === t2 || u + (seq[i + 1] ?? "") + (seq[i + 2] ?? "") === t2));
+}
+var UNIT_WORDS = /* @__PURE__ */ new Set(["dpi", "mbps", "gbps", "gigabit", "lumen", "lumens", "watt", "volt", "mah", "hz", "rpm", "kb", "mb", "pa", "bar", "lt", "cm", "mm", "kg", "gr", "ml"]);
+var PACK_WORDS = /* @__PURE__ */ new Set(["paket", "adet", "li", "lu", "x"]);
+function names(id, book = id.productType?.id === "book") {
+  const raw = book ? tokenize(normalizeText(id.title.split(/[:([]|\s[-–]\s/)[0] ?? "")) : id.nameTokens;
+  const t2 = raw.flatMap((w) => w.split("&")).filter((w, i, all) => w && (book || !brandAt(all, i)));
+  const count = (w, i) => /^\d{1,2}x?$/.test(w) && (/x$/.test(w) || PACK_WORDS.has(t2[i + 1] ?? "") || t2[i - 1] === "x");
+  return t2.filter(
+    (w, i) => !UNIT_WORDS.has(w) && !PACK_WORDS.has(w) && !count(w, i) && !(/^\d+(?:[.,]\d+)?$/.test(w) && UNIT_WORDS.has(t2[i + 1] ?? "")) && (book ? w.length > 2 : wordStrength(w) !== null)
+  );
+}
+function nameShares(ref, pool) {
+  const words = names(ref);
+  const anchors = [...ref.brand ? [ref.brand.name] : [], ...words.slice(0, 1)];
+  const near = pool.filter((id) => anchors.some((a) => id.normTitle.includes(a)));
+  const shares = /* @__PURE__ */ new Map();
+  if (near.length < 8) return shares;
+  for (const w of words) shares.set(w, near.filter((id) => writes(id, w)).length / near.length);
+  return shares;
+}
+var isCode = (t2) => t2.length >= 3 && /\d/.test(t2) && /[a-z]/.test(t2) && !UNIT_WORDS.has(t2.replace(/^[\d.]+/, ""));
+var RARE_WORD = 0.1;
+var COMMON_WORD = 0.15;
+var MODEL_SPAN = 4;
+var SHADES = /* @__PURE__ */ new Set(["acik", "koyu", "parlak", "pastel"]);
+var isColourWord = (w) => SHADES.has(w) || COLOR_NAME_TO_FAMILY.has(w) || COLOR_NAME_TO_FAMILY.has(w.replace(/(?:si|i)$/, ""));
+function colourPhrases(id) {
+  const words = id.normTitle.split(/[\s/-]+/).filter(Boolean);
+  const found = /* @__PURE__ */ new Set();
+  words.forEach((w, i) => {
+    if (!isColourWord(w)) return;
+    for (const j of [i - 1, i + 1]) {
+      const near = words[j];
+      if (near && !isColourWord(near) && !/\d/.test(near) && !DISCRIMINATORS.has(near)) found.add(near);
+    }
+  });
+  return found;
+}
+function nameDifference(ref, cand, shares) {
+  const book = ref.productType?.id === "book";
+  const strength = (t2) => book ? "strong" : wordStrength(t2);
+  const refNames = names(ref, book);
+  const code = refNames.findIndex((t2) => isCode(t2) && writes(cand, t2));
+  const missing = refNames.filter(
+    (t2, i) => (code < 0 || i <= code || DISCRIMINATORS.has(t2)) && (i < MODEL_SPAN || ref.digitTokens.includes(t2)) && // An everyday English word is the model's name when enough listings around write it ("MX Master").
+    // The word right after the brand is the model's name even when the search found mostly the brand's
+    // other models ("Emsan Belen" among Emsan's Cemre and Crystal sets).
+    (strength(t2) === "strong" ? i === 0 || (shares.get(t2) ?? 1) >= RARE_WORD : (shares.get(t2) ?? 0) >= COMMON_WORD) && !writes(cand, t2)
+  );
+  const own = names(cand, book);
+  const refHasCode = ref.longCodes.length > 0 || refNames.some(isCode);
+  const colourNames = colourPhrases(cand);
+  const shared = own.map((t2) => writes(ref, t2));
+  const last = shared.lastIndexOf(true);
+  const first = shared.indexOf(true);
+  const tail = last >= 0 ? own.slice(last + 1) : [];
+  const ending = cand.normTitle.split(" ").slice(-3);
+  const colourName = ref.color && !cand.color && tail.length > 0 && tail.length <= 2 && tail.every((t2) => !/\d/.test(t2) && !DISCRIMINATORS.has(t2) && ending.includes(t2)) ? tail : [];
+  const extra = own.filter((t2, i) => {
+    if (shared[i] || colourName.includes(t2)) return false;
+    if (book && i < first) return false;
+    if (colourNames.has(t2)) return false;
+    if (!refHasCode && isCode(t2)) return false;
+    if (strength(t2) === "strong") return i < MODEL_SPAN || i <= last + 1;
+    return i <= last + 1;
+  });
+  return { missing, extra, colourName };
+}
+function numberConflict(ref, cand) {
+  const a = ref.digitTokens.filter((t2) => wordStrength(t2) === "strong");
+  const b = cand.digitTokens.filter((t2) => wordStrength(t2) === "strong");
+  if (!a.length || !b.length) return false;
+  return !a.some((t2) => writes(cand, t2)) && !b.some((t2) => writes(ref, t2));
+}
+var compact = (c) => c.toLowerCase().replace(/[^a-z0-9]/g, "");
+function otherStyle(ref, cand) {
+  const codes = (id) => [...id.longCodes, ...id.codes.style ? [id.codes.style.raw] : []].map(compact);
+  const differs = (a, b) => {
+    const base = a.codes.style ? compact(a.codes.style.base) : null;
+    const theirs = codes(b);
+    return base !== null && theirs.length > 0 && !theirs.some((c) => c.startsWith(base));
+  };
+  return differs(ref, cand) || differs(cand, ref);
+}
+function family(ref, cand, shares) {
+  const hard = hardIdentity(ref, cand);
+  if (hard.kind === "same") return { family: true, evidence: hard.reason.text, codeVariant: !hard.variantSame };
+  if (hard.kind === "conflict") return { family: false, why: hard.reason };
+  if (codeDifference(ref, cand) === "model") return { family: false, why: bad2("model-code", "Model kodu farkl\u0131") };
+  if (numberConflict(ref, cand)) {
+    return { family: false, why: bad2("model-number", `Model numaras\u0131 farkl\u0131 (${cand.digitTokens.join(" ")} \u2194 ${ref.digitTokens.join(" ")})`) };
+  }
+  if (names(ref).length) {
+    const { missing, extra, colourName } = nameDifference(ref, cand, shares);
+    if (missing.length) return { family: false, why: bad2("name", `Model ad\u0131nda eksik: ${missing.join(" ")}`) };
+    if (!names(ref).some((t2) => writes(cand, t2))) return { family: false, why: bad2("name", `Model ad\u0131 yazm\u0131yor: ${names(ref).slice(0, MODEL_SPAN).join(" ")}`) };
+    if (extra.length) return { family: false, why: bad2("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
+    return {
+      family: true,
+      evidence: `Model ad\u0131 ayn\u0131: ${(ref.productType?.id === "book" ? names(ref) : ref.nameTokens).join(" ")}`,
+      codeVariant: codeDifference(ref, cand) === "variant" || otherStyle(ref, cand),
+      colourName: colourName.length > 0
+    };
+  }
+  if (brandRelation(ref, cand).rel === "same" && kindRelation(ref, cand) === "same") {
+    if (ref.longCodes.length && cand.longCodes.length && !ref.longCodes.some((c) => cand.longCodes.some((d) => sameCode(c, d)))) {
+      return { family: false, why: bad2("model-code", `Model kodu farkl\u0131 (${cand.longCodes.join(" ")} \u2194 ${ref.longCodes.join(" ")})`) };
+    }
+    const { extra } = nameDifference(ref, cand, shares);
+    if (extra.length) return { family: false, why: bad2("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
+    const unsaid = (a, b) => a.nameTokens.filter((t2) => !/\d/.test(t2) && !writes(b, t2));
+    const [mine, theirs] = [unsaid(ref, cand), unsaid(cand, ref)];
+    const usable = (t2) => !isFluff(t2) && !FLAVOURS.has(t2) && !isColourWord(t2);
+    const feature = (t2) => usable(t2) && t2.length >= 5 && /(?:li|lu)$/.test(t2);
+    const kind = (t2) => usable(t2) && !isProductDescriptor(t2);
+    for (const own of [feature, kind]) {
+      if (mine.some(own) && theirs.some(own)) return { family: false, why: bad2("name", `\xDCr\xFCn tan\u0131m\u0131 ba\u015Fka: ${theirs.filter(own).join(" ")}`) };
+    }
+    return { family: true, evidence: "Marka ve \xFCr\xFCn t\xFCr\xFC ayn\u0131", codeVariant: codeDifference(ref, cand) === "variant", otherKind: mine.length > 0 && theirs.length > 0 };
+  }
+  if (sameTitles(ref, cand)) return { family: true, evidence: "Ba\u015Fl\u0131klar ayn\u0131", codeVariant: false };
+  return { family: false, why: bad2("content", "Ba\u015Fl\u0131klar farkl\u0131 \xFCr\xFCn anlat\u0131yor") };
+}
+var ALL_WORDS = 0.95;
+function sameTitles(ref, cand, recall = 0.8) {
+  const [a, b] = alignJoins(ref.contentTokens, cand.contentTokens);
+  const content = contentSimilarity(a, b, new Set(ref.tailTokens), new Set(cand.tailTokens), 0);
+  return content.recall >= recall && content.precision >= 0.7;
+}
+function bookSet(ref, cand) {
+  if (/\b\d+ (?:books?|kitap(?:lik)?) (?:collection )?(?:set|seti|box)\b/.test(cand.contentTokens.join(" "))) return true;
+  const parts = (cand.normTitle.split(/[:(]/)[0] ?? "").split(/\s&\s/).map((p) => p.trim().split(" "));
+  return parts.length > 1 && parts.some((p) => p.length >= 2 && p.filter((w) => writes(ref, w)).length * 2 < p.length);
+}
+var NUMERIC = [
+  ["storageGb", "storage", 0],
+  ["ramGb", "ram", 0],
+  ["screenInch", "screen", 0.6],
+  ["capacityKg", "weight", 0],
+  ["capacityLt", "volume", 0],
+  ["volumeMl", "volume", 0],
+  ["powerW", "power", 0],
+  ["caseMm", "case", 0],
+  ["lengthCm", "length", 0],
+  ["dimensions", "dimensions", 0],
+  ["size", "size", 0]
+];
+var AXIS_LABEL = {
+  colour: "renk",
+  storage: "depolama",
+  ram: "RAM",
+  screen: "ekran",
+  size: "beden/numara",
+  dimensions: "\xF6l\xE7\xFC",
+  length: "uzunluk",
+  volume: "hacim",
+  weight: "a\u011F\u0131rl\u0131k",
+  power: "g\xFC\xE7",
+  case: "kasa",
+  pack: "paket adedi",
+  set: "set i\xE7eri\u011Fi",
+  warranty: "garanti",
+  condition: "durum",
+  flavour: "aroma",
+  gender: "cinsiyet/ya\u015F",
+  refill: "yedek dolum",
+  cut: "boy/kesim",
+  spec: "\xF6zellik",
+  code: "varyant kodu"
+};
+function colourState(ref, cand) {
+  const a = ref.color;
+  const b = cand.color;
+  if (!a) return "equal";
+  if (!b) {
+    if (cand.imageColor && a.family) return cand.imageColor === a.family ? "equal" : "differs";
+    const at = cand.normTitle.indexOf(a.raw);
+    const word = (c) => c !== void 0 && /[a-z0-9]/.test(c);
+    return at >= 0 && !word(cand.normTitle[at - 1]) && !word(cand.normTitle[at + a.raw.length]) ? "equal" : "unknown";
+  }
+  if (a.raw === b.raw) return "equal";
+  if (a.family && b.family) return a.family === b.family ? "equal" : "differs";
+  const head = (raw) => raw.split(" ")[0] ?? raw;
+  return a.raw.includes(head(b.raw)) || b.raw.includes(head(a.raw)) ? "equal" : "differs";
+}
+function compareAxes(ref, cand, options, codeVariant) {
+  const differs = /* @__PURE__ */ new Set();
+  const unstated = /* @__PURE__ */ new Set();
+  const color = colourState(ref, cand);
+  if (color === "differs" && !options.ignoreColor) differs.add("colour");
+  else if (color === "unknown" && !options.ignoreColor) unstated.add("colour");
+  for (const [field, axis, tolerance] of NUMERIC) {
+    const a = ref.attributes[field];
+    const b = cand.attributes[field];
+    if (a === void 0) continue;
+    if (b === void 0) {
+      unstated.add(axis);
+      continue;
+    }
+    const equal = typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= tolerance : a === b;
+    if (!equal && !(axis === "size" && options.ignoreSize)) differs.add(axis);
+  }
+  for (const [noun, value] of Object.entries(ref.attributes.specs ?? {})) {
+    const other = cand.attributes.specs?.[noun];
+    if (other !== void 0 && other !== value) differs.add("spec");
+  }
+  const ga = ref.attributes.gender;
+  const gb = cand.attributes.gender;
+  if (ga && gb && ga !== gb && ga !== "unisex" && gb !== "unisex") differs.add("gender");
+  else if (!ga && gb && YOUNG.has(gb)) differs.add("gender");
+  if (ref.packCount !== cand.packCount) differs.add("pack");
+  const tasted = ref.category === null || FLAVOURED.has(ref.category);
+  const fa = tasted ? flavoursOf(ref) : [];
+  const fb = tasted ? flavoursOf(cand) : [];
+  if (fa.length && fb.length && (fa.some((f) => !fb.includes(f)) || fb.some((f) => !fa.includes(f)))) differs.add("flavour");
+  else if (fa.length && !fb.length) unstated.add("flavour");
+  if (Boolean(ref.attributes.refill) !== Boolean(cand.attributes.refill)) differs.add("refill");
+  const cutA = new Set(ref.cutWords);
+  const cutB = new Set(cand.cutWords);
+  if ([...cutA].some((w) => !cutB.has(w)) || [...cutB].some((w) => !cutA.has(w))) differs.add("cut");
+  if (ref.warranty !== "unknown" && cand.warranty !== "unknown" && ref.warranty !== cand.warranty) {
+    if (!(options.acceptImporter && cand.warranty === "importer")) differs.add("warranty");
+  } else if (ref.warranty !== "unknown" && cand.warranty === "unknown") unstated.add("warranty");
+  if (ref.condition !== cand.condition && !(options.acceptRefurbished && cand.condition === "refurbished")) differs.add("condition");
+  const books = ref.productType?.id === "book" && bookSet(ref, cand);
+  if (typeRelation(ref, cand) === "related" || ref.bundle !== cand.bundle || books) differs.add("set");
+  if (codeVariant && !differs.size) differs.add("code");
+  return { differs: [...differs], unstated: [...unstated] };
+}
+function result(group, reasons, ref, cand, differs = [], unstated = []) {
+  const score = group === "same" ? unstated.length ? 96 : 100 : group === "variant" ? Math.max(75, 92 - 4 * differs.length) : group === "other-model" ? 30 : 0;
+  const band = group === "same" ? "same" : group === "variant" ? "near" : group === "other-model" ? "weak" : "unrelated";
+  const relation = group === "same" ? "same" : group === "variant" ? "variant" : group === "other-model" ? "similar" : "other-type";
+  return {
+    group,
+    differs,
+    unstated,
+    score,
+    band,
+    relation,
+    sameProduct: group === "same" || group === "variant",
+    confidence: group === "same" && !unstated.length ? "high" : "medium",
+    reasons,
+    // Orders a group's listings by how much of the title they share.
+    signals: signalsOf(ref, cand, group === "hidden" ? null : contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens), 0), null)
+  };
+}
+function decide(ref, cand, options = {}, shares = /* @__PURE__ */ new Map()) {
+  const reasons = [];
+  const gtin = Boolean(ref.codes.gtin && ref.codes.gtin === cand.codes.gtin);
+  if (!gtin && ref.isAccessory !== cand.isAccessory) {
+    return result("hidden", [bad2("accessory", cand.isAccessory ? "Aksesuar ya da yedek par\xE7a" : "Aranan bir aksesuar, bu de\u011Fil")], ref, cand);
+  }
+  const brand = brandRelation(ref, cand);
+  if (!gtin && brand.rel === "different") {
+    return result("hidden", [bad2("brand", `Marka farkl\u0131 (${cand.brand?.display} \u2194 ${ref.brand?.display})`)], ref, cand);
+  }
+  const kind = kindRelation(ref, cand);
+  if (!gtin && typeRelation(ref, cand) === "different") {
+    return result("hidden", [bad2("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType?.label ?? cand.head ?? "?"} \u2194 ${ref.productType?.label ?? ref.head ?? "?"})`)], ref, cand);
+  }
+  const grouped = !gtin && Boolean(cand.groupConfirmed);
+  if (!gtin && !grouped && ref.brand?.verified && !cand.brand && brand.rel !== "same" && !(sameTitles(ref, cand, ALL_WORDS) && !nameDifference(ref, cand, shares).extra.length)) {
+    return result("hidden", [bad2("brand", `Marka yazm\u0131yor (${ref.brand.display} aran\u0131yor)`)], ref, cand);
+  }
+  const namesType = (a, b) => (b.productType?.terms ?? []).some((t2) => ` ${a.normTitle} `.includes(` ${t2} `));
+  const otherType = !gtin && kindRelation(ref, cand) === "different" && typeRelation(ref, cand) === "related" && !namesType(ref, cand) && !namesType(cand, ref);
+  let f = gtin ? { family: true, evidence: "Barkod ayn\u0131", codeVariant: false } : otherType ? { family: false, why: bad2("type", `\xDCr\xFCn t\xFCr\xFC ba\u015Fka (${cand.productType?.label} \u2194 ${ref.productType?.label})`) } : family(ref, cand, shares);
+  if (!f.family && grouped && f.why.code !== "model-code" && f.why.code !== "model-number") f = { family: true, evidence: "Ayn\u0131 \xFCr\xFCn sayfas\u0131nda listeleniyor", codeVariant: false, group: true };
+  if (!f.family) {
+    reasons.push(f.why);
+    if (brand.rel === "same" && (kind === "same" || kind === "related")) return result("other-model", reasons, ref, cand);
+    return result("hidden", reasons, ref, cand);
+  }
+  reasons.push(good2(f.group ? "group" : "family", f.evidence));
+  const axes = compareAxes(ref, cand, options, f.codeVariant);
+  const differs = f.colourName && !options.ignoreColor && !axes.differs.includes("colour") ? ["colour", ...axes.differs.filter((a) => a !== "code")] : axes.differs;
+  const unstated = f.colourName ? axes.unstated.filter((a) => a !== "colour") : axes.unstated;
+  if (f.otherKind && !differs.includes("spec")) differs.push("spec");
+  const label = (axis) => AXIS_LABEL[axis].charAt(0).toLocaleUpperCase("tr") + AXIS_LABEL[axis].slice(1);
+  for (const axis of differs) reasons.push(bad2(axis, `${label(axis)} farkl\u0131`));
+  for (const axis of unstated) reasons.push(note(`${axis}-unstated`, `${label(axis)} yazm\u0131yor`));
+  return result(differs.length ? "variant" : "same", reasons, ref, cand, differs, unstated);
+}
+
+// src/domain/matching/bands.ts
+var BAND_MIN = {
+  same: 95,
+  near: 75,
+  similar: 45,
+  weak: 1
+};
+var BAND_ORDER = ["same", "near", "similar", "weak", "unrelated"];
+var BAND_LABEL = {
+  same: "Birebir ayn\u0131",
+  near: "Neredeyse ayn\u0131",
+  similar: "Benzer \xFCr\xFCn",
+  weak: "Az benzer",
+  unrelated: "\u0130lgisiz"
+};
+function bandFor(score) {
+  if (score >= BAND_MIN.same) return "same";
+  if (score >= BAND_MIN.near) return "near";
+  if (score >= BAND_MIN.similar) return "similar";
+  if (score >= BAND_MIN.weak) return "weak";
+  return "unrelated";
 }
 
 // src/domain/image/fingerprint.ts
@@ -2283,13 +3061,13 @@ function fingerprintFromRgba(data, width, height) {
     for (let x = minX; x <= maxX; x++) {
       const [r, g, b, a] = px(x, y);
       if (a < 128 || isBackground(r, g, b)) continue;
-      const family = nearestFamily(r, g, b);
-      votes.set(family, (votes.get(family) ?? 0) + 1);
+      const family2 = nearestFamily(r, g, b);
+      votes.set(family2, (votes.get(family2) ?? 0) + 1);
       total++;
     }
   }
   let color = null;
-  for (const [family, count] of votes) if (count / total >= 0.45) color = family;
+  for (const [family2, count] of votes) if (count / total >= 0.45) color = family2;
   return { hash, color };
 }
 function hashSimilarity(a, b) {
@@ -2303,866 +3081,6 @@ function hashSimilarity(a, b) {
     }
   }
   return 1 - bits / (a.length * 4);
-}
-
-// src/domain/text/similarity.ts
-function withinOneEdit(a, b) {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  let j = 0;
-  let edits = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      i++;
-      j++;
-      continue;
-    }
-    if (++edits > 1) return false;
-    if (a.length > b.length) i++;
-    else if (a.length < b.length) j++;
-    else {
-      i++;
-      j++;
-    }
-  }
-  return edits + (a.length - i) + (b.length - j) <= 1;
-}
-var compactCode = (t2) => t2.replace(/[-/.]/g, "").replace(/^0+(?=\d)/, "");
-function codeCore(t2) {
-  let best = null;
-  for (const m of t2.matchAll(/([a-z]*)(\d+)/g)) {
-    if (!best || (m[2]?.length ?? 0) > (best[2]?.length ?? 0)) best = m;
-  }
-  if (!best || (best[2]?.length ?? 0) < 3) return null;
-  return { prefix: best[1] ?? "", digits: best[2] ?? "" };
-}
-function sameModelNumber(a, b) {
-  const x = codeCore(a);
-  const y = codeCore(b);
-  if (!x || !y || x.digits !== y.digits) return false;
-  return x.prefix === y.prefix || x.prefix === "" || y.prefix === "";
-}
-var SAME_CODE_REST = /^(?:\d{1,3}|[a-z]{1,3}|[a-z]\d{1,2})$/;
-var MODEL_SUFFIX = /* @__PURE__ */ new Set(["ti", "se", "fe", "xl", "s", "e", "i", "x", "g", "u"]);
-function sameCode(a, b) {
-  const x = compactCode(a);
-  const y = compactCode(b);
-  if (x === y) return true;
-  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
-  const enough = short.length >= 6 || short.length === 5 && /[a-z]/.test(short) && /\d/.test(short);
-  if (!enough || !long.startsWith(short)) return false;
-  const rest = long.slice(short.length);
-  return SAME_CODE_REST.test(rest) && !MODEL_SUFFIX.has(rest);
-}
-function sameWord(a, b) {
-  if (a === b) return true;
-  if ((a.includes("&") || b.includes("&")) && a.replace(/&/g, "") === b.replace(/&/g, "")) return true;
-  const da = /\d/.test(a);
-  const db = /\d/.test(b);
-  if (da || db) return da && db && (a.length >= 6 && b.length >= 6 && sameCode(a, b) || sameModelNumber(a, b));
-  const sa = stemTr(a);
-  const sb = stemTr(b);
-  if (sa === sb || sa === b || a === sb) return true;
-  const short = /^([a-z]{1,2})\.([a-z]{3,})$/;
-  const ma = short.exec(a);
-  const mb = short.exec(b);
-  if (ma && b.length > a.length && b.startsWith(ma[1] ?? "") && b.endsWith(ma[2] ?? "")) return true;
-  if (mb && a.length > b.length && a.startsWith(mb[1] ?? "") && a.endsWith(mb[2] ?? "")) return true;
-  if (WITH_SUFFIX.test(a) && a.length - 2 >= 4 && (a.slice(0, -2) === b || a.slice(0, -2) === sb)) return true;
-  if (WITH_SUFFIX.test(b) && b.length - 2 >= 4 && (b.slice(0, -2) === a || b.slice(0, -2) === sa)) return true;
-  return a.length >= 5 && b.length >= 5 && withinOneEdit(a, b);
-}
-var WITH_SUFFIX = /(?:li|lu)$/;
-function alignJoins(a, b) {
-  const join2 = (list, other) => {
-    const out = [];
-    for (let i = 0; i < list.length; i++) {
-      const t2 = list[i] ?? "";
-      const next = list[i + 1];
-      if (next !== void 0 && !other.has(t2) && other.has(t2 + next)) {
-        out.push(t2 + next);
-        i++;
-      } else out.push(t2);
-    }
-    return out;
-  };
-  return [join2(a, new Set(b)), join2(b, new Set(a))];
-}
-var keyWeight = (t2) => /\d/.test(t2) ? 2 : tokenWeight(t2) === 1 ? 1 : 1.5;
-var weightOf = (tokens) => tokens.reduce((s, t2) => s + keyWeight(t2), 0);
-function keySimilarity(ref, cand, candModel = cand) {
-  if (ref.length === 0) return null;
-  if (cand.length === 0) return { f1: 0, recall: 0, precision: 0, missing: [...ref], extra: [] };
-  if (ref.join("") === cand.join("")) return { f1: 1, recall: 1, precision: 1, missing: [], extra: [] };
-  const shared = ref.filter((t2) => cand.some((u) => sameWord(t2, u)));
-  const missing = ref.filter((t2) => !cand.some((u) => sameWord(t2, u)));
-  const extra = candModel.filter((u) => !ref.some((t2) => sameWord(t2, u)));
-  const sharedWeight = weightOf(shared);
-  const recall = sharedWeight / weightOf(ref);
-  const precision = sharedWeight / (sharedWeight + weightOf(extra));
-  const f12 = recall + precision > 0 ? 2 * recall * precision / (recall + precision) : 0;
-  return { f1: f12, recall, precision, missing, extra };
-}
-function contentSimilarity(ref, cand, refTail = /* @__PURE__ */ new Set(), candTail = /* @__PURE__ */ new Set(), prior = 0) {
-  const missing = ref.filter((t2) => !cand.some((u) => sameWord(t2, u)));
-  const extra = cand.filter((u) => !ref.some((t2) => sameWord(t2, u)));
-  const weigh = (tail) => (list) => list.reduce((s, t2) => s + contentWeight(t2) * (tail.has(t2) ? TAIL_FACTOR : 1), 0);
-  const refWeight = weigh(refTail);
-  const candWeight = weigh(candTail);
-  const refTotal = refWeight(ref) + prior;
-  const candTotal = candWeight(cand) + prior;
-  const recall = refTotal ? 1 - refWeight(missing) / refTotal : 1;
-  const precision = candTotal ? 1 - candWeight(extra) / candTotal : 1;
-  const f12 = recall + precision > 0 ? 2 * recall * precision / (recall + precision) : 0;
-  return { recall, precision, f1: f12, missing, extra };
-}
-var TAIL_FACTOR = 0.35;
-function contentWeightOf(tokens, tail = /* @__PURE__ */ new Set()) {
-  return tokens.reduce((s, t2) => s + contentWeight(t2) * (tail.has(t2) ? TAIL_FACTOR : 1), 0);
-}
-
-// src/domain/matching/bands.ts
-var BAND_MIN = {
-  same: 95,
-  near: 75,
-  similar: 45,
-  weak: 1
-};
-var BAND_ORDER = ["same", "near", "similar", "weak", "unrelated"];
-var BAND_LABEL = {
-  same: "Birebir ayn\u0131",
-  near: "Neredeyse ayn\u0131",
-  similar: "Benzer \xFCr\xFCn",
-  weak: "Az benzer",
-  unrelated: "\u0130lgisiz"
-};
-function bandFor(score) {
-  if (score >= BAND_MIN.same) return "same";
-  if (score >= BAND_MIN.near) return "near";
-  if (score >= BAND_MIN.similar) return "similar";
-  if (score >= BAND_MIN.weak) return "weak";
-  return "unrelated";
-}
-
-// src/domain/matching/profiles.ts
-var profile = (variantPenalty, keySpecs = [], discriminators = true, materials = false) => ({ variantPenalty, keySpecs, discriminators, materials });
-var DEFAULT_PROFILE = profile(
-  { color: 10, storageGb: 15, ramGb: 8, dimensions: 12, size: 15, volumeMl: 12, capacityLt: 12, capacityKg: 12, lengthCm: 12 },
-  [],
-  true,
-  true
-);
-var HOME_LIKE = profile({ color: 10, dimensions: 12, capacityLt: 12, volumeMl: 10, size: 12, lengthCm: 12 }, [], false, true);
-var PROFILES = {
-  phone: profile({ color: 7, storageGb: 15, ramGb: 8 }, ["screenInch"]),
-  tablet: profile({ color: 7, storageGb: 15, ramGb: 8 }, ["screenInch"]),
-  laptop: profile({ color: 7, ramGb: 10, storageGb: 10 }, ["screenInch"]),
-  desktop: profile({ color: 7, ramGb: 10, storageGb: 10 }),
-  monitor: profile({ color: 7 }, ["screenInch"]),
-  tv: profile({ screenInch: 12 }),
-  audio: profile({ color: 8 }),
-  wearable: profile({ color: 8, caseMm: 10 }),
-  console: profile({ color: 7, storageGb: 12 }),
-  camera: profile({ color: 7 }),
-  "computer-parts": profile({ color: 7, storageGb: 15, ramGb: 15 }),
-  "large-appliance": profile({ color: 7 }, ["capacityKg", "capacityLt"]),
-  "small-appliance": profile({ color: 8, volumeMl: 10, capacityLt: 10 }),
-  kitchen: profile({ color: 10, dimensions: 12, volumeMl: 10, capacityLt: 12, lengthCm: 12 }, [], false, true),
-  furniture: HOME_LIKE,
-  textile: HOME_LIKE,
-  home: HOME_LIKE,
-  outdoor: HOME_LIKE,
-  sports: profile({ color: 10, dimensions: 12, size: 12 }),
-  clothing: profile({ color: 12, size: 15 }, ["gender"], false, true),
-  shoes: profile({ color: 12, size: 15 }, ["gender"], true, true),
-  bag: profile({ color: 10, dimensions: 10, capacityLt: 10, size: 12 }, [], false, true),
-  jewelry: profile({ color: 10, size: 10 }, [], false),
-  beauty: profile({ color: 10, volumeMl: 12 }, [], false),
-  pet: profile({ color: 8, capacityKg: 10 }, [], false),
-  // A diaper or clothing size another baby cannot wear is another product.
-  baby: profile({ color: 10 }, ["size"], true, true),
-  toy: profile({ color: 8 }),
-  accessory: profile({ color: 8 })
-};
-function profileFor(category) {
-  return category && PROFILES[category] || DEFAULT_PROFILE;
-}
-var OFFER_PENALTY = {
-  warrantyImporter: 10,
-  warrantyForeign: 12,
-  warrantyNone: 15,
-  refurbished: 20,
-  display: 10,
-  used: 25,
-  /** Candidate is new while the searched product is not: better, but not the same offer. */
-  betterCondition: 8,
-  packDiffers: 8,
-  /** Same physical product sold under another brand label. */
-  rebrand: 6,
-  /** Brand and type match but the title has no model name to confirm it. */
-  unconfirmedModel: 8,
-  /** Words of the searched title missing from a same-product candidate (generic products). */
-  partlyDescribed: 6,
-  /** Photos clearly differ while the titles alone say "same" (generic products). */
-  imageDiffers: 10,
-  /** A counted feature differs ("16 vites" ↔ "21 vites", "8 telli" ↔ "10 telli"). */
-  specDiffers: 12,
-  /** One is a refill pack. */
-  refill: 8,
-  /** The candidate does not write the color or (electronics) the warranty the searched one has. */
-  unstated: 6,
-  /** A size or cut word only one model name has ("Kısa", "Büyük"). */
-  cutDiffers: 8
-};
-var SAME_PRODUCT_FLOOR = 75;
-var DIFFERENT_PRODUCT_CAP = 74;
-var OTHER_GROUP_CAP = 44;
-var ACCESSORY_CAP = 30;
-var SAME_IMAGE = 0.9;
-var DIFFERENT_IMAGE = 0.62;
-var SAME_EVIDENCE = {
-  /** Share of the searched title found when every model word matches. */
-  withModel: 0.45,
-  /** Same, when a comparison site grouped the offer under the searched product. */
-  grouped: 0.4,
-  /** Model words all present and strong (a number among two or more words): less of the title is needed. */
-  withStrongModel: 0.35,
-  generic: { recall: 0.8, precision: 0.45 },
-  /** Same, when both titles name the same brand. */
-  genericSameBrand: { recall: 0.7, precision: 0.35 },
-  /**
-   * A searched title that says this little beyond brand, type, color and size ("Plaj Şemsiyesi Mavi
-   * 200 cm") cannot confirm a product by words alone.
-   */
-  thinTitle: 0.6,
-  /**
-   * Both titles write this much of their own (words the other lacks, marketing aside): they describe
-   * different variants ("Somonlu Kısır" ↔ "Tavuklu Yavru").
-   */
-  bothAdd: 1.2,
-  /** A generic match this close is a copy of the same listing text: no "unconfirmed" penalty. */
-  verbatim: { recall: 0.92, precision: 0.8 },
-  /** Types disagree (detection noise) but the titles agree this much. */
-  typeOverride: 0.88
-};
-
-// src/domain/matching/compare.ts
-var WARRANTY_MATTERS = /* @__PURE__ */ new Set(["phone", "tablet", "laptop", "desktop", "wearable", "console", "camera"]);
-var MUST_KNOW = ["color", "storageGb", "size", "dimensions"];
-var WARRANTY_LABEL = {
-  official: "resmi distrib\xFCt\xF6r",
-  importer: "ithalat\xE7\u0131",
-  foreign: "yurt d\u0131\u015F\u0131",
-  none: "garantisiz",
-  unknown: "belirtilmemi\u015F"
-};
-var FIELD_LABEL = {
-  color: "Renk",
-  storageGb: "Depolama",
-  ramGb: "RAM",
-  screenInch: "Ekran boyutu",
-  dimensions: "\xD6l\xE7\xFC",
-  caseMm: "Kasa boyutu",
-  size: "Beden/numara",
-  volumeMl: "Hacim",
-  capacityLt: "Hacim",
-  capacityKg: "A\u011F\u0131rl\u0131k/kapasite",
-  lengthCm: "\xD6l\xE7\xFC"
-};
-var SPEC_LABEL = {
-  tel: "telli",
-  raf: "rafl\u0131",
-  kademe: "kademeli",
-  goz: "g\xF6zl\xFC",
-  cekmece: "\xE7ekmeceli",
-  kapak: "kapakl\u0131",
-  kapi: "kap\u0131l\u0131",
-  kat: "katl\u0131",
-  bolme: "b\xF6lmeli",
-  hazne: "hazneli",
-  sepet: "sepetli",
-  program: "programl\u0131",
-  kisilik: "ki\u015Filik",
-  parca: "par\xE7a",
-  basamak: "basamakl\u0131",
-  tekerlek: "tekerlekli",
-  kapsul: "kaps\xFCl"
-};
-var SHARED_WEIGHT = { type: 1.5, brand: 2 };
-var good = (code, text, delta) => ({ code, text, delta, tone: "good" });
-var bad = (code, text, delta) => ({ code, text, delta, tone: "bad" });
-var note = (code, text) => ({ code, text, tone: "info" });
-var percent = (v) => `%${Math.round(v * 100)}`;
-function compareIdentities(ref, cand, options = {}) {
-  const result = compareCore(ref, cand, options);
-  return { ...result, signals: signalsOf(ref, cand, lastContent, lastKeyRecall) };
-}
-var lastContent = null;
-var lastKeyRecall = null;
-function kindRelation(a, b) {
-  const typed = typeRelation(a, b);
-  if (typed === "related") return sharesTypeWord(a, b) ? "related" : "different";
-  if (typed !== "unknown") return typed;
-  const headOf = (id) => id.head;
-  const typeHasHead = (typed2, other) => Boolean(typed2.productType && other.head && typed2.productType.terms.some((t2) => t2.split(" ").some((w) => stemTr(w) === other.head || w === other.head)));
-  if (a.productType && !b.productType) return typeHasHead(a, b) ? "same" : b.head ? "different" : "unknown";
-  if (b.productType && !a.productType) return typeHasHead(b, a) ? "same" : a.head ? "different" : "unknown";
-  if (headOf(a) && headOf(b)) return headOf(a) === headOf(b) ? "same" : "different";
-  return "unknown";
-}
-var GENERIC_TYPE_WORDS = /* @__PURE__ */ new Set(["makinesi", "makine", "cihazi", "cihaz", "seti", "set", "aleti", "takimi", "urunu", "elektrikli"]);
-function sharesTypeWord(a, b) {
-  const heads = (id) => new Set((id.productType?.terms ?? []).map((t2) => t2.split(" ").filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? "").filter(Boolean).map(stemTr));
-  const ha = heads(a);
-  return [...heads(b)].some((w) => ha.has(w));
-}
-function signalsOf(ref, cand, content, keyRecall) {
-  const accessoryFor = cand.isAccessory && !ref.isAccessory && Boolean(
-    ref.productType?.terms.some((term) => phraseRegex(term, true).test(cand.normTitle)) || ref.head && cand.normTitle.includes(ref.head) || keyRecall !== null && keyRecall >= 0.5
-  );
-  return {
-    kind: cand.isAccessory !== ref.isAccessory ? "different" : kindRelation(ref, cand),
-    accessoryFor,
-    contentRecall: content?.recall ?? 0,
-    contentF1: content?.f1 ?? 0,
-    keyRecall,
-    priceRatio: ref.price && cand.price ? cand.price / ref.price : null,
-    sameBrand: brandRelation(ref, cand).rel === "same"
-  };
-}
-function compareCore(ref, cand, options) {
-  const reasons = [];
-  const category = ref.category && ref.category !== "accessory" ? ref.category : ref.category ?? cand.category;
-  const profile2 = profileFor(category);
-  const hard = hardIdentity(ref, cand);
-  const typeRel = typeRelation(ref, cand);
-  const brand = brandRelation(ref, cand);
-  const modelNamed = (b, other) => b?.source === "probable" && brand.rel !== "same" && phraseRegex(b.name).test(other.normTitle);
-  const brandWords = new Set(
-    [
-      ...modelNamed(ref.brand, cand) ? [] : [ref.brand],
-      ...modelNamed(cand.brand, ref) ? [] : [cand.brand]
-    ].filter((b) => b && (b.verified || b.source === "probable")).flatMap((b) => b?.name.split(" ") ?? [])
-  );
-  const sameKind = typeRel === "same";
-  const dropTypes = sameKind || typeRel === "unknown";
-  const typeWords = new Set([ref.productType, cand.productType].flatMap((p) => p?.terms.flatMap((term) => term.split(" ")) ?? []));
-  const isOwnTypeWord = (t2) => typeWords.has(t2) || typeWords.has(stemTr(t2));
-  const initials = new Set(
-    [ref.brand, cand.brand].flatMap((b) => b && b.name.includes(" ") ? [b.name.split(/\s+/).filter((w) => w !== "&").map((w) => w[0]).join("")] : [])
-  );
-  const without = (tokens) => tokens.filter((t2) => !brandWords.has(t2) && !initials.has(t2) && !(dropTypes && isOwnTypeWord(t2)));
-  const [refWords, candWords] = alignJoins(without(ref.contentTokens), without(cand.contentTokens));
-  const prior = (sameKind ? SHARED_WEIGHT.type : 0) + (brand.rel === "same" ? SHARED_WEIGHT.brand : 0);
-  const content = lastContent = contentSimilarity(
-    refWords,
-    candWords,
-    /* @__PURE__ */ new Set([...ref.tailTokens, ...ref.longCodes]),
-    /* @__PURE__ */ new Set([...cand.tailTokens, ...cand.longCodes]),
-    prior
-  );
-  const [refKeys, candAll] = alignJoins(
-    [...without(ref.keyTokens), ...modelNamed(ref.brand, cand) && ref.brand ? [ref.brand.name] : []],
-    without(cand.contentTokens)
-  );
-  const key = keySimilarity(refKeys, candAll, without([...cand.keyTokens, ...cand.extraKeys]));
-  lastKeyRecall = key?.recall ?? null;
-  const image = hashSimilarity(ref.imageHash, cand.imageHash);
-  const sameImage = image !== null && image >= SAME_IMAGE;
-  const ctx = { ref, cand, profile: profile2, typeRel, key, content, brand, image, options };
-  if (ref.isAccessory !== cand.isAccessory && !(hard.kind === "same" && hard.reason.code === "gtin")) {
-    reasons.push(bad("accessory", cand.isAccessory ? "Bu bir aksesuar ya da yedek par\xE7a" : "Aranan bir aksesuar, bu de\u011Fil"));
-    return differentProduct(ctx, reasons, "other-type", ACCESSORY_CAP);
-  }
-  if (hard.kind !== "none") reasons.push(hard.reason);
-  if (hard.kind !== "same") {
-    if (typeRel === "different" && content.f1 < 0.5) {
-      reasons.push(bad("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType?.label} \u2194 ${ref.productType?.label})`));
-      return differentProduct(ctx, reasons, "other-type", OTHER_GROUP_CAP);
-    }
-    if ((typeRel === "related" || typeRel === "different") && Math.min(content.recall, content.precision) < SAME_EVIDENCE.typeOverride) {
-      reasons.push(bad("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType?.label} \u2194 ${ref.productType?.label})`));
-      return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-    }
-    if (hard.kind === "conflict") return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-    const conflict = modelConflict(ctx) ?? (profile2.materials ? materialConflict(ref, cand) : null);
-    if (conflict) {
-      reasons.push(conflict);
-      return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-    }
-  }
-  if (hard.kind === "same") return sameProduct(ctx, reasons, { evidence: "code", variantSame: hard.variantSame });
-  if (brand.rel === "different") {
-    if (sameImage && content.recall >= 0.6) return sameProduct(ctx, reasons, { evidence: "image", variantSame: true });
-    reasons.push(bad("brand", `Marka farkl\u0131 (${cand.brand?.display} \u2194 ${ref.brand?.display})`));
-    return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-  }
-  if (cand.groupConfirmed && content.recall >= SAME_EVIDENCE.grouped && (key === null || key.recall >= 0.5) && kindRelation(ref, cand) !== "different") {
-    reasons.push(good("group", `${cand.groupConfirmed} ayn\u0131 \xFCr\xFCn sayfas\u0131nda listeliyor`));
-    return sameProduct(ctx, reasons, { evidence: "group", variantSame: true });
-  }
-  if (key !== null) {
-    const soft = new Set(ref.softKeys);
-    const numberMatched = refKeys.some((t2) => /\d/.test(t2) && !key.missing.includes(t2));
-    const ownModelWords = cand.keyTokens.some((t2) => !/\d/.test(t2) && !foundIn(t2, ref.contentTokens));
-    const softOnly = key.missing.length > 0 && key.missing.every((t2) => soft.has(t2)) && numberMatched && !ownModelWords;
-    const allModel = key.recall >= 0.999 || key.f1 >= 0.8 && key.recall >= 0.75 || softOnly;
-    const strongModel = refKeys.length >= 2 && refKeys.some((t2) => /\d/.test(t2));
-    const needed = strongModel ? SAME_EVIDENCE.withStrongModel : SAME_EVIDENCE.withModel;
-    if (brand.soft && !strongModel && !sameImage) {
-      reasons.push(bad("brand", `Marka farkl\u0131 g\xF6r\xFCn\xFCyor (${cand.brand?.display} \u2194 ${ref.brand?.display})`));
-      return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-    }
-    if ((allModel || sameImage && key.recall >= 0.5) && content.recall >= needed) {
-      return sameProduct(ctx, reasons, { evidence: "model", variantSame: true });
-    }
-    reasons.push(
-      allModel ? bad("content", `Model ad\u0131 ge\xE7iyor ama ba\u015Fl\u0131klar\u0131n \xE7o\u011Fu farkl\u0131 (${percent(content.recall)} ortak)`) : bad("key", describeKeyMismatch(key))
-    );
-    return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-  }
-  const g = brand.rel === "same" ? SAME_EVIDENCE.genericSameBrand : SAME_EVIDENCE.generic;
-  const priceFar = priceCloseness(ref.price, cand.price) === 0;
-  const agrees = content.recall >= g.recall && content.precision >= g.precision;
-  const own = (list, tail) => contentWeightOf(list.filter((t2) => !isFluff(t2)), new Set(tail));
-  const missingOwn = own(content.missing, ref.tailTokens);
-  const extraOwn = own(content.extra, cand.tailTokens);
-  const refOwn = own(without(ref.contentTokens).filter((t2) => !isOwnTypeWord(t2)), ref.tailTokens);
-  const bothAdd = Math.min(missingOwn, extraOwn) >= SAME_EVIDENCE.bothAdd || missingOwn >= 0.5 * refOwn && missingOwn > 0 && extraOwn >= 1.4;
-  const lineDiffers = [...content.missing, ...content.extra].find((t2) => DISCRIMINATORS.has(t2));
-  const thin = contentWeightOf(without(ref.contentTokens).filter((t2) => !isTypeWord(t2)), new Set(ref.tailTokens)) < SAME_EVIDENCE.thinTitle;
-  const confirmed = brand.rel === "same" || sameImage || sharedMeasure(ref, cand);
-  if (agrees && !bothAdd && !lineDiffers && !brand.soft && !priceFar && !(thin && !confirmed) && typeRel !== "related" && typeRel !== "different") {
-    return sameProduct(ctx, reasons, { evidence: "title", variantSame: true });
-  }
-  reasons.push(
-    brand.soft ? bad("brand", `Marka farkl\u0131 g\xF6r\xFCn\xFCyor (${cand.brand?.display} \u2194 ${ref.brand?.display})`) : lineDiffers ? bad("model", `Model farkl\u0131 (${titleCase([lineDiffers])} yaln\u0131z birinde)`) : agrees && bothAdd ? bad("content", `\u0130ki ba\u015Fl\u0131k da farkl\u0131 \xF6zellik yaz\u0131yor (${content.missing.slice(0, 3).join(" ")} \u2194 ${content.extra.slice(0, 3).join(" ")})`) : agrees && priceFar ? bad("price", "Ba\u015Fl\u0131klar benziyor ama fiyat 2 kattan fazla farkl\u0131") : agrees && thin ? bad("content", "Ba\u015Fl\u0131k \xE7ok genel; marka ya da g\xF6rsel do\u011Frulamadan ayn\u0131 \xFCr\xFCn denemez") : bad("content", `Ba\u015Fl\u0131klar yeterince \xF6rt\xFC\u015Fm\xFCyor (${percent(content.recall)} ortak)${missingText(content)}`)
-  );
-  return differentProduct(ctx, reasons, "similar", DIFFERENT_PRODUCT_CAP);
-}
-function sharedMeasure(a, b) {
-  const pairs = [
-    [a.attributes.lengthCm, b.attributes.lengthCm],
-    [a.attributes.dimensions, b.attributes.dimensions],
-    [a.attributes.capacityLt, b.attributes.capacityLt],
-    [a.attributes.volumeMl, b.attributes.volumeMl],
-    [a.attributes.capacityKg, b.attributes.capacityKg],
-    ...Object.entries(a.attributes.specs ?? {}).map(([k, v]) => [v, b.attributes.specs?.[k]])
-  ];
-  const known = pairs.filter(([x, y]) => x !== void 0 && y !== void 0);
-  return known.length > 0 && known.every(([x, y]) => x === y);
-}
-function missingText(content) {
-  const words = content.missing.slice(0, 4);
-  return words.length ? `; eksik: ${words.join(" ")}` : "";
-}
-function hardIdentity(a, b) {
-  if (a.codes.gtin && a.codes.gtin === b.codes.gtin) {
-    return { kind: "same", variantSame: true, reason: good("gtin", "Barkod ayn\u0131") };
-  }
-  if (a.codes.apple && b.codes.apple) {
-    if (a.codes.apple.base === b.codes.apple.base) {
-      return { kind: "same", variantSame: true, reason: good("mpn", `\xDCretici kodu ayn\u0131 (${a.codes.apple.base})`) };
-    }
-  }
-  if (a.codes.ikea && a.codes.ikea === b.codes.ikea) {
-    return { kind: "same", variantSame: true, reason: good("ikea", "IKEA \xFCr\xFCn numaras\u0131 ayn\u0131") };
-  }
-  for (const key of ["samsung", "style"]) {
-    const ca2 = a.codes[key];
-    const cb2 = b.codes[key];
-    if (!ca2 || !cb2) continue;
-    if (ca2.base === cb2.base) {
-      const variantSame = !ca2.variant || !cb2.variant || ca2.variant === cb2.variant;
-      return { kind: "same", variantSame, reason: good("model-code", `Model kodu ayn\u0131 (${ca2.base})`) };
-    }
-    return { kind: "conflict", reason: bad("model-code", `Model kodu farkl\u0131 (${cb2.base} \u2194 ${ca2.base})`) };
-  }
-  const codesOf = (id) => [.../* @__PURE__ */ new Set([...id.longCodes, ...id.digitTokens.filter((t2) => t2.length >= 5)])];
-  const ca = codesOf(a);
-  const cb = codesOf(b);
-  const shared = ca.find((x) => cb.some((y) => (x.length >= 6 || y.length >= 6) && sameCode(x, y)));
-  const onlyA = a.longCodes.filter((x) => !cb.some((y) => sameCode(x, y)));
-  const onlyB = b.longCodes.filter((y) => !ca.some((x) => sameCode(x, y)));
-  if (shared && !(onlyA.length && onlyB.length)) {
-    return { kind: "same", variantSame: true, reason: good("model-code", `Model kodu ayn\u0131 (${shared.toUpperCase()})`) };
-  }
-  const family = onlyA.map(codeFamily).find((f) => f && onlyB.some((y) => codeFamily(y) === f)) ?? onlyA.map(compactCode).find((x) => x.length >= 10 && onlyB.some((y) => commonPrefix(x, compactCode(y)) >= 8))?.slice(0, 8);
-  if (family && !shared) return { kind: "same", variantSame: false, reason: good("model-code", `Ayn\u0131 \xFCr\xFCn kodu ailesi (${family.toUpperCase()})`) };
-  return { kind: "none" };
-}
-function commonPrefix(a, b) {
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  return i;
-}
-function codeFamily(code) {
-  const cut = Math.max(code.lastIndexOf("-"), code.lastIndexOf("/"));
-  if (cut <= 0) return null;
-  const base = compactCode(code.slice(0, cut));
-  return base.length >= 5 && (base.match(/\d/g)?.length ?? 0) >= 3 ? base : null;
-}
-function typeRelation(a, b) {
-  if (!a.productType || !b.productType) return "unknown";
-  if (a.productType.id === b.productType.id) return "same";
-  if (a.typeWeak || b.typeWeak) return "unknown";
-  return a.productType.group === b.productType.group ? "related" : "different";
-}
-function mentions(norm, brand) {
-  if (!brand.verified) return false;
-  return leadsWith(norm, brand.name) || brand.source !== "title-confirmed" && phraseRegex(brand.name).test(norm);
-}
-function brandRelation(a, b) {
-  const same = { rel: "same", soft: false };
-  const unknown = { rel: "unknown", soft: false };
-  if (a.brand && b.brand && a.brand.name === b.brand.name) return same;
-  if (a.brand && mentions(b.normTitle, a.brand)) return same;
-  if (b.brand && mentions(a.normTitle, b.brand)) return same;
-  if (!a.brand || !b.brand) return unknown;
-  if (phraseRegex(a.brand.name).test(b.normTitle) || phraseRegex(b.brand.name).test(a.normTitle)) return unknown;
-  if (a.brand.name.length >= 5 && b.brand.name.length >= 5 && withinOneEdit(a.brand.name, b.brand.name)) return unknown;
-  if (a.brand.verified && b.brand.verified) return { rel: "different", soft: false };
-  return { rel: "unknown", soft: true };
-}
-var titleCase = (words) => words.length ? words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "yok";
-var isModelMarker = (t2) => /\d/.test(t2) && t2.length <= 4 || t2.length <= 3 && !isDescriptor(t2) && !DISCRIMINATORS.has(t2) || t2.length === 1;
-var withParts = (tokens) => [...tokens, ...tokens.flatMap((t2) => /[-/]/.test(t2) ? t2.split(/[-/]+/) : [])];
-var foundIn = (t2, tokens) => withParts(tokens).some((u) => sameWord(t2, u));
-function codeDifference(a, b) {
-  if (a.longCodes.some((x) => b.longCodes.some((y) => sameCode(x, y)))) return null;
-  let result = null;
-  for (const x of a.longCodes) {
-    for (const y of b.longCodes) {
-      const cx = compactCode(x);
-      const cy = compactCode(y);
-      const shaped = sameScheme(x, y) || cx.length === cy.length && commonPrefix(cx, cy) >= 2;
-      if (!shaped) continue;
-      const dx = longestDigits(x);
-      const dy = longestDigits(y);
-      if (dx === dy) {
-        result ??= "variant";
-        continue;
-      }
-      if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result ??= "variant";
-      else return "model";
-    }
-  }
-  if (result) return result;
-  for (const x of a.longCodes.filter(isMakerCode)) {
-    for (const y of b.longCodes.filter(isMakerCode)) {
-      const [cx, cy] = [compactCode(x), compactCode(y)];
-      const lx = /^[a-z]+/.exec(cx)?.[0];
-      if (!lx || lx !== /^[a-z]+/.exec(cy)?.[0]) continue;
-      const dx = /^\d+/.exec(cx.slice(lx.length))?.[0] ?? "";
-      const dy = /^\d+/.exec(cy.slice(lx.length))?.[0] ?? "";
-      if (dx.length < 3 || dy.length < 3 || dx === dy) continue;
-      if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result ??= "variant";
-      else if (!dx.startsWith(dy) && !dy.startsWith(dx)) return "model";
-    }
-  }
-  if (result) return result;
-  const maker = (id) => id.longCodes.filter(isMakerCode);
-  const ma = maker(a);
-  const mb = maker(b);
-  if (ma.length && mb.length && !ma.some((x) => mb.some((y) => sharesPiece(compactCode(x), compactCode(y))))) return "model";
-  return null;
-}
-var isMakerCode = (code) => {
-  const c = compactCode(code);
-  return /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && (c.match(/\d/g)?.length ?? 0) >= 2;
-};
-function sharesPiece(x, y) {
-  if (commonPrefix(x, y) >= 4) return true;
-  for (let i = 0; i + 4 <= x.length; i++) if (y.includes(x.slice(i, i + 4))) return true;
-  return false;
-}
-function longestDigits(code) {
-  return (code.match(/\d+/g) ?? []).reduce((best, d) => d.length > best.length ? d : best, "");
-}
-function modelConflict(c) {
-  const { ref: a, cand: b, profile: profile2 } = c;
-  if (codeDifference(a, b) === "model") {
-    return bad("model-code", `Model kodu farkl\u0131 (${b.longCodes.join(" ").toUpperCase()} \u2194 ${a.longCodes.join(" ").toUpperCase()})`);
-  }
-  if (profile2.discriminators) {
-    const missing = a.discriminators.filter((d) => !b.contentTokens.includes(d));
-    const extra = b.discriminators.filter((d) => !a.contentTokens.includes(d));
-    if (missing.length || extra.length) {
-      return bad("model", `Model farkl\u0131 (${titleCase(b.discriminators)} \u2194 ${titleCase(a.discriminators)})`);
-    }
-  }
-  if (a.digitTokens.length && b.digitTokens.length) {
-    const shared2 = a.digitTokens.some((t2) => foundIn(t2, b.contentTokens)) || b.digitTokens.some((t2) => foundIn(t2, a.contentTokens));
-    const comparable = a.digitTokens.some((x) => b.digitTokens.some((y) => sameScheme(x, y)));
-    if (!shared2 && comparable) return bad("model-number", `Model numaras\u0131 farkl\u0131 (${b.digitTokens.join(" ")} \u2194 ${a.digitTokens.join(" ")})`);
-  }
-  const markers = [
-    ...b.keyTokens.filter((t2) => isModelMarker(t2) && !foundIn(t2, a.contentTokens)).map((t2) => `+${t2.toUpperCase()}`),
-    ...a.keyTokens.filter((t2) => isModelMarker(t2) && !foundIn(t2, b.contentTokens)).map((t2) => `\u2212${t2.toUpperCase()}`)
-  ];
-  if (markers.length) return bad("model-marker", `Model i\u015Fareti farkl\u0131 (${markers.join(" ")})`);
-  const shared = b.keyTokens.map((t2) => foundIn(t2, a.keyTokens));
-  const firstShared = shared.indexOf(true);
-  const lastShared = shared.lastIndexOf(true);
-  const inside = b.keyTokens.filter(
-    (t2, i) => i > firstShared && i < lastShared && !shared[i] && t2.length >= 3 && !/\d/.test(t2) && !DISCRIMINATORS.has(t2) && !foundIn(t2, a.contentTokens)
-  );
-  if (firstShared >= 0 && inside.length) return bad("model-extra", `Model ad\u0131nda fazladan: ${titleCase(inside)}`);
-  for (const spec of profile2.keySpecs) {
-    const conflict = keySpecConflict(a, b, spec);
-    if (conflict) return conflict;
-  }
-  return null;
-}
-function sameScheme(x, y) {
-  if (x.length <= 5 && y.length <= 5) return true;
-  const core = (t2) => /([a-z]*)(\d{3,})/.exec(t2);
-  const cx = core(x);
-  const cy = core(y);
-  return Boolean(cx && cy && cx[1] === cy[1] && cx[2]?.length === cy[2]?.length) || sameModelNumber(x, y);
-}
-function materialConflict(a, b) {
-  const ma = a.attributes.materials;
-  const mb = b.attributes.materials;
-  if (!ma?.length || !mb?.length) return null;
-  const closure = (list) => new Set(list.flatMap((m) => [m, MATERIAL_PARENT[m]].filter((x) => Boolean(x))));
-  const ca = closure(ma);
-  if ([...closure(mb)].some((m) => ca.has(m))) return null;
-  const label = (list) => list.map((m) => MATERIAL_LABEL[m] ?? m).join(", ");
-  return bad("material", `Malzeme farkl\u0131 (${label(mb)} \u2194 ${label(ma)})`);
-}
-function keySpecConflict(a, b, spec) {
-  const va = a.attributes[spec];
-  const vb = b.attributes[spec];
-  if (va === void 0 || vb === void 0 || va === vb) return null;
-  if (spec === "gender") {
-    if (va === vb || va === "unisex" || vb === "unisex") return null;
-    return bad("gender", "Cinsiyet farkl\u0131");
-  }
-  if (typeof va === "number" && typeof vb === "number" && Math.abs(va - vb) <= (spec === "screenInch" ? 0.6 : 0.15)) return null;
-  const label = spec === "screenInch" ? "Ekran boyutu" : spec === "size" ? "Beden" : "Kapasite";
-  return bad(spec, `${label} farkl\u0131 (${vb} \u2194 ${va})`);
-}
-function describeKeyMismatch(key) {
-  if (key.recall === 0) return "Model ad\u0131 ortak de\u011Fil";
-  if (key.missing.length) return `Model ad\u0131nda eksik: ${key.missing.join(" ")}`;
-  return `Model ad\u0131 benzemiyor (${percent(key.f1)})`;
-}
-function compareOption(field, ref, cand) {
-  if (field === "color") return compareColor(ref.color, cand.color, cand.imageColor);
-  const va = ref.attributes[field];
-  const vb = cand.attributes[field];
-  const label = FIELD_LABEL[field];
-  if (va === void 0) return { state: "equal", text: "" };
-  if (vb === void 0) return { state: "unknown", text: `${label} belirtilmemi\u015F` };
-  const equal = typeof va === "number" && typeof vb === "number" ? Math.abs(va - vb) <= (field === "screenInch" ? 0.15 : 0) : va === vb;
-  if (equal) return { state: "equal", text: "" };
-  return { state: "differs", text: `${label} farkl\u0131 (${formatValue(field, vb)} \u2194 ${formatValue(field, va)})` };
-}
-function formatValue(field, v) {
-  if (field === "storageGb" || field === "ramGb") {
-    const n = Number(v);
-    return n >= 1024 && n % 1024 === 0 ? `${n / 1024} TB` : `${n} GB`;
-  }
-  if (field === "screenInch") return `${v}"`;
-  if (field === "caseMm") return `${v} mm`;
-  if (field === "volumeMl") return `${v} ml`;
-  if (field === "capacityLt") return `${v} L`;
-  if (field === "capacityKg") return `${v} kg`;
-  if (field === "dimensions") return `${v} cm`;
-  return String(v);
-}
-var familyLabel = (family) => family.split("+").map((f) => COLOR_FAMILY_LABEL[f] ?? f).join("-");
-var colorLabel = (c) => c.family ? familyLabel(c.family) : c.raw;
-function compareColor(ref, cand, candImage) {
-  if (!ref) return { state: "equal", text: "" };
-  if (!cand) {
-    if (candImage && ref.family) {
-      return candImage === ref.family ? { state: "alias", text: `Renk g\xF6rselden do\u011Fruland\u0131 (${familyLabel(candImage)})` } : { state: "differs", text: `G\xF6rseldeki renk farkl\u0131 (${familyLabel(candImage)} \u2194 ${colorLabel(ref)})` };
-    }
-    return { state: "unknown", text: "Renk belirtilmemi\u015F" };
-  }
-  if (ref.raw === cand.raw) return { state: "equal", text: "" };
-  if (ref.family && cand.family) {
-    if (ref.family === cand.family) return { state: "alias", text: `Renk ad\u0131 farkl\u0131, ayn\u0131 renk (${cand.raw} \u2194 ${ref.raw})` };
-    return { state: "differs", text: `Renk farkl\u0131 (${colorLabel(cand)} \u2194 ${colorLabel(ref)})` };
-  }
-  return { state: "unknown", text: `Renk ad\u0131 tan\u0131nmad\u0131 (${cand.raw} \u2194 ${ref.raw})` };
-}
-function colorFamilyOf(id) {
-  return id.color?.family ?? id.imageColor ?? null;
-}
-function warrantyPenalty(ref, cand) {
-  if (ref === "unknown" || cand === "unknown" || ref === cand) return null;
-  const text = `Garanti farkl\u0131 (${WARRANTY_LABEL[cand]} \u2194 ${WARRANTY_LABEL[ref]})`;
-  if (ref === "none" || cand === "none") return { points: OFFER_PENALTY.warrantyNone, text };
-  if (ref === "foreign" || cand === "foreign") return { points: OFFER_PENALTY.warrantyForeign, text };
-  return { points: OFFER_PENALTY.warrantyImporter, text };
-}
-function conditionPenalty(ref, cand) {
-  if (ref === cand) return null;
-  switch (cand) {
-    case "refurbished":
-      return { points: OFFER_PENALTY.refurbished, text: "Yenilenmi\u015F \xFCr\xFCn" };
-    case "display":
-      return { points: OFFER_PENALTY.display, text: "Te\u015Fhir / outlet \xFCr\xFCn\xFC" };
-    case "used":
-      return { points: OFFER_PENALTY.used, text: "\u0130kinci el \xFCr\xFCn" };
-    case "new":
-      return { points: OFFER_PENALTY.betterCondition, text: "S\u0131f\u0131r \xFCr\xFCn (aranan s\u0131f\u0131r de\u011Fil)" };
-  }
-}
-function sameProduct(c, reasons, o) {
-  const { ref, cand, profile: profile2, key, content, brand, image } = c;
-  let penalty = 0;
-  let unknown = 0;
-  let optionDiff = false;
-  let unconfirmed = false;
-  const lose = (code, text, points) => {
-    penalty += points;
-    reasons.push(bad(code, text, -points));
-  };
-  if (o.evidence === "model" && key) reasons.unshift(good("key", `Model ad\u0131 e\u015Fle\u015Fiyor: ${ref.keyTokens.join(" ")}`));
-  if (o.evidence === "title") reasons.unshift(good("content", `Ba\u015Fl\u0131klar\u0131n ${percent(content.recall)}'i ortak`));
-  if (o.evidence !== "code" && image !== null && image >= SAME_IMAGE) reasons.push(good("image", "\xDCr\xFCn g\xF6rseli ayn\u0131"));
-  if (c.typeRel === "same" && ref.productType) reasons.push(good("type", `T\xFCr ayn\u0131: ${ref.productType.label}`));
-  if (brand.rel === "same" && ref.brand) reasons.push(good("brand", `Marka ayn\u0131: ${ref.brand.display}`));
-  if (brand.rel === "different") lose("rebrand", `Ba\u015Fka marka etiketiyle sat\u0131l\u0131yor (${cand.brand?.display ?? "?"})`, OFFER_PENALTY.rebrand);
-  if (o.evidence === "title") {
-    const v = SAME_EVIDENCE.verbatim;
-    const thin = contentWeightOf(ref.contentTokens.filter((t2) => !isTypeWord(t2)), new Set(ref.tailTokens)) < SAME_EVIDENCE.thinTitle;
-    const verbatim = content.recall >= v.recall && content.precision >= v.precision && !thin;
-    const sameImage = image !== null && image >= SAME_IMAGE;
-    if (thin && !sameImage) {
-      unconfirmed = true;
-      lose("unconfirmed", "Ba\u015Fl\u0131k yaln\u0131z marka ve t\xFCr\xFC s\xF6yl\xFCyor; model do\u011Frulanamad\u0131", OFFER_PENALTY.unconfirmedModel);
-    } else if (brand.rel !== "same" && !verbatim && !sameImage) {
-      unconfirmed = true;
-      lose("unconfirmed", "Model ad\u0131 yok ve marka do\u011Frulanamad\u0131; ba\u015Fl\u0131klar benziyor", OFFER_PENALTY.unconfirmedModel);
-    } else if (content.recall < v.recall && !sameImage) {
-      const words = content.missing.slice(0, 4).join(" ");
-      lose("partly", `Aranan \xFCr\xFCn\xFCn baz\u0131 \xF6zellikleri yazm\u0131yor${words ? ` (${words})` : ""}`, OFFER_PENALTY.partlyDescribed);
-    }
-    if (image !== null && image < DIFFERENT_IMAGE) {
-      unconfirmed = true;
-      lose("image", "\xDCr\xFCn g\xF6rseli farkl\u0131", OFFER_PENALTY.imageDiffers);
-    }
-  }
-  const { options } = c;
-  const accepted = (field) => field === "color" && options.ignoreColor || field === "size" && options.ignoreSize;
-  for (const [field, points] of Object.entries(profile2.variantPenalty)) {
-    const cmp = compareOption(field, ref, cand);
-    if (cmp.state === "differs") {
-      optionDiff = true;
-      if (accepted(field)) reasons.push(note(`${field}-accepted`, `${cmp.text}: \xF6nemsemiyorsun`));
-      else lose(field, cmp.text, points);
-    } else if (cmp.state === "unknown") {
-      if (MUST_KNOW.includes(field)) unknown++;
-      if (field === "color" && !accepted("color")) lose("color-unknown", "Renk yazm\u0131yor; ba\u015Fka renk olabilir", OFFER_PENALTY.unstated);
-      else reasons.push(note(`${field}-unknown`, cmp.text));
-    } else if (cmp.state === "alias") {
-      reasons.push(good(`${field}-alias`, cmp.text));
-    }
-  }
-  const cutA = new Set(ref.cutWords);
-  const cutB = new Set(cand.cutWords);
-  const cutDiff = [...cutA].filter((w) => !cutB.has(w)).concat([...cutB].filter((w) => !cutA.has(w)));
-  if (cutDiff.length && !options.ignoreSize) {
-    optionDiff = true;
-    lose("cut", `Boy/kesim farkl\u0131 (${cutDiff.join(", ")} yaln\u0131z birinde)`, OFFER_PENALTY.cutDiffers);
-  }
-  if ((o.evidence === "model" || o.evidence === "title") && !ref.digitTokens.length && !ref.longCodes.length && !ref.codes.apple && !ref.codes.samsung) {
-    const specific = [...cand.digitTokens, ...cand.longCodes].find((t2) => !ref.contentTokens.includes(t2));
-    if (specific && !unconfirmed) {
-      unconfirmed = true;
-      lose("specific", `Aday belirli bir modeli yaz\u0131yor (${specific.toUpperCase()}); aranan ba\u015Fl\u0131k modeli s\xF6ylemiyor`, OFFER_PENALTY.unconfirmedModel);
-    }
-  }
-  for (const [noun, value] of Object.entries(ref.attributes.specs ?? {})) {
-    const other = cand.attributes.specs?.[noun];
-    if (other === void 0 || other === value) continue;
-    optionDiff = true;
-    lose("spec", `\xD6zellik farkl\u0131 (${other} ${SPEC_LABEL[noun] ?? noun} \u2194 ${value} ${SPEC_LABEL[noun] ?? noun})`, OFFER_PENALTY.specDiffers);
-  }
-  if (Boolean(ref.attributes.refill) !== Boolean(cand.attributes.refill)) {
-    lose("refill", cand.attributes.refill ? "Yedek dolum paketi" : "Aranan yedek dolum paketi, bu de\u011Fil", OFFER_PENALTY.refill);
-  }
-  const appleVariant = Boolean(ref.codes.apple && cand.codes.apple && ref.codes.apple.base !== cand.codes.apple.base);
-  const variantCode = !o.variantSame || appleVariant || codeDifference(ref, cand) === "variant";
-  if (variantCode && !optionDiff) lose("variant-code", "Varyant kodu farkl\u0131 (renk ya da kapasite olabilir)", 8);
-  const warranty = warrantyPenalty(ref.warranty, cand.warranty);
-  const importerOk = options.acceptImporter && warranty && cand.warranty === "importer";
-  if (warranty && !importerOk) lose("warranty", warranty.text, warranty.points);
-  else if (warranty) reasons.push(note("warranty-accepted", `${warranty.text}: kabul ediyorsun`));
-  else if (ref.warranty !== "unknown" && cand.warranty === "unknown") {
-    unknown++;
-    reasons.push(note("warranty-unknown", WARRANTY_MATTERS.has(ref.category ?? "") ? "Garanti t\xFCr\xFC yazm\u0131yor; ilan sayfas\u0131nda kontrol et" : "Garanti t\xFCr\xFC belirtilmemi\u015F"));
-  }
-  const condition = conditionPenalty(ref.condition, cand.condition);
-  if (condition && options.acceptRefurbished && cand.condition === "refurbished") reasons.push(note("condition-accepted", `${condition.text}: kabul ediyorsun`));
-  else if (condition) lose("condition", condition.text, condition.points);
-  if (ref.packCount !== cand.packCount) {
-    lose("pack", `Paket adedi farkl\u0131 (${cand.packCount} \u2194 ${ref.packCount})`, OFFER_PENALTY.packDiffers);
-  }
-  const score = penalty === 0 ? 100 : Math.max(SAME_PRODUCT_FLOOR, 100 - penalty);
-  const relation = brand.rel === "different" ? "rebrand" : unconfirmed ? "unconfirmed" : penalty === 0 ? "same" : "variant";
-  const strong = o.evidence === "code" || o.evidence === "group" || key !== null && key.f1 >= 0.95 && content.recall >= 0.7;
-  const confidence = unconfirmed || unknown > 1 ? "low" : strong && unknown === 0 ? "high" : "medium";
-  return { score, band: bandFor(score), relation, sameProduct: true, confidence, reasons };
-}
-function priceCloseness(a, b) {
-  if (!a || !b) return null;
-  return Math.max(0, 1 - Math.abs(Math.log(a / b)) / Math.LN2);
-}
-function specCloseness(a, b) {
-  const pairs = [];
-  for (const f of ["storageGb", "ramGb", "screenInch", "capacityKg", "capacityLt", "volumeMl", "powerW", "caseMm"]) {
-    const va = a.attributes[f];
-    const vb = b.attributes[f];
-    if (typeof va === "number" && typeof vb === "number") pairs.push([va, vb]);
-  }
-  const da = a.attributes.dimensions?.split("x").map(Number);
-  const db = b.attributes.dimensions?.split("x").map(Number);
-  if (da && db && da.length === db.length) da.forEach((v, i) => pairs.push([v, db[i] ?? v]));
-  if (!pairs.length) return null;
-  return pairs.reduce((s, [x, y]) => s + Math.min(x, y) / Math.max(x, y), 0) / pairs.length;
-}
-function materialCloseness(a, b) {
-  const ma = a.attributes.materials;
-  const mb = b.attributes.materials;
-  if (!ma?.length || !mb?.length) return null;
-  return materialConflict(a, b) ? 0 : 1;
-}
-function differentProduct(c, reasons, relation, cap) {
-  const { ref, cand, typeRel, content, brand } = c;
-  const forThisProduct = cand.isAccessory && !ref.isAccessory && Boolean(ref.productType?.terms.some((term) => phraseRegex(term, true).test(cand.normTitle)));
-  const typeValue = relation === "other-type" ? forThisProduct ? 0.3 : 0 : { same: 1, related: 0.5, unknown: 0.4, different: 0 }[typeRel];
-  const refColor = colorFamilyOf(ref);
-  const candColor = colorFamilyOf(cand);
-  const price = priceCloseness(ref.price, cand.price);
-  const parts = [
-    [typeValue, 0.26],
-    [content.f1, 0.24],
-    [price, 0.16],
-    [specCloseness(ref, cand), 0.1],
-    [brand.rel === "unknown" && !brand.soft ? null : brand.rel === "same" ? 1 : 0, 0.1],
-    [refColor && candColor ? refColor === candColor ? 1 : 0 : null, 0.07],
-    [materialCloseness(ref, cand), 0.07]
-  ];
-  const present = parts.filter((p) => p[0] !== null);
-  const known = present.reduce((s, [, w]) => s + w, 0);
-  const value = known ? present.reduce((s, [v, w]) => s + v * w, 0) / known : 0;
-  const limit = price === 0 ? Math.min(cap, OTHER_GROUP_CAP) : cap;
-  const covered = value * (0.5 + 0.5 * known);
-  const sharesColor = Boolean(refColor && refColor === candColor);
-  const unrelated = !forThisProduct && brand.rel !== "same" && !sharesColor && (relation === "other-type" && typeRel === "different" && content.f1 < 0.4 || content.f1 < 0.1 && typeRel !== "same" && typeRel !== "related");
-  const score = unrelated ? 0 : Math.min(limit, Math.round(DIFFERENT_PRODUCT_CAP * covered ** 0.7));
-  if (relation === "similar" && typeRel === "same" && ref.productType) reasons.push(good("type", `Ayn\u0131 t\xFCr: ${ref.productType.label}`));
-  if (brand.rel === "same" && ref.brand) reasons.push(good("brand", `Ayn\u0131 marka: ${ref.brand.display}`));
-  if (price !== null) reasons.push(price >= 0.7 ? good("price", "Fiyat aral\u0131\u011F\u0131 yak\u0131n") : bad("price", price === 0 ? "Fiyat \xE7ok farkl\u0131 (2 kattan fazla)" : "Fiyat aral\u0131\u011F\u0131 farkl\u0131"));
-  if (refColor && candColor && refColor === candColor) reasons.push(good("color", "Ayn\u0131 renk"));
-  return { score, band: bandFor(score), relation, sameProduct: false, confidence: "medium", reasons };
 }
 
 // src/domain/query/generate.ts
@@ -3190,7 +3108,7 @@ function specText(id) {
   if (a.lengthCm !== void 0) return `${number(a.lengthCm)} cm`;
   return "";
 }
-var join = (...parts) => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+var join = (...parts) => parts.join(" ").split(/\s+/).filter((w, i, all) => w && fold(w) !== fold(all[i - 1] ?? "")).join(" ");
 function unknownBrandPrefix(id) {
   const first = id.typeWords[0];
   if (id.brand || !first) return "";
@@ -3253,98 +3171,55 @@ function generateQueries(id) {
 }
 
 // src/domain/offers/relevance.ts
-var SIMILAR_LIMIT = 20;
-var PARTIAL_LIMIT = 12;
-var PRICE_BAND = [0.4, 2.5];
-var RELEVANT = { level: "relevant", why: "" };
-var kindOf = (id) => id.productType?.id ?? (id.head ? `head:${id.head}` : null);
-var bad2 = (text) => ({ code: "relevance", text, tone: "bad" });
-var f1 = (s) => s.match.signals?.contentF1 ?? 0;
-var closest = (a, b) => b.match.score - a.match.score || f1(b) - f1(a);
-function median(values) {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? null;
-}
-function tooCheap(reference, scored, s) {
-  const unit = (id) => id.price ? id.price / Math.max(1, id.packCount) : null;
-  const price = unit(s.identity);
-  if (price === null) return false;
-  const page = unit(reference);
-  if (page !== null) return price < 0.3 * page;
-  const others = scored.filter((x) => x !== s && x.match.sameProduct).map((x) => unit(x.identity)).filter((p) => p !== null);
-  const pool = others.length >= 5 ? median(others) : null;
-  return pool !== null && price < 0.25 * pool;
-}
-function votedIntent(scored) {
-  const top = [...scored].sort((a, b) => f1(b) - f1(a)).slice(0, 10);
-  const votes = /* @__PURE__ */ new Map();
-  for (const s of top) {
-    const k = kindOf(s.identity);
-    if (k) votes.set(k, (votes.get(k) ?? 0) + 1);
+var CHEAP_SHARE = 0.5;
+var SAME_PRICE = 1.1;
+var FEW_FOUND = 3;
+var OTHER_MODEL_CROWD = 15;
+var OTHER_MODEL_LIMIT = 10;
+var unit = (id) => id.price ? id.price / Math.max(1, id.packCount) : null;
+var inFamily = (s) => s.match.band === "same" || s.match.band === "near";
+var lowerQuarter = (sorted) => sorted[Math.floor(sorted.length / 4)];
+function cheapOutliers(group, page) {
+  const priced = group.filter((s) => unit(s.identity) !== null);
+  const prices = [...priced.map((s) => unit(s.identity)), ...page !== null ? [page] : []].sort((a, b) => a - b);
+  const most = Math.floor(prices.length / 3);
+  let cut = null;
+  for (let k = 1; k <= most; k++) {
+    const top = prices[k - 1];
+    const rest = prices.slice(k);
+    if (page !== null && top >= page) break;
+    if (prices[k] <= SAME_PRICE * top) continue;
+    if (rest.length >= 2 && top < CHEAP_SHARE * Math.min(lowerQuarter(rest), page ?? Number.POSITIVE_INFINITY)) cut = top;
   }
-  const [winner, count] = [...votes.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
-  return winner && count >= 3 && count >= top.length * 0.4 ? winner : null;
+  return cut === null ? [] : priced.filter((s) => unit(s.identity) <= cut);
 }
+var optionKey = (id) => {
+  const a = id.attributes;
+  return [a.storageGb, a.ramGb, a.screenInch, a.dimensions, a.capacityKg, a.capacityLt, a.volumeMl, a.powerW, a.size, a.lengthCm, id.packCount, id.condition].join("|");
+};
+function tooCheap(reference, scored) {
+  const item = scored.filter((s) => s.match.band === "same");
+  const same = cheapOutliers(item, unit(reference));
+  if (item.some((s) => !same.includes(s))) return same;
+  const options = /* @__PURE__ */ new Map();
+  for (const s of scored.filter((x) => x.match.band === "near")) options.set(optionKey(s.identity), [...options.get(optionKey(s.identity)) ?? [], s]);
+  return [...same, ...[...options.values()].flatMap((group) => cheapOutliers(group, null))];
+}
+var hide = (match, why) => {
+  const reason = { code: "relevance", text: why, tone: "bad" };
+  return { ...match, score: 0, band: "unrelated", sameProduct: false, reasons: [reason, ...match.reasons] };
+};
 function applyRelevance(reference, scored) {
-  const others = scored.filter((s) => (!s.match.sameProduct || tooCheap(reference, scored, s)) && s.match.signals);
-  if (!others.length) return [...scored];
-  const intent = kindOf(reference) ? null : votedIntent(scored);
-  const unit = (id) => id.price ? id.price / Math.max(1, id.packCount) : null;
-  const refPrice = unit(reference) ?? median(scored.filter((s) => s.match.sameProduct).map((s) => unit(s.identity)).filter((p) => p !== null));
-  const bestF1 = Math.max(0.01, ...others.map(f1));
-  const priceRatio = (s) => {
-    const price = unit(s.identity);
-    return refPrice && price ? price / refPrice : 1;
-  };
-  const priceOk = (s) => priceRatio(s) >= PRICE_BAND[0] && priceRatio(s) <= PRICE_BAND[1];
-  const decide = (s) => {
-    const g = s.match.signals;
-    if (!g) return RELEVANT;
-    if (s.match.sameProduct) return { level: "partial", why: "Fiyat\u0131 aranan \xFCr\xFCn\xFCn \xE7ok alt\u0131nda: daha k\xFC\xE7\xFCk boy, par\xE7a ya da yanl\u0131\u015F ilan olabilir" };
-    if (g.accessoryFor) return { level: "partial", why: "Bu \xFCr\xFCn i\xE7in aksesuar ya da yedek par\xE7a" };
-    if (s.identity.isAccessory && !reference.isAccessory) return { level: "irrelevant", why: "Ba\u015Fka bir \xFCr\xFCn\xFCn aksesuar\u0131" };
-    const kind = intent && kindOf(s.identity) === intent ? "same" : g.kind;
-    switch (kind) {
-      case "same":
-        if (priceOk(s)) return RELEVANT;
-        return { level: "partial", why: priceRatio(s) < 1 ? "\xC7ok daha ucuz: b\xFCy\xFCk olas\u0131l\u0131kla par\xE7a, aksesuar ya da k\xFC\xE7\xFCk boy" : "Ayn\u0131 cins ama \xE7ok daha pahal\u0131: ba\u015Fka s\u0131n\u0131f bir \xFCr\xFCn" };
-      case "related":
-        if (g.contentF1 >= 0.5 && priceOk(s)) return RELEVANT;
-        if (g.contentF1 >= 0.35) return { level: "partial", why: "Yak\u0131n bir \xFCr\xFCn t\xFCr\xFC" };
-        return { level: "irrelevant", why: "Ba\u015Fka bir \xFCr\xFCn t\xFCr\xFC; ortak yan\u0131 az" };
-      case "different":
-        return { level: "irrelevant", why: "Ba\u015Fka cins bir \xFCr\xFCn" };
-      case "unknown":
-        if (g.contentF1 >= 0.5 && priceOk(s)) return RELEVANT;
-        if (g.contentF1 >= 0.3 && g.contentF1 >= bestF1 * 0.5) return { level: "partial", why: "Ortak kelimeleri var ama cinsi belirsiz" };
-        return { level: "irrelevant", why: "Aranan \xFCr\xFCnle ortak yan\u0131 \xE7ok az" };
-    }
-  };
-  const outcome = /* @__PURE__ */ new Map();
-  for (const s of others) {
-    const d = decide(s);
-    if (d.level === "relevant") continue;
-    if (d.level === "irrelevant") {
-      outcome.set(s, { match: { ...s.match, score: 0, band: "unrelated", reasons: [bad2(d.why), ...s.match.reasons] } });
-      continue;
-    }
-    const score = Math.max(1, Math.min(s.match.score, 44));
-    outcome.set(s, { match: { ...s.match, score, band: bandFor(score), reasons: [bad2(d.why), ...s.match.reasons] } });
-  }
-  const finalMatch = (s) => outcome.get(s)?.match ?? s.match;
-  const limit = (band, max, why) => {
-    const group = others.filter((s) => finalMatch(s).band === band).sort((a, b) => closest({ ...a, match: finalMatch(a) }, { ...b, match: finalMatch(b) }));
-    for (const s of group.slice(max)) {
-      const m = finalMatch(s);
-      outcome.set(s, { match: { ...m, score: 0, band: "unrelated", reasons: [bad2(why), ...m.reasons] } });
-    }
-  };
-  limit("similar", SIMILAR_LIMIT, "Daha yak\u0131n benzerler var");
-  limit("weak", PARTIAL_LIMIT, "Az benzerlerin daha uzaklar\u0131");
+  const out = /* @__PURE__ */ new Map();
+  for (const s of tooCheap(reference, scored)) out.set(s, hide(s.match, "Di\u011Fer sat\u0131c\u0131lar\u0131n fiyat\u0131n\u0131n \xE7ok alt\u0131nda: par\xE7a, aksesuar ya da sahte ilan"));
+  const found = scored.filter((s) => inFamily(s) && !out.has(s)).length;
+  const others = scored.filter((s) => s.match.band === "weak");
+  const shown = found < FEW_FOUND && others.length >= OTHER_MODEL_CROWD ? OTHER_MODEL_LIMIT : 0;
+  const closest = [...others].sort((a, b) => (b.match.signals?.contentF1 ?? 0) - (a.match.signals?.contentF1 ?? 0));
+  for (const s of closest.slice(shown)) out.set(s, hide(s.match, "Ayn\u0131 markan\u0131n ba\u015Fka modeli"));
   return scored.map((s) => {
-    const o = outcome.get(s);
-    return o ? { ...s, match: o.match } : s;
+    const match = out.get(s);
+    return match ? { ...s, match } : s;
   });
 }
 
@@ -3399,29 +3274,34 @@ function identityOf(listing) {
   }
   return id;
 }
-function scoreOffers(reference, offers, options = {}) {
+function judgeOffers(reference, offers, options = {}) {
   const refKey = feedbackKey(reference.title);
   const verdicts = new Map((options.feedback ?? []).filter((f) => f.ref === refKey).map((f) => [f.cand, f.verdict]));
+  const shares = nameShares(reference, offers.map((o) => identityOf(o.listing)));
   const scored = offers.map((offer) => {
     const identity = identityOf(offer.listing);
-    const match = applyFeedback(compareIdentities(reference, identity, options.match), verdicts.get(feedbackKey(offer.title)));
+    const match = applyFeedback(decide(reference, identity, options.match, shares), verdicts.get(feedbackKey(offer.title)));
     const cost2 = offerCost(offer, options);
-    return { offer, identity, match, cost: cost2, netPrice: cost2?.total ?? null, suspicious: false };
+    return { offer, identity, match, cost: cost2, netPrice: cost2?.total ?? null };
   });
-  const judged = new Set(scored.filter((s) => verdicts.has(feedbackKey(s.offer.title))));
-  const relevant = applyRelevance(reference, scored).map((s, i) => judged.has(scored[i]) ? scored[i] : s);
-  return relevant.map((s, _i, all) => ({ ...s, suspicious: isSuspiciouslyCheap(s, all) }));
+  return scored;
 }
-function isSuspiciouslyCheap(s, all) {
-  if (s.match.band !== "same" || s.netPrice === null) return false;
-  const prices = all.filter((x) => x.match.band === "same" && x.netPrice !== null && x !== s).map((x) => x.netPrice).sort((a, b) => a - b);
-  if (prices.length < 3) return false;
-  const median2 = prices[Math.floor(prices.length / 2)] ?? 0;
-  return s.netPrice < 0.6 * median2;
+function scoreOffers(reference, offers, options = {}) {
+  const scored = judgeOffers(reference, offers, options);
+  const refKey = feedbackKey(reference.title);
+  const judged = new Set(scored.filter((s) => (options.feedback ?? []).some((f) => f.ref === refKey && f.cand === feedbackKey(s.offer.title))));
+  return applyRelevance(reference, scored).map((s, i) => judged.has(scored[i]) ? scored[i] : s);
+}
+function quotable(ranked) {
+  const same = ranked.filter((s) => s.match.band === "same" && s.netPrice !== null);
+  const sure = same.filter((s) => s.match.confidence === "high");
+  if (sure.length) return sure;
+  if (same.length) return same;
+  return ranked.filter((s) => s.match.band === "near" && s.netPrice !== null);
 }
 function rankOffers(list) {
   const bandIndex = (s) => BAND_ORDER.indexOf(s.match.band);
-  const price = (s) => s.suspicious ? Number.MAX_VALUE : s.netPrice ?? Number.POSITIVE_INFINITY;
+  const price = (s) => s.netPrice ?? Number.POSITIVE_INFINITY;
   return [...list].sort((a, b) => {
     const band = bandIndex(a) - bandIndex(b);
     if (band !== 0) return band;
@@ -3559,7 +3439,80 @@ function planBasket(input, maxChoices = 5) {
   return { stores, total: bestCost, shipping: stores.reduce((s, x) => s + x.shipping, 0), oneByOne, missing };
 }
 
+// src/domain/offers/models.ts
+function namesAProduct(text) {
+  const id = extractIdentity({ title: text });
+  return Boolean(id.productType || id.brand || id.nameTokens.length);
+}
+var MODEL_ROWS = 12;
+function keepsOptions(text, id) {
+  for (const key of Object.keys(text.attributes)) {
+    const want = text.attributes[key];
+    const have = id.attributes[key];
+    if (want === void 0 || have === void 0) continue;
+    if (key === "specs") {
+      const w = want;
+      const h = have;
+      if (Object.keys(w).some((k) => h[k] !== void 0 && h[k] !== w[k])) return false;
+    } else if (typeof want !== "object" && want !== have) return false;
+  }
+  if (text.condition === "new" && id.condition !== "new") return false;
+  return !(text.color?.family && id.color?.family && text.color.family !== id.color.family);
+}
+function named(text, id) {
+  if (id.isAccessory !== text.isAccessory) return false;
+  if (text.brand && brandRelation(text, id).rel !== "same") return false;
+  if (text.productType) {
+    const type = typeRelation(text, id);
+    if (type !== "same" && !(type === "related" && kindRelation(text, id) === "same")) return false;
+  }
+  if (!text.nameTokens.every((t2) => writes(id, t2))) return false;
+  if (text.nameTokens.length && id.nameTokens.some((t2) => DISCRIMINATORS.has(t2) && !text.nameTokens.includes(t2))) return false;
+  return keepsOptions(text, id);
+}
+function modelRows(text, scored) {
+  const groups = [];
+  for (const s of scored.filter((x) => named(text, x.identity))) {
+    const group = groups.find((g) => {
+      const group_ = decide(g[0].identity, s.identity).group;
+      return group_ === "same" || group_ === "variant";
+    });
+    if (group) group.push(s);
+    else groups.push([s]);
+  }
+  const rows = groups.map((group) => {
+    const cheap = new Set(cheapOutliers(group, null));
+    const priced = group.filter((s) => s.netPrice !== null && !cheap.has(s)).sort((a, b) => a.netPrice - b.netPrice);
+    const representative = [...group].sort((a, b) => a.offer.title.length - b.offer.title.length)[0];
+    return {
+      title: representative.offer.title,
+      representative,
+      cheapest: priced[0] ?? representative,
+      stores: new Set(group.map((s) => s.offer.seller ?? s.offer.sourceName)).size,
+      offers: group.length
+    };
+  });
+  return rows.filter((r) => r.cheapest.netPrice !== null).sort((a, b) => b.stores - a.stores || b.offers - a.offers || a.cheapest.netPrice - b.cheapest.netPrice).slice(0, MODEL_ROWS);
+}
+
 // src/domain/sources.ts
+var ELECTRONICS = [
+  "phone",
+  "tablet",
+  "laptop",
+  "desktop",
+  "monitor",
+  "tv",
+  "audio",
+  "wearable",
+  "console",
+  "camera",
+  "computer-parts",
+  "large-appliance",
+  "small-appliance",
+  "accessory"
+];
+var HOME = ["furniture", "home", "kitchen", "textile", "outdoor", "office"];
 var q = encodeURIComponent;
 var AKAKCE = {
   id: "akakce",
@@ -3569,14 +3522,6 @@ var AKAKCE = {
   searchUrl: (s) => `https://www.akakce.com/arama/?q=${q(s)}`,
   acceptsCodeQueries: true,
   listsSellers: true
-};
-var CIMRI = {
-  id: "cimri",
-  name: "Cimri",
-  kind: "aggregator",
-  origin: "https://www.cimri.com",
-  searchUrl: (s) => `https://www.cimri.com/arama?q=${q(s)}`,
-  acceptsCodeQueries: true
 };
 var TRENDYOL = {
   id: "trendyol",
@@ -3619,7 +3564,8 @@ var MEDIAMARKT = {
   kind: "store",
   origin: "https://www.mediamarkt.com.tr",
   searchUrl: (s) => `https://www.mediamarkt.com.tr/tr/search.html?query=${q(s)}`,
-  acceptsCodeQueries: true
+  acceptsCodeQueries: true,
+  sells: ELECTRONICS
 };
 var VATAN = {
   id: "vatan",
@@ -3628,14 +3574,16 @@ var VATAN = {
   origin: "https://www.vatanbilgisayar.com",
   // The query is a path segment: a slash ("HD9650/90") would end it.
   searchUrl: (s) => `https://www.vatanbilgisayar.com/arama/${q(s.replace(/\//g, " "))}/`,
-  acceptsCodeQueries: true
+  acceptsCodeQueries: true,
+  sells: ELECTRONICS
 };
 var TEKNOSA = {
   id: "teknosa",
   name: "Teknosa",
   kind: "store",
   origin: "https://www.teknosa.com",
-  searchUrl: (s) => `https://www.teknosa.com/arama/?s=${q(s)}`
+  searchUrl: (s) => `https://www.teknosa.com/arama/?s=${q(s)}`,
+  sells: ELECTRONICS
 };
 var IKEA = {
   id: "ikea",
@@ -3643,9 +3591,129 @@ var IKEA = {
   kind: "store",
   origin: "https://www.ikea.com.tr",
   searchUrl: (s) => `https://www.ikea.com.tr/arama/?k=${q(s)}`,
-  renderInTab: true
+  renderInTab: true,
+  sells: HOME
 };
-var SOURCE_INFO = [AKAKCE, CIMRI, TRENDYOL, HEPSIBURADA, AMAZON, N11, PTTAVM, MEDIAMARKT, VATAN, TEKNOSA, IKEA];
+var ITOPYA = {
+  id: "itopya",
+  name: "\u0130topya",
+  kind: "store",
+  origin: "https://www.itopya.com",
+  searchUrl: (s) => `https://www.itopya.com/ara?bul=${q(s)}`,
+  sells: ["laptop", "desktop", "monitor", "computer-parts", "accessory", "audio", "console"]
+};
+var GURGENCLER = {
+  id: "gurgencler",
+  name: "G\xFCrgen\xE7ler",
+  kind: "store",
+  origin: "https://www.gurgencler.com.tr",
+  searchUrl: (s) => `https://www.gurgencler.com.tr/catalogsearch/result/?q=${q(s)}`,
+  sells: ["phone", "tablet", "laptop", "desktop", "audio", "wearable", "accessory"]
+};
+var KOCTAS = {
+  id: "koctas",
+  name: "Ko\xE7ta\u015F",
+  kind: "store",
+  origin: "https://www.koctas.com.tr",
+  searchUrl: (s) => `https://www.koctas.com.tr/search?q=${q(s)}`,
+  sells: ["tool", "home", "furniture", "kitchen", "textile", "outdoor", "small-appliance", "large-appliance"]
+};
+var KARACA = {
+  id: "karaca",
+  name: "Karaca",
+  kind: "store",
+  origin: "https://www.karaca.com",
+  searchUrl: (s) => `https://www.karaca.com/product/search?q=${q(s)}`,
+  sells: ["kitchen", "small-appliance", "textile", "home"]
+};
+var VIVENSE = {
+  id: "vivense",
+  name: "Vivense",
+  kind: "store",
+  origin: "https://www.vivense.com",
+  searchUrl: (s) => `https://www.vivense.com/arama?q=${q(s)}`,
+  sells: ["furniture", "home", "textile", "outdoor"]
+};
+var DR = {
+  id: "dr",
+  name: "D&R",
+  kind: "store",
+  origin: "https://www.dr.com.tr",
+  searchUrl: (s) => `https://www.dr.com.tr/search?q=${q(s)}`,
+  sells: ["toy", "office"]
+};
+var KITAPYURDU = {
+  id: "kitapyurdu",
+  name: "Kitapyurdu",
+  kind: "store",
+  origin: "https://www.kitapyurdu.com",
+  searchUrl: (s) => `https://www.kitapyurdu.com/index.php?route=product/search&filter_name=${q(s)}`,
+  sells: ["office"]
+};
+var LCW = {
+  id: "lcw",
+  name: "LC Waikiki",
+  kind: "store",
+  origin: "https://www.lcw.com",
+  searchUrl: (s) => `https://www.lcw.com/arama?q=${q(s)}`,
+  sells: ["clothing", "shoes", "bag", "baby", "textile"]
+};
+var KOTON = {
+  id: "koton",
+  name: "Koton",
+  kind: "store",
+  origin: "https://www.koton.com",
+  searchUrl: (s) => `https://www.koton.com/list/?search_text=${q(s)}`,
+  sells: ["clothing", "shoes", "bag", "jewelry"]
+};
+var DEFACTO = {
+  id: "defacto",
+  name: "DeFacto",
+  kind: "store",
+  origin: "https://www.defacto.com.tr",
+  searchUrl: (s) => `https://www.defacto.com.tr/arama?q=${q(s)}`,
+  sells: ["clothing", "shoes", "bag", "baby"]
+};
+var FLO = {
+  id: "flo",
+  name: "FLO",
+  kind: "store",
+  origin: "https://www.flo.com.tr",
+  searchUrl: (s) => `https://www.flo.com.tr/search?q=${q(s)}`,
+  sells: ["shoes", "clothing", "bag", "sports"]
+};
+var GRATIS = {
+  id: "gratis",
+  name: "Gratis",
+  kind: "store",
+  origin: "https://www.gratis.com",
+  searchUrl: (s) => `https://www.gratis.com/search?q=${q(s)}`,
+  sells: ["beauty", "baby"]
+};
+var SOURCE_INFO = [
+  AKAKCE,
+  TRENDYOL,
+  HEPSIBURADA,
+  AMAZON,
+  N11,
+  PTTAVM,
+  MEDIAMARKT,
+  VATAN,
+  TEKNOSA,
+  IKEA,
+  ITOPYA,
+  GURGENCLER,
+  KOCTAS,
+  KARACA,
+  VIVENSE,
+  DR,
+  KITAPYURDU,
+  LCW,
+  KOTON,
+  DEFACTO,
+  FLO,
+  GRATIS
+];
 function hostOf(url) {
   return /^https?:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase() ?? null;
 }
@@ -3653,15 +3721,18 @@ function hostOf(url) {
 // src/domain/search.ts
 var IMAGE_LIMIT = 80;
 var IMAGES_AT_ONCE = 6;
+var SELLERS_RESOLVED = 15;
+var PAGES_AT_ONCE = 6;
+var sellsIt = (source, reference) => !source.sells || reference.category === null || reference.typeWeak || source.sells.includes(reference.category);
 function queriesFor(source, queries, count) {
   const text = queries.filter((q2) => q2.kind !== "code").slice(0, Math.max(1, count));
   const code = source.acceptsCodeQueries ? queries.find((q2) => q2.kind === "code") : void 0;
   return code ? [...text, code] : text;
 }
 function enoughFound(reference, found, codeQuery) {
-  const scored = scoreOffers(reference, found);
-  if (codeQuery) return scored.some((s) => s.match.band === "same");
-  return scored.filter((s) => s.match.band === "same" || s.match.band === "near" || s.match.band === "similar").length >= 3;
+  const judged = judgeOffers(reference, found);
+  if (codeQuery) return judged.some((s) => s.match.band === "same");
+  return judged.filter((s) => s.match.band === "same" || s.match.band === "near").length >= 3;
 }
 async function inBatches(items, size, task) {
   let next = 0;
@@ -3683,8 +3754,9 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
   let reference = extractIdentity(referenceListing);
   const queries = generateQueries(reference);
   const startedAt = Date.now();
+  const asked = ports.sources.filter((s) => sellsIt(s, reference));
   const statuses = new Map(
-    ports.sources.map((s) => [
+    asked.map((s) => [
       s.id,
       {
         id: s.id,
@@ -3693,17 +3765,20 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
         count: 0,
         detail: "",
         experimental: Boolean(s.experimental),
-        method: ""
+        method: "",
+        background: s.kind === "aggregator"
       }
     ])
   );
   let offers = [];
-  const hidden = /* @__PURE__ */ new Set();
-  const aggregatePages = [];
   let phase = "search";
   let cancelPending = null;
   const timings = { firstOffer: null, firstSame: null, done: null };
-  const ranked = () => rankOffers(scoreOffers(reference, offers.filter((o) => !hidden.has(o.id)), scoreOptions()));
+  const shown = () => {
+    const urls = /* @__PURE__ */ new Set();
+    return offers.filter((o) => o.sourceKind !== "aggregator" && !urls.has(o.url) && Boolean(urls.add(o.url)));
+  };
+  const ranked = () => rankOffers(scoreOffers(reference, shown(), scoreOptions()));
   const emit = () => {
     if (signal.aborted) return;
     const results = ranked();
@@ -3716,8 +3791,8 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
       reference,
       queries,
       results,
+      ...request.models && phase === "done" ? { models: modelRows(reference, results) } : {},
       sources: [...statuses.values()],
-      aggregatePages: [...aggregatePages],
       phase,
       startedAt,
       timings: { ...timings }
@@ -3744,7 +3819,7 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
     emitSoon();
   };
   emit();
-  const active = ports.sources.filter((s) => !settings.disabledSources.includes(s.id));
+  const active = asked.filter((s) => !settings.disabledSources.includes(s.id));
   await Promise.all(
     active.map(async (source) => {
       setStatus(source.id, { state: "running" });
@@ -3785,9 +3860,7 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
       if (!source?.listsSellers) return;
       const read = await ports.readSellers(source, offer.url);
       if (!read.ok || !read.value.offers.length) return;
-      hidden.add(offer.id);
-      aggregatePages.push({ title: `${source.name}: ${offer.title}`, url: offer.url, sellerCount: offer.sellerCount });
-      const confirmed = match.sameProduct ? source.name : null;
+      const confirmed = match.band === "same" ? source.name : null;
       add(read.value.offers.map((o) => ({ ...o, listing: { ...o.listing, groupConfirmed: confirmed } })));
     })
   );
@@ -3810,24 +3883,57 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
   if (signal.aborted) return;
   phase = "verify";
   emit();
-  const toVerify = ranked().filter((s) => s.offer.sellerCount === null && !s.offer.verified && !isAggregatorPage(s.offer)).filter((s) => s.match.band === "same" || s.match.band === "near").slice(0, settings.verifyTop);
-  await Promise.all(
-    toVerify.map(async ({ offer }) => {
-      const read = await ports.readProductPage(offer.sourceId, offer.url);
-      if (!read.ok) return;
-      const origin = sourceById(offer.sourceId)?.origin;
-      if (offer.sourceKind === "aggregator" && origin && hostOf(read.finalUrl) === hostOf(origin)) return;
-      const page = read.value;
-      if (!page) return;
-      if (!compareIdentities(extractIdentity(offer.listing), extractIdentity(page.listing)).sameProduct) return;
-      update(offer.id, (o) => withPageData(o, page));
-    })
-  );
+  const all = rankOffers(scoreOffers(reference, offers, scoreOptions()));
+  const family2 = (s) => s.match.band === "same" || s.match.band === "near";
+  const direct = all.filter((s) => s.offer.sourceKind !== "aggregator");
+  const stores = direct.filter((s) => s.offer.sellerCount === null && !s.offer.verified && family2(s)).slice(0, settings.verifyTop);
+  const sellers = all.filter((s) => s.offer.sourceKind === "aggregator" && s.offer.seller && s.offer.sellerCount === null && !isAggregatorPage(s.offer) && family2(s)).filter((s) => !foundDirectly(s, direct, ports.sources)).sort((a, b) => (a.netPrice ?? Number.POSITIVE_INFINITY) - (b.netPrice ?? Number.POSITIVE_INFINITY)).slice(0, SELLERS_RESOLVED);
+  const aggregatorHosts = new Set(ports.sources.filter((s) => s.kind === "aggregator").map((s) => hostOf(s.origin)));
+  await inBatches([...sellers, ...stores], PAGES_AT_ONCE, async ({ offer }) => {
+    if (signal.aborted) return;
+    const read = await ports.readProductPage(offer.sourceId, offer.url);
+    if (!read.ok || !read.value) return;
+    const page = read.value;
+    const fromAggregator = offer.sourceKind === "aggregator";
+    if (fromAggregator && (aggregatorHosts.has(hostOf(read.finalUrl)) || page.price === null)) return;
+    if (decide(extractIdentity(offer.listing), extractIdentity(page.listing)).group !== "same") return;
+    update(offer.id, (o) => withPageData(fromAggregator ? atStore(o, read.finalUrl, ports.sources) : o, page));
+  });
   if (signal.aborted) return;
   phase = "done";
   cancelPending?.();
   cancelPending = null;
   emit();
+}
+function listedStore(seller, sources) {
+  const store = fold(seller.split(" \xB7 ")[0] ?? "").replace(/[^a-z0-9]/g, "");
+  return sources.find((s) => s.kind === "store" && store.startsWith(fold(s.name).split(" ")[0] ?? s.id));
+}
+function foundDirectly(row, direct, sources) {
+  const store = listedStore(row.offer.seller ?? "", sources);
+  const price = row.netPrice;
+  if (!store || price === null) return false;
+  return direct.some((s) => s.offer.sourceId === store.id && s.netPrice !== null && Math.abs(s.netPrice - price) <= 0.01 * price);
+}
+var TRACKING = /^(?:tag|linkcode|utm_[a-z_]+|filter_name|s_token|s_time|waw_keyword)$/i;
+function withoutTracking(url) {
+  const m = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(url);
+  if (!m) return url;
+  const kept = (m[2] ?? "").split("&").filter((p) => p && !TRACKING.test(p.split("=")[0] ?? ""));
+  return `${m[1]}${kept.length ? `?${kept.join("&")}` : ""}${m[3] ?? ""}`;
+}
+function atStore(offer, url, sources) {
+  const host = hostOf(url) ?? url;
+  const listed = sources.find((s) => hostOf(s.origin) === host);
+  const [store, seller] = (offer.seller ?? "").split(" \xB7 ");
+  return {
+    ...offer,
+    sourceId: listed?.id ?? host,
+    sourceName: listed?.name ?? (store || host),
+    sourceKind: "store",
+    seller: seller ?? null,
+    url: withoutTracking(url)
+  };
 }
 function withPageData(offer, page) {
   const l = page.listing;
@@ -3858,22 +3964,32 @@ export {
   BAND_LABEL,
   BAND_MIN,
   BAND_ORDER,
-  CIMRI,
+  DEFACTO,
+  DR,
+  FLO,
+  GRATIS,
+  GURGENCLER,
   HEPSIBURADA,
   IKEA,
+  ITOPYA,
+  KARACA,
+  KITAPYURDU,
+  KOCTAS,
+  KOTON,
+  LCW,
   MATERIAL_LABEL,
   MEDIAMARKT,
+  MODEL_ROWS,
   N11,
-  OFFER_PENALTY,
-  PROFILES,
   PTTAVM,
   SOURCE_INFO,
   TEKNOSA,
   TRENDYOL,
   VATAN,
+  VIVENSE,
   bandFor,
   cleanTitle,
-  compareIdentities,
+  decide,
   dedupeOffers,
   extractCodes,
   extractIdentity,
@@ -3884,19 +4000,20 @@ export {
   generateQueries,
   hashSimilarity,
   hostOf,
-  keySimilarity,
+  namesAProduct,
   netPrice,
   normalizeGtin,
   normalizeText,
   offerCost,
   parseTrPrice,
   planBasket,
-  profileFor,
+  quotable,
   rankOffers,
   runSearch,
   scoreOffers,
   stripGifts,
   stripSiteSuffix,
   tokenize,
-  trLower
+  trLower,
+  withoutTracking
 };

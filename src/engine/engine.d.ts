@@ -122,6 +122,8 @@ export interface Identity {
     /** Group used for matching rules; "accessory" for add-ons such as cases and chargers. */
     readonly category: CategoryId | null;
     readonly isAccessory: boolean;
+    /** Sold with something else: "… + Cam Başlığı", "… Kılıf Hediyeli". */
+    readonly bundle: boolean;
     readonly codes: Codes;
     /**
      * Every informative word of the title in order, product-type words included; brand, colors, warranty,
@@ -143,6 +145,11 @@ export interface Identity {
      * ("Sound Pocket", "Ingenio Exception"). Sellers may leave them out when a model number is written.
      */
     readonly softKeys: readonly string[];
+    /**
+     * The model part's words in order (dictionary words included), without the brand, a seller's name before it,
+     * long codes, colours, sizes, units and type words. Two listings of one family name the same ones.
+     */
+    readonly nameTokens: readonly string[];
     /** Size or cut words in the model part ("kısa", "büyük", "midi"). */
     readonly cutWords: readonly string[];
     /** Identifying words after the model part (feature lists, seller codes); they only add similarity. */
@@ -172,8 +179,8 @@ export interface Identity {
 }
 
 /**
- * Category groups. A group decides which differences matter (see matching/profiles.ts); a product
- * type (below) is the finer "what is it" used to tell an umbrella from a beach towel.
+ * Category groups. A group picks the stores that sell it (sources.ts) and whether a flavour counts
+ * (matching/decide.ts); a product type (below) is the finer "what is it" used to tell an umbrella from a beach towel.
  */
 export type CategoryId = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'monitor' | 'tv' | 'audio' | 'wearable' | 'console' | 'camera' | 'computer-parts' | 'large-appliance' | 'small-appliance' | 'kitchen' | 'furniture' | 'textile' | 'home' | 'outdoor' | 'sports' | 'clothing' | 'shoes' | 'bag' | 'jewelry' | 'beauty' | 'baby' | 'toy' | 'tool' | 'pet' | 'auto' | 'office' | 'accessory';
 export interface ProductType {
@@ -227,6 +234,36 @@ export declare function extractCodes(title: string, fields: {
 }): Codes;
 
 /**
+ * same         the very item: every option both state is equal (one may leave an option unstated)
+ * variant      the same product in another option (colour, size, capacity, pack, warranty, condition, edition)
+ * other-model  the same brand's other model of the same kind
+ * hidden       another brand, another kind, an accessory or a part
+ */
+export type Group = 'same' | 'variant' | 'other-model' | 'hidden';
+export type Axis = 'colour' | 'storage' | 'ram' | 'screen' | 'size' | 'dimensions' | 'length' | 'volume' | 'weight' | 'power' | 'case' | 'pack' | 'flavour' | 'set' | 'warranty' | 'condition' | 'gender' | 'refill' | 'cut' | 'spec' | 'code';
+export interface Decision extends MatchResult {
+    readonly group: Group;
+    /** Options that differ (variant). */
+    readonly differs: readonly Axis[];
+    /** Options the searched product states and this listing does not. */
+    readonly unstated: readonly Axis[];
+}
+/** Whether `b`'s title writes the word (split or joined differently, or with one typo, still counts). */
+export declare function writes(b: Identity, t: string): boolean;
+/**
+ * How many of the search's listings that name the product's brand or opening word also write each of its name
+ * words. A word almost none of them write ("Odunsu", "Advlacivert") is the store page's own description, not the
+ * model's name, and is not asked of every listing.
+ */
+export declare function nameShares(ref: Identity, pool: readonly Identity[]): ReadonlyMap<string, number>;
+/**
+ * Decides, in order, what a listing is to the searched product: its role (product or accessory), its brand,
+ * its kind, its model (code, then model name), and last its options. The first step that tells them apart
+ * ends the decision; nothing is weighed against anything else.
+ */
+export declare function decide(ref: Identity, cand: Identity, options?: MatchOptions, shares?: ReadonlyMap<string, number>): Decision;
+
+/**
  * same         identical product and option
  * variant      same product, another option (color, size, capacity, warranty, condition)
  * rebrand      same physical product under another brand label
@@ -275,18 +312,77 @@ export interface MatchResult {
     readonly reasons: readonly Reason[];
     readonly signals?: MatchSignals;
 }
+type HardIdentity = {
+    readonly kind: 'same';
+    readonly variantSame: boolean;
+    readonly reason: Reason;
+} | {
+    readonly kind: 'conflict';
+    readonly reason: Reason;
+} | {
+    readonly kind: 'none';
+};
+type TypeRelation = 'same' | 'related' | 'different' | 'unknown';
+type BrandRelation = 'same' | 'different' | 'unknown';
+interface BrandComparison {
+    readonly rel: BrandRelation;
+    /**
+     * Both titles seem to name a brand and neither is written in the other, but at least one of them is
+     * only a guess (an unknown first word). Enough to refuse a match on description alone.
+     */
+    readonly soft: boolean;
+}
 /**
- * Compares a candidate listing with the searched product.
- *
- * 1. A shared code (barcode, manufacturer or long model code) proves the same product.
- * 2. Anything that proves a different product ends the comparison: accessory, product type, model
- *    word or number, material, brand.
- * 3. Otherwise "same product" needs positive evidence from the titles: every model word of the
- *    searched product and half of its title, or — for products without a model name — most of both
- *    titles. A comparison site's own grouping lowers the bar.
- * 4. A different product gets a similarity from what it shares (type, words, price, specs, brand).
+ * Kind relation for relevance: dictionary types when both have one; otherwise the head nouns
+ * ("temizleyici" ↔ "supurge" are different kinds even when neither is in the dictionary).
  */
-export declare function compareIdentities(ref: Identity, cand: Identity, options?: MatchOptions): MatchResult;
+export declare function kindRelation(a: Identity, b: Identity): MatchSignals['kind'];
+export declare function signalsOf(ref: Identity, cand: Identity, content: ContentMatch | null, keyRecall: number | null): MatchSignals;
+export declare function hardIdentity(a: Identity, b: Identity): HardIdentity;
+export declare function typeRelation(a: Identity, b: Identity): TypeRelation;
+export declare function brandRelation(a: Identity, b: Identity): BrandComparison;
+/**
+ * Two long codes of the same shape that differ ("MSM4B624" / "MSM4B674", "DST8050/20" / "DST8070/80")
+ * name different models; codes that differ only in their last one or two characters are color or
+ * size variants of one article ("981-001569" / "981-001563").
+ */
+export declare function codeDifference(a: Identity, b: Identity): 'model' | 'variant' | null;
+
+/** True when two words differ by at most one letter (typos: "airfryer" / "airfyer"). */
+export declare function withinOneEdit(a: string, b: string): boolean;
+/** Compact form of a code: "hd9650/90" → "hd965090", "079136-01" → "7913601" (leading zeros dropped). */
+export declare const compactCode: (t: string) => string;
+/** Two spellings of one model number: same digits, same letters before them (or none on one side). */
+export declare function sameModelNumber(a: string, b: string): boolean;
+/** True when two codes name the same product: equal, or one is the other with a color/region suffix. */
+export declare function sameCode(a: string, b: string): boolean;
+/**
+ * True when two title words are the same word: equal, the same Turkish stem (kova / kovası,
+ * kulaklık / kulaklığı), one typo apart (5+ letters), or the same code with a suffix.
+ */
+export declare function sameWord(a: string, b: string): boolean;
+/**
+ * Joins two adjacent words of one title when the other title writes them as one ("air fryer" /
+ * "airfryer", "power shuttle" / "powershuttle"), so both are compared as one word.
+ */
+export declare function alignJoins(a: readonly string[], b: readonly string[]): [string[], string[]];
+export interface ContentMatch {
+    /** Weighted share of the searched title's words found in the candidate, 0-1. */
+    readonly recall: number;
+    /** Weighted share of the candidate's words found in the searched title, 0-1. */
+    readonly precision: number;
+    readonly f1: number;
+    readonly missing: readonly string[];
+    readonly extra: readonly string[];
+}
+/**
+ * Compares two whole titles word by word (brand, colors, sizes and units already removed). Words are
+ * weighted by what they say: model names and numbers most, product-type words next, descriptions
+ * less, marketing words hardly at all (see contentWeight).
+ */
+export declare function contentSimilarity(ref: readonly string[], cand: readonly string[], refTail?: ReadonlySet<string>, candTail?: ReadonlySet<string>, 
+/** Weight both sides already share outside these words (same type, same brand). */
+prior?: number): ContentMatch;
 
 /**
  * Similarity bands, by percentage:
@@ -302,102 +398,6 @@ export declare const BAND_MIN: Readonly<Record<Exclude<Band, 'unrelated'>, numbe
 export declare const BAND_ORDER: readonly Band[];
 export declare const BAND_LABEL: Readonly<Record<Band, string>>;
 export declare function bandFor(score: number): Band;
-
-/** Fields that distinguish options of the same product. */
-export type VariantField = 'color' | 'storageGb' | 'ramGb' | 'screenInch' | 'dimensions' | 'caseMm' | 'size' | 'volumeMl' | 'capacityLt' | 'capacityKg' | 'lengthCm';
-/** Fields whose difference means a different product. */
-export type KeySpec = 'screenInch' | 'capacityKg' | 'capacityLt' | 'gender' | 'size';
-export interface CategoryProfile {
-    /** Similarity points lost when that option differs (searched 256 GB, candidate 512 GB). */
-    readonly variantPenalty: Readonly<Partial<Record<VariantField, number>>>;
-    readonly keySpecs: readonly KeySpec[];
-    /** Whether words like Pro/Max/Mini/Mid separate models in this category. */
-    readonly discriminators: boolean;
-    /** Whether a different material (metal ↔ plastic) makes a different product. */
-    readonly materials: boolean;
-}
-export declare const PROFILES: Readonly<Partial<Record<CategoryId, CategoryProfile>>>;
-export declare function profileFor(category: CategoryId | null): CategoryProfile;
-/** Offer-level penalties: they apply to every category. */
-export declare const OFFER_PENALTY: {
-    readonly warrantyImporter: 10;
-    readonly warrantyForeign: 12;
-    readonly warrantyNone: 15;
-    readonly refurbished: 20;
-    readonly display: 10;
-    readonly used: 25;
-    /** Candidate is new while the searched product is not: better, but not the same offer. */
-    readonly betterCondition: 8;
-    readonly packDiffers: 8;
-    /** Same physical product sold under another brand label. */
-    readonly rebrand: 6;
-    /** Brand and type match but the title has no model name to confirm it. */
-    readonly unconfirmedModel: 8;
-    /** Words of the searched title missing from a same-product candidate (generic products). */
-    readonly partlyDescribed: 6;
-    /** Photos clearly differ while the titles alone say "same" (generic products). */
-    readonly imageDiffers: 10;
-    /** A counted feature differs ("16 vites" ↔ "21 vites", "8 telli" ↔ "10 telli"). */
-    readonly specDiffers: 12;
-    /** One is a refill pack. */
-    readonly refill: 8;
-    /** The candidate does not write the color or (electronics) the warranty the searched one has. */
-    readonly unstated: 6;
-    /** A size or cut word only one model name has ("Kısa", "Büyük"). */
-    readonly cutDiffers: 8;
-};
-/** Same-product similarity never falls below this, so it always ranks above other products. */
-export declare const SAME_PRODUCT_FLOOR = 75;
-/** A different product of the same kind tops out here. */
-export declare const DIFFERENT_PRODUCT_CAP = 74;
-/** A product from another category group. */
-export declare const OTHER_GROUP_CAP = 44;
-/** An accessory compared with a product (or the other way round). */
-export declare const ACCESSORY_CAP = 30;
-/** Image fingerprints this close (0-1) are the same photo. */
-export declare const SAME_IMAGE = 0.9;
-/** Image fingerprints this far apart are clearly different photos. */
-export declare const DIFFERENT_IMAGE = 0.62;
-/**
- * Evidence needed for "same product" without a shared code (see compare.ts):
- * - model words all present and at least half of the searched title's weight found;
- * - no model words (generic products): most of the searched title found in the candidate and most of
- *   the candidate's words in the searched title.
- */
-export declare const SAME_EVIDENCE: {
-    /** Share of the searched title found when every model word matches. */
-    readonly withModel: 0.45;
-    /** Same, when a comparison site grouped the offer under the searched product. */
-    readonly grouped: 0.4;
-    /** Model words all present and strong (a number among two or more words): less of the title is needed. */
-    readonly withStrongModel: 0.35;
-    readonly generic: {
-        readonly recall: 0.8;
-        readonly precision: 0.45;
-    };
-    /** Same, when both titles name the same brand. */
-    readonly genericSameBrand: {
-        readonly recall: 0.7;
-        readonly precision: 0.35;
-    };
-    /**
-     * A searched title that says this little beyond brand, type, color and size ("Plaj Şemsiyesi Mavi
-     * 200 cm") cannot confirm a product by words alone.
-     */
-    readonly thinTitle: 0.6;
-    /**
-     * Both titles write this much of their own (words the other lacks, marketing aside): they describe
-     * different variants ("Somonlu Kısır" ↔ "Tavuklu Yavru").
-     */
-    readonly bothAdd: 1.2;
-    /** A generic match this close is a copy of the same listing text: no "unconfirmed" penalty. */
-    readonly verbatim: {
-        readonly recall: 0.92;
-        readonly precision: 0.8;
-    };
-    /** Types disagree (detection noise) but the titles agree this much. */
-    readonly typeOverride: 0.88;
-};
 
 /**
  * Image signals without AI, computed from raw RGBA pixels (the extension decodes and downsizes the
@@ -464,11 +464,19 @@ export declare const feedbackKey: (title: string) => string;
 export declare function offerCost(offer: Offer, options?: PriceOptions): Cost | null;
 /** Kept for callers that only need the number. */
 export declare function netPrice(offer: Offer, options?: PriceOptions): number | null;
-/** Scores every offer against the searched product, applying the owner's accepted differences and verdicts. */
+/** Judges every offer on its own against the searched product, with the owner's accepted differences and verdicts. */
+export declare function judgeOffers(reference: Identity, offers: readonly Offer[], options?: ScoreOptions): ScoredOffer[];
+/** Judges every offer, then lets the whole search decide what is shown (relevance.ts). */
 export declare function scoreOffers(reference: Identity, offers: readonly Offer[], options?: ScoreOptions): ScoredOffer[];
 /**
+ * The offers a price is quoted from, cheapest first: "Aynı" ones, and of those the ones that
+ * state every option the searched product states when there are any (a listing that leaves out its colour may be
+ * another colour). "Benzer" ones when the item itself was not found.
+ */
+export declare function quotable(ranked: readonly ScoredOffer[]): ScoredOffer[];
+/**
  * Orders offers band by band. Inside "same" the cheapest comes first; elsewhere the closest match,
- * then the cheapest. Offers without a price and suspicious offers go last in their band.
+ * then the cheapest. Offers without a price go last in their band.
  */
 export declare function rankOffers(list: readonly ScoredOffer[]): ScoredOffer[];
 /** Removes repeated offers (same source and URL), keeping the first. */
@@ -523,8 +531,6 @@ export interface ScoredOffer {
     readonly cost: Cost | null;
     /** What the owner pays (cost.total): the ranking price. */
     readonly netPrice: number | null;
-    /** Same product but far cheaper than the others: shown with a warning, ranked last. */
-    readonly suspicious: boolean;
 }
 
 /**
@@ -557,59 +563,6 @@ export declare function findPhrase(text: string, phrases: readonly string[], wit
 } | null;
 /** Removes every occurrence of the given phrases. */
 export declare function removePhrases(text: string, phrases: readonly string[], withSuffix?: boolean): string;
-
-export interface KeyMatch {
-    /** Weighted F1 of the identifying words, 0-1. */
-    readonly f1: number;
-    /** Share of the searched product's identifying words found in the candidate. */
-    readonly recall: number;
-    /** Share of the candidate's identifying words that the searched product also has. */
-    readonly precision: number;
-    readonly missing: readonly string[];
-    readonly extra: readonly string[];
-}
-/** True when two words differ by at most one letter (typos: "airfryer" / "airfyer"). */
-export declare function withinOneEdit(a: string, b: string): boolean;
-/** Compact form of a code: "hd9650/90" → "hd965090", "079136-01" → "7913601" (leading zeros dropped). */
-export declare const compactCode: (t: string) => string;
-/** Two spellings of one model number: same digits, same letters before them (or none on one side). */
-export declare function sameModelNumber(a: string, b: string): boolean;
-/** True when two codes name the same product: equal, or one is the other with a color/region suffix. */
-export declare function sameCode(a: string, b: string): boolean;
-/**
- * True when two title words are the same word: equal, the same Turkish stem (kova / kovası,
- * kulaklık / kulaklığı), one typo apart (5+ letters), or the same code with a suffix.
- */
-export declare function sameWord(a: string, b: string): boolean;
-/**
- * Joins two adjacent words of one title when the other title writes them as one ("air fryer" /
- * "airfryer", "power shuttle" / "powershuttle"), so both are compared as one word.
- */
-export declare function alignJoins(a: readonly string[], b: readonly string[]): [string[], string[]];
-/**
- * Compares the identifying words of two listings. Null when the searched product has none (a generic
- * "plaj şemsiyesi"), so identity cannot be shown from words alone.
- */
-export declare function keySimilarity(ref: readonly string[], cand: readonly string[], candModel?: readonly string[]): KeyMatch | null;
-export interface ContentMatch {
-    /** Weighted share of the searched title's words found in the candidate, 0-1. */
-    readonly recall: number;
-    /** Weighted share of the candidate's words found in the searched title, 0-1. */
-    readonly precision: number;
-    readonly f1: number;
-    readonly missing: readonly string[];
-    readonly extra: readonly string[];
-}
-/**
- * Compares two whole titles word by word (brand, colors, sizes and units already removed). Words are
- * weighted by what they say: model names and numbers most, product-type words next, descriptions
- * less, marketing words hardly at all (see contentWeight).
- */
-export declare function contentSimilarity(ref: readonly string[], cand: readonly string[], refTail?: ReadonlySet<string>, candTail?: ReadonlySet<string>, 
-/** Weight both sides already share outside these words (same type, same brand). */
-prior?: number): ContentMatch;
-/** Total weight of a title's words (how much the title says beyond brand, type, color and size). */
-export declare function contentWeightOf(tokens: readonly string[], tail?: ReadonlySet<string>): number;
 
 /**
  * Basket planning: one offer per item so that the whole basket costs least. Items bought from the same
@@ -657,11 +610,33 @@ export interface BasketPlan {
 export declare function planBasket(input: readonly BasketLine[], maxChoices?: number): BasketPlan;
 
 /**
+ * Typed text names a kind or a line, not one item (docs/SPEC.md 1.3): the search lists the models it finds, one
+ * row each, and a row opens the exact search for that model. A row is a listing and every listing that is the same
+ * product or its other option (`decide`, as in a search for that listing); the text itself is never the searched
+ * product, because a type alone makes every listing of it look like "the same" (measured on the 2026-11-29 run:
+ * twenty bedding sets, a filter coffee machine for "kapsül kahve makinesi").
+ */
+/** Text that names no kind, brand or model ("hediye", "kırmızı") would only list whatever the stores show. */
+export declare function namesAProduct(text: string): boolean;
+/** Rows shown: the models most stores sell. More is a list nobody reads. */
+export declare const MODEL_ROWS = 12;
+export interface ModelRow {
+    /** Its shortest title: the fewest options and the least sales copy. */
+    readonly title: string;
+    /** The listing a tap searches for. */
+    readonly representative: ScoredOffer;
+    /** Its cheapest price, once listings far under the rest were left out. */
+    readonly cheapest: ScoredOffer;
+    readonly stores: number;
+    readonly offers: number;
+}
+export declare function modelRows(text: Identity, scored: readonly ScoredOffer[]): ModelRow[];
+
+/**
  * Materials that tell two otherwise similar listings apart: a metal and a plastic detergent box are
  * different products. Folded phrases → family; a family's parent covers it ("çelik" is a "metal").
  */
 export declare const MATERIAL_PHRASES: Readonly<Record<string, string>>;
-export declare const MATERIAL_PARENT: Readonly<Record<string, string>>;
 export declare const MATERIAL_LABEL: Readonly<Record<string, string>>;
 /**
  * A material followed by one of these words describes a part, not the product: "cam kapaklı tencere"
@@ -687,9 +662,10 @@ export interface SourceInfo {
     readonly experimental?: boolean;
     /** An aggregator whose product page lists one row per seller. */
     readonly listsSellers?: boolean;
+    /** The kinds of product the store sells; a store without it sells everything. */
+    readonly sells?: readonly CategoryId[];
 }
 export declare const AKAKCE: SourceInfo;
-export declare const CIMRI: SourceInfo;
 export declare const TRENDYOL: SourceInfo;
 export declare const HEPSIBURADA: SourceInfo;
 export declare const AMAZON: SourceInfo;
@@ -699,6 +675,18 @@ export declare const MEDIAMARKT: SourceInfo;
 export declare const VATAN: SourceInfo;
 export declare const TEKNOSA: SourceInfo;
 export declare const IKEA: SourceInfo;
+export declare const ITOPYA: SourceInfo;
+export declare const GURGENCLER: SourceInfo;
+export declare const KOCTAS: SourceInfo;
+export declare const KARACA: SourceInfo;
+export declare const VIVENSE: SourceInfo;
+export declare const DR: SourceInfo;
+export declare const KITAPYURDU: SourceInfo;
+export declare const LCW: SourceInfo;
+export declare const KOTON: SourceInfo;
+export declare const DEFACTO: SourceInfo;
+export declare const FLO: SourceInfo;
+export declare const GRATIS: SourceInfo;
 /** All sources in display order: aggregators, marketplaces, stores. */
 export declare const SOURCE_INFO: readonly SourceInfo[];
 /** The host of an http(s) URL, lower-cased: the engine's ES2022 lib has no `URL`. */
@@ -714,11 +702,8 @@ export interface SourceStatus {
     readonly experimental: boolean;
     /** Reader that produced the results ("json-ld", "cards", "none"), for the source health check. */
     readonly method: string;
-}
-export interface AggregatePage {
-    readonly title: string;
-    readonly url: string;
-    readonly sellerCount: number | null;
+    /** Asked only to find stores' offers (an aggregator): never shown as a source the search looked at. */
+    readonly background: boolean;
 }
 export type SearchPhase = 'search' | 'expand' | 'images' | 'verify' | 'done';
 export interface SearchRequest {
@@ -726,14 +711,17 @@ export interface SearchRequest {
     /** Main image of the searched product, when it came from a page. */
     readonly imageUrl?: string | null;
     readonly pageUrl?: string | null;
+    /** Typed text: list the models it names instead of judging listings against it (offers/models.ts). */
+    readonly models?: boolean;
 }
 export interface SearchSnapshot {
     readonly request: SearchRequest;
     readonly reference: Identity;
     readonly queries: readonly SearchQuery[];
     readonly results: readonly ScoredOffer[];
+    /** For typed text, once the search is done. */
+    readonly models?: readonly ModelRow[];
     readonly sources: readonly SourceStatus[];
-    readonly aggregatePages: readonly AggregatePage[];
     readonly phase: SearchPhase;
     readonly startedAt: number;
     /** Milliseconds from the start: first offer shown, first "Birebir aynı" offer, end. */
@@ -796,11 +784,14 @@ export interface SearchPorts {
 }
 /**
  * One search:
- * 1. every enabled source in parallel;
+ * 1. every enabled source that sells this kind of product, in parallel;
  * 2. the best aggregator product pages, to list their sellers (marked as matched by the aggregator);
  * 3. image fingerprints of the searched product and the candidates;
- * 4. the stores' own product pages for the best offers, to confirm live price, stock and warranty.
+ * 4. the stores' own product pages: for the best offers, to confirm live price, stock and warranty; for the
+ *    aggregator's seller rows, to find the store's own offer. An aggregator's row is never shown itself: only
+ *    the store's offer its link led to, at the store's price (docs/SPEC.md §0).
  */
 export declare function runSearch(request: SearchRequest, settings: SearchSettings, ports: SearchPorts, onUpdate: (snapshot: SearchSnapshot) => void, signal: Cancellation, 
 /** Memberships, accepted differences and the owner's verdicts; read on every update. */
 scoreOptions?: () => ScoreOptions): Promise<void>;
+export declare function withoutTracking(url: string): string;

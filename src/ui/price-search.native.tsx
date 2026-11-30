@@ -12,6 +12,8 @@ import { AppState, Linking, Platform, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import ExternalLink from "lucide-react-native/icons/external-link";
 import Plus from "lucide-react-native/icons/plus";
@@ -21,7 +23,7 @@ import Search from "lucide-react-native/icons/search";
 import { readWatchedLinks } from "../data/wishes";
 import { formatMinor } from "../domain/money";
 import { isWatchDue, pricesRead, readWatchState, WATCH_MOST } from "../domain/price-watch";
-import { priceView, searchProgress, type PriceRow, type PriceView } from "../domain/prices";
+import { modelChoices, priceView, searchProgress, searchRequest, type ModelChoice, type PriceRow, type PriceView } from "../domain/prices";
 import { linkFrom } from "../domain/wishes";
 import { runSearch, SOURCE_INFO, type PageRead, type SearchPorts, type SearchRequest, type SearchSnapshot } from "../engine/engine";
 import { READERS } from "../engine/readers";
@@ -227,9 +229,12 @@ export function PriceWatcher() {
 // ---- The searches, one per wish, kept for the launch so a panel opened again shows the last ----
 
 interface WishSearch {
+  request: SearchRequest;
   snapshot: SearchSnapshot | null;
   done: boolean;
   signal: Signal;
+  /** The models list a model was picked from: back to it without reading the shops again. */
+  list: SearchSnapshot | null;
 }
 
 const searches = new Map<string, WishSearch>();
@@ -252,12 +257,15 @@ function ports(signal: Signal): SearchPorts {
   };
 }
 
-function startSearch(wishId: string, request: SearchRequest): void {
+function stop(wishId: string): void {
   const before = searches.get(wishId);
-  if (before) {
-    before.signal.aborted = true;
-    release(before.signal);
-  }
+  if (!before) return;
+  before.signal.aborted = true;
+  release(before.signal);
+}
+
+function startSearch(wishId: string, request: SearchRequest, list: SearchSnapshot | null = null): void {
+  stop(wishId);
   const signal: Signal = { aborted: false };
   const update = (change: Partial<WishSearch>) => {
     const now = searches.get(wishId);
@@ -265,7 +273,7 @@ function startSearch(wishId: string, request: SearchRequest): void {
     searches.set(wishId, { ...now, ...change });
     tell();
   };
-  searches.set(wishId, { snapshot: null, done: false, signal });
+  searches.set(wishId, { request, snapshot: null, done: false, signal, list });
   tell();
   void runSearch(request, SETTINGS, ports(signal), (snapshot) => update(snapshot.phase === "done" ? { snapshot, done: true } : { snapshot }), signal)
     .catch(() => {
@@ -274,12 +282,10 @@ function startSearch(wishId: string, request: SearchRequest): void {
     .finally(() => update({ done: true }));
 }
 
-function requestOf(name: string, links: PriceSearchProps["links"]): SearchRequest {
-  const priced = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
-  return {
-    listing: { title: name.trim(), price: priced.length ? Math.min(...priced) / 100 : null },
-    pageUrl: links[0]?.url ?? null,
-  };
+function backToModels(wishId: string, list: SearchSnapshot): void {
+  stop(wishId);
+  searches.set(wishId, { request: list.request, snapshot: list, done: true, signal: { aborted: false }, list: null });
+  tell();
 }
 
 // Checked at the door, as the wish's own links are: a listing's address came from a shop's page.
@@ -292,46 +298,45 @@ function openLink(stored: string): void {
 
 export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
   const { palette } = useTheme();
-  const search = useSyncExternalStore(subscribe, () => searches.get(wishId) ?? null);
+  const search = useSyncExternalStore(subscribe, () => searches.get(wishId));
   const [open, setOpen] = useState(false);
+  const request = useMemo(() => searchRequest(name, links), [name, links]);
   const view = useMemo(() => priceView(search?.snapshot?.results ?? [], links), [search, links]);
-  const progress = searchProgress(search?.snapshot?.sources ?? [], search?.done ?? false);
+  const models = useMemo(() => modelChoices(search?.snapshot?.models ?? []), [search]);
+  const typed = search?.request.models === true;
+  const progress = searchProgress(search?.snapshot?.sources ?? [], search?.done === true);
   const stores = new Set(view.same.map((row) => row.shop)).size;
-  const start = () => startSearch(wishId, requestOf(name, links));
-  const found = view.same.length + view.similar.length > 0;
+  const start = () => request && startSearch(wishId, request);
+  const found = typed ? models.length > 0 : view.same.length + view.similar.length > 0;
+  const outcome = typed ? { label: prices.showModels(models.length), empty: prices.noModels } : { label: prices.show(stores), empty: prices.none };
 
   return (
     <View style={{ ...cardEdge(palette), gap: spacing.sm, marginTop: spacing.lg }}>
       {!search ? (
-        <>
-          <Button label={prices.search} icon={Search} variant="secondary" disabled={name.trim() === ""} onPress={start} />
-          <Body muted>{prices.searchHint(SOURCE_INFO.length - 3)}</Body>
-        </>
+        <Start name={name} ready={request != null} onPress={start} />
       ) : !search.done ? (
-        <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
-          <Text style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>{prices.searching}</Text>
-          <ProgressBar value={progress.share} />
-          <Text style={[type.small, { color: palette.textSecondary }]}>{prices.progress(progress.looked, progress.asked, view.same.length + view.similar.length)}</Text>
-        </View>
+        <SearchProgress share={progress.share} text={prices.progress(progress.looked, progress.asked, typed ? undefined : view.same.length + view.similar.length)} />
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
             {found ? (
-              <Button label={prices.show(stores)} onPress={() => setOpen(true)} />
+              <Button label={outcome.label} onPress={() => setOpen(true)} />
             ) : (
               <Text accessibilityLiveRegion="polite" style={[type.body, { color: palette.textSecondary }]}>
-                {prices.none}
+                {outcome.empty}
               </Text>
             )}
           </View>
-          <IconButton icon={RefreshCw} label={prices.again} onPress={start} />
+          <IconButton icon={RefreshCw} label={prices.again} disabled={!request} onPress={start} />
         </View>
       )}
-      {open && search?.snapshot ? (
+      {open && search ? (
         <PriceSheet
-          name={name}
-          asked={progress.asked}
+          wishId={wishId}
+          search={search}
+          progress={progress}
           view={view}
+          models={models}
           onAdd={(row) => {
             if (!row.take) return;
             onAdd(row.take.url, row.take.priceMinor);
@@ -344,20 +349,89 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
   );
 }
 
+/** A name that names no product is not searched: the hint says what to write instead. */
+function Start({ name, ready, onPress }: { name: string; ready: boolean; onPress: () => void }) {
+  const vague = !ready && name.trim() !== "";
+  return (
+    <>
+      <Button label={prices.search} icon={Search} variant="secondary" disabled={!ready} onPress={onPress} />
+      <Body muted>{vague ? prices.vague : prices.searchHint(SOURCE_INFO.filter((source) => source.kind !== "aggregator").length - 2)}</Body>
+    </>
+  );
+}
+
 // ---- The "Fiyatlar" sheet ----
+
+function SearchProgress({ share, text }: { share: number; text: string }) {
+  const { palette } = useTheme();
+  return (
+    <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
+      <Text style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>{prices.searching}</Text>
+      <ProgressBar value={share} />
+      <Text style={[type.small, { color: palette.textSecondary }]}>{text}</Text>
+    </View>
+  );
+}
+
+interface SheetProps {
+  wishId: string;
+  search: WishSearch;
+  progress: ReturnType<typeof searchProgress>;
+  view: PriceView;
+  models: readonly ModelChoice[];
+  onAdd: (row: PriceRow) => void;
+  onClose: () => void;
+}
+
+/** A typed name's models, a picked model's prices while they are read, or the product's prices. */
+function PriceSheet({ wishId, search, progress, view, models, onAdd, onClose }: SheetProps) {
+  const titleRef = useModalAccessibility(true, "prices");
+  const { request, snapshot, done, list } = search;
+
+  return (
+    <DialogShell title={prices.title} message={prices.looked(request.listing.title, progress.asked)} titleRef={titleRef} onDismiss={onClose}>
+      {list ? (
+        <View style={{ alignItems: "flex-start", marginTop: spacing.md }}>
+          <Button label={prices.backToModels} icon={ChevronLeft} variant="ghost" size="sm" onPress={() => backToModels(wishId, list)} />
+        </View>
+      ) : null}
+      {!done ? (
+        <View style={{ marginTop: spacing.lg }}>
+          <SearchProgress share={progress.share} text={prices.progress(progress.looked, progress.asked, request.models ? undefined : view.same.length + view.similar.length)} />
+        </View>
+      ) : request.models ? (
+        <>
+          <Body muted style={{ marginTop: spacing.lg }}>
+            {prices.modelsHint(models.length)}
+          </Body>
+          <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+            {models.map((model) => (
+              <ModelCard key={model.id} model={model} onPress={() => startSearch(wishId, model.request, snapshot)} />
+            ))}
+          </View>
+        </>
+      ) : (
+        <Results key={snapshot?.startedAt} view={view} onAdd={onAdd} />
+      )}
+      <Actions>
+        <Button label={tr.common.close} size="sm" onPress={onClose} />
+      </Actions>
+    </DialogShell>
+  );
+}
 
 type Tab = "same" | "similar";
 
-function PriceSheet({ name, asked, view, onAdd, onClose }: { name: string; asked: number; view: PriceView; onAdd: (row: PriceRow) => void; onClose: () => void }) {
+/** Keyed by its search, so a model picked after another opens on its own first tab. */
+function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => void }) {
   const { palette } = useTheme();
-  const titleRef = useModalAccessibility(true, "prices");
   const [tab, setTab] = useState<Tab>(view.same.length > 0 ? "same" : "similar");
   const [weakOpen, setWeakOpen] = useState(false);
   const rows = tab === "same" ? view.same : view.similar;
   const cheapest = view.cheapest;
 
   return (
-    <DialogShell title={prices.title} message={prices.looked(name, asked)} titleRef={titleRef} onDismiss={onClose}>
+    <>
       {cheapest ? (
         <View style={{ ...cardEdge(palette), backgroundColor: palette.primarySoft, gap: offset.tight, marginTop: spacing.lg }}>
           <Text style={[type.label, { color: palette.accentText }]}>{prices.cheapest}</Text>
@@ -389,10 +463,38 @@ function PriceSheet({ name, asked, view, onAdd, onClose }: { name: string; asked
           {prices.hidden(view.hidden)}
         </Body>
       ) : null}
-      <Actions>
-        <Button label={tr.common.close} size="sm" onPress={onClose} />
-      </Actions>
-    </DialogShell>
+    </>
+  );
+}
+
+/** One model of a typed name: what it is, how widely it sells, its cheapest price; a tap reads its prices. */
+function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void }) {
+  const { palette } = useTheme();
+  const detail = prices.modelDetail(model.stores, model.offers);
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={tr.common.withDetail(model.title, tr.common.withDetail(detail, prices.from(formatMinor(model.priceMinor))))}
+      accessibilityHint={prices.openModel}
+      onPress={onPress}
+      style={(state) => ({ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
+        <Text numberOfLines={2} style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>
+          {model.title}
+        </Text>
+        <Text numberOfLines={1} style={[type.small, { color: palette.textSecondary }]}>
+          {detail}
+        </Text>
+      </View>
+      <View style={{ alignItems: "flex-end", gap: offset.tight }}>
+        <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}>{formatMinor(model.priceMinor)}</Text>
+        <Text style={[type.small, { color: palette.textSecondary }]}>{prices.cheapestShort}</Text>
+      </View>
+      <View style={{ width: controlSize.minimumTarget, alignItems: "center" }}>
+        <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+      </View>
+    </Press>
   );
 }
 
@@ -402,7 +504,7 @@ function PriceSheet({ name, asked, view, onAdd, onClose }: { name: string; asked
  */
 function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: () => void }) {
   const { palette } = useTheme();
-  const detail = same ? (row.suspicious ? prices.suspicious : row.title) : tr.common.joined(row.difference ?? undefined, row.shop);
+  const detail = same ? row.title : tr.common.joined(row.difference ?? undefined, row.shop);
   return (
     <Press
       accessibilityRole="link"
@@ -416,7 +518,7 @@ function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: 
         <Text numberOfLines={same ? 1 : 2} style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>
           {same ? row.shop : row.title}
         </Text>
-        <Text numberOfLines={2} style={[type.small, { color: row.suspicious ? palette.errorText : palette.textSecondary }]}>
+        <Text numberOfLines={2} style={[type.small, { color: palette.textSecondary }]}>
           {detail}
         </Text>
       </View>

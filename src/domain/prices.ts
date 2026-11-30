@@ -1,11 +1,12 @@
 /**
  * A price search's results as the wish's "Fiyatlar" sheet shows them (SPEC 7.9). gital-fiyat's engine scores
  * and bands every listing (`src/engine`); this only sorts them into the sheet's tabs: "Aynı ürün" is the
- * engine's `same` band, cheapest first; "Benzerleri" its `near` and `similar`, closest first; "Az benzer" its
- * `weak`, folded; `unrelated` is only counted. Types alone come from the engine, so the web carries none of it.
+ * engine's `same` band, cheapest first; "Benzer" its `near`, the product in another option, closest first;
+ * "Başka modeller" its `weak`, the brand's other models the engine shows only when the product itself is scarce,
+ * and `similar`, a listing the owner called another product, folded; `unrelated` is only counted. Types alone come from the engine, so the web carries none of it.
  */
 
-import type { ScoredOffer, SourceStatus } from "../engine/engine";
+import { namesAProduct, type ModelRow, type ScoredOffer, type SearchRequest, type SourceStatus } from "../engine/engine";
 import { linkFrom } from "./wishes";
 
 /** One listing, priced in kuruş as a wish's link is. */
@@ -23,8 +24,6 @@ export interface PriceRow {
    */
   take: { url: string; priceMinor: number } | null;
   freeShipping: boolean;
-  /** Same product but far cheaper than the rest: the engine ranks it last and the sheet says why. */
-  suspicious: boolean;
   /** Already one of the wish's links. */
   mine: boolean;
   /** What tells it apart from the wish, for the similar and the weak ("Deluxe modeli"). */
@@ -50,7 +49,9 @@ export const WEAK_SHOWN = 12;
 const FINISHED = new Set<SourceStatus["state"]>(["ok", "empty", "blocked", "error"]);
 
 /** How far a search has come: the sources answered of those asked, and the share for its bar. */
-export function searchProgress(sources: readonly SourceStatus[], done: boolean): { looked: number; asked: number; share: number } {
+export function searchProgress(all: readonly SourceStatus[], done: boolean): { looked: number; asked: number; share: number } {
+  // A comparison site is read in the background and never named to the owner.
+  const sources = all.filter((source) => !source.background);
   const asked = sources.filter((source) => source.state !== "disabled").length;
   const looked = sources.filter((source) => FINISHED.has(source.state)).length;
   // The sources are most of the wait; checking the best listings' own pages is the rest.
@@ -77,7 +78,6 @@ function rowOf(scored: ScoredOffer, mine: ReadonlySet<string | null>): PriceRow 
     priceMinor: Math.round(scored.netPrice * 100),
     take: link ? { url: link, priceMinor: Math.round((scored.cost?.price ?? scored.netPrice) * 100) } : null,
     freeShipping: scored.cost?.shipping === 0,
-    suspicious: scored.suspicious,
     mine: mine.has(page),
     difference: against?.text ?? null,
   };
@@ -89,12 +89,15 @@ export function priceView(results: readonly ScoredOffer[], links: readonly { url
     results.filter(band).map((scored) => ({ scored, row: rowOf(scored, mine) })).filter((entry): entry is { scored: ScoredOffer; row: PriceRow } => entry.row != null);
   const byScore = (a: { scored: ScoredOffer }, b: { scored: ScoredOffer }) => b.scored.match.score - a.scored.match.score;
 
-  const same = rows((s) => s.match.band === "same")
-    .map((entry) => entry.row)
-    .sort((a, b) => Number(a.suspicious) - Number(b.suspicious) || a.priceMinor - b.priceMinor);
-  const similar = rows((s) => s.match.band === "near" || s.match.band === "similar").sort(byScore).slice(0, SIMILAR_SHOWN).map((entry) => entry.row);
-  const weak = rows((s) => s.match.band === "weak").sort(byScore).slice(0, WEAK_SHOWN).map((entry) => entry.row);
-  const cheapest = same.find((row) => !row.suspicious) ?? null;
+  const sameEntries = rows((s) => s.match.band === "same").sort((a, b) => a.row.priceMinor - b.row.priceMinor);
+  const same = sameEntries.map((entry) => entry.row);
+  // A listing that leaves out an option the product states (its colour) may be another one: it is not the price
+  // while a listing that states it is there.
+  const sure = new Set(sameEntries.filter((entry) => entry.scored.match.confidence === "high").map((entry) => entry.row));
+  const similar = rows((s) => s.match.band === "near").sort(byScore).slice(0, SIMILAR_SHOWN).map((entry) => entry.row);
+  // A listing the owner called another product sits with the other models, as in the extension's panel.
+  const weak = rows((s) => s.match.band === "weak" || s.match.band === "similar").sort(byScore).slice(0, WEAK_SHOWN).map((entry) => entry.row);
+  const cheapest = same.find((row) => sure.has(row)) ?? same[0] ?? null;
   const linked = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
   // With no priced link nothing is cheaper than 0, so nothing is saved.
   const lowest = linked.length ? Math.min(...linked) : 0;
@@ -106,4 +109,44 @@ export function priceView(results: readonly ScoredOffer[], links: readonly { url
     cheapest,
     savingMinor: cheapest && cheapest.priceMinor < lowest ? lowest - cheapest.priceMinor : null,
   };
+}
+
+/**
+ * What "Diğer Mağazalarda Ara" asks: a wish with a link is that product; one with only a name is typed text,
+ * and the engine lists the models it names (gital-fiyat's SPEC 1.3), as the extension's search box does. Null
+ * when the name names no kind, brand or model ("anneme hediye"): it would list whatever the shops show.
+ */
+export function searchRequest(name: string, links: readonly { url: string; priceMinor: number | null }[]): SearchRequest | null {
+  const title = name.trim();
+  const pageUrl = links[0]?.url ?? null;
+  if (pageUrl == null && !namesAProduct(title)) return null;
+  const priced = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
+  return {
+    listing: { title, price: priced.length ? Math.min(...priced) / 100 : null },
+    pageUrl,
+    models: pageUrl == null,
+  };
+}
+
+/** One model the name lists: a tap searches for its own listing, as a link of it would. */
+export interface ModelChoice {
+  id: string;
+  title: string;
+  /** Its cheapest price, in kuruş. */
+  priceMinor: number;
+  stores: number;
+  offers: number;
+  request: SearchRequest;
+}
+
+export function modelChoices(rows: readonly ModelRow[]): ModelChoice[] {
+  return rows.map(({ title, representative, cheapest, stores, offers }) => ({
+    id: representative.offer.id,
+    title,
+    // The engine lists only priced models.
+    priceMinor: Math.round((cheapest.netPrice as number) * 100),
+    stores,
+    offers,
+    request: { listing: representative.offer.listing, imageUrl: representative.offer.imageUrl, pageUrl: representative.offer.url },
+  }));
 }
