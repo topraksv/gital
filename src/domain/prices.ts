@@ -7,7 +7,7 @@
  */
 
 import { namesAProduct, type ModelRow, type ScoredOffer, type SearchRequest, type SourceStatus } from "../engine/engine";
-import { linkFrom } from "./wishes";
+import { leadOf, linkFrom } from "./wishes";
 
 /** One listing, priced in kuruş as a wish's link is. */
 export interface PriceRow {
@@ -48,14 +48,18 @@ export const WEAK_SHOWN = 12;
 
 const FINISHED = new Set<SourceStatus["state"]>(["ok", "empty", "blocked", "error"]);
 
-/** How far a search has come: the sources answered of those asked, and the share for its bar. */
-export function searchProgress(all: readonly SourceStatus[], done: boolean): { looked: number; asked: number; share: number } {
+/**
+ * How far a search has come: the sources done of those asked, and the share for its bar. `answered` counts only
+ * the shops read, found or not: none of them means the phone reached no shop, not that none sells the product.
+ */
+export function searchProgress(all: readonly SourceStatus[], done: boolean): { looked: number; answered: number; asked: number; share: number } {
   // A comparison site is read in the background and never named to the owner.
   const sources = all.filter((source) => !source.background);
   const asked = sources.filter((source) => source.state !== "disabled").length;
   const looked = sources.filter((source) => FINISHED.has(source.state)).length;
+  const answered = sources.filter((source) => source.state === "ok" || source.state === "empty").length;
   // The sources are most of the wait; checking the best listings' own pages is the rest.
-  return { looked, asked, share: done ? 1 : asked === 0 ? 0 : (looked / asked) * 0.85 };
+  return { looked, answered, asked, share: done ? 1 : asked === 0 ? 0 : (looked / asked) * 0.85 };
 }
 
 /** A link's address with no query or fragment, so a shop's tracking tail does not hide that it is the same page. */
@@ -98,9 +102,8 @@ export function priceView(results: readonly ScoredOffer[], links: readonly { url
   // A listing the owner called another product sits with the other models, as in the extension's panel.
   const weak = rows((s) => s.match.band === "weak" || s.match.band === "similar").sort(byScore).slice(0, WEAK_SHOWN).map((entry) => entry.row);
   const cheapest = same.find((row) => sure.has(row)) ?? same[0] ?? null;
-  const linked = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
   // With no priced link nothing is cheaper than 0, so nothing is saved.
-  const lowest = linked.length ? Math.min(...linked) : 0;
+  const lowest = leadOf(links)?.priceMinor ?? 0;
   return {
     same,
     similar,
@@ -120,9 +123,9 @@ export function searchRequest(name: string, links: readonly { url: string; price
   const title = name.trim();
   const pageUrl = links[0]?.url ?? null;
   if (pageUrl == null && !namesAProduct(title)) return null;
-  const priced = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
+  const low = leadOf(links)?.priceMinor;
   return {
-    listing: { title, price: priced.length ? Math.min(...priced) / 100 : null },
+    listing: { title, price: low == null ? null : low / 100 },
     pageUrl,
     models: pageUrl == null,
   };

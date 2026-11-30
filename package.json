@@ -1,6 +1,6 @@
 {
   "name": "gital",
-  "version": "1.8.9",
+  "version": "1.8.10",
   "main": "expo-router/entry",
   "license": "UNLICENSED",
   "private": true,

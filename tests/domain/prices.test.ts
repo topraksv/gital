@@ -10,7 +10,7 @@ import type { ModelRow, ScoredOffer, SourceStatus } from "../../src/engine/engin
 
 type Band = ScoredOffer["match"]["band"];
 let made = 0;
-function scored(band: Band, netPrice: number | null, over: { score?: number; seller?: string | null; url?: string; confidence?: "high" | "medium" | "low"; shipping?: number | null; reasons?: { tone: "good" | "bad" | "info"; text: string }[] } = {}): ScoredOffer {
+function scored(band: Band, netPrice: number | null, over: { score?: number; seller?: string | null; url?: string; confidence?: "high" | "medium"; shipping?: number | null; reasons?: { tone: "good" | "bad" | "info"; text: string }[] } = {}): ScoredOffer {
   made += 1;
   return {
     offer: { id: `o${made}`, sourceName: "Akakçe", seller: over.seller ?? null, title: `İlan ${made}`, url: over.url ?? `https://www.akakce.com/p/${made}` },
@@ -81,11 +81,12 @@ describe("priceView", () => {
 describe("searchProgress", () => {
   const source = (state: SourceStatus["state"], background = false) => ({ state, background }) as SourceStatus;
   it("counts the sources that answered of those asked", () => {
-    expect(searchProgress([source("ok"), source("blocked"), source("running"), source("waiting"), source("disabled")], false)).toEqual({ looked: 2, asked: 4, share: 0.425 });
+    expect(searchProgress([source("ok"), source("blocked"), source("running"), source("waiting"), source("disabled")], false)).toEqual({ looked: 2, answered: 1, asked: 4, share: 0.425 });
     expect(searchProgress([source("ok")], true).share).toBe(1);
-    expect(searchProgress([source("ok"), source("running", true)], false), "a comparison site read in the background is not counted").toEqual({ looked: 1, asked: 1, share: 0.85 });
-    expect(searchProgress([], false)).toEqual({ looked: 0, asked: 0, share: 0 });
-    expect(searchProgress([source("empty"), source("error")], false).looked, "found nothing, or failed, is answered too").toBe(2);
+    expect(searchProgress([source("ok"), source("running", true)], false), "a comparison site read in the background is not counted").toEqual({ looked: 1, answered: 1, asked: 1, share: 0.85 });
+    expect(searchProgress([], false)).toEqual({ looked: 0, answered: 0, asked: 0, share: 0 });
+    expect(searchProgress([source("empty"), source("error")], false), "found nothing is an answer; a failure only ends the wait").toMatchObject({ looked: 2, answered: 1 });
+    expect(searchProgress([source("error"), source("blocked")], true).answered, "no shop reached is not 'none sells it'").toBe(0);
   });
 });
 

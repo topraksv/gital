@@ -77,7 +77,7 @@ function phraseRegex(phrase, withSuffix = false) {
   let re = phraseCache.get(key);
   if (!re) {
     const body = phrase.split(" ").map(escapeRe).join("\\s+");
-    const last = phrase.slice(-1);
+    const last = body.slice(-1);
     const soft = withSuffix ? SOFTENING[last] : void 0;
     const full = soft ? `${body.slice(0, -1)}(?:${last}${SUFFIX}|${soft}(?:i|u))` : `${body}${withSuffix ? SUFFIX : ""}`;
     re = new RegExp(`(?<![a-z0-9])${full}(?![a-z0-9])`, "g");
@@ -1642,7 +1642,9 @@ var BRAND_PHRASE_LIST = [...BRAND_PHRASES.keys()];
 var UNAMBIGUOUS_BRAND_PHRASES = BRAND_PHRASE_LIST.filter((p) => !BRAND_PHRASES.get(p)?.ambiguous);
 var SERIES_PHRASE_LIST = [...SERIES_PHRASES.keys()];
 var ACCESSORY_TERMS = PRODUCT_TYPES.filter((p) => p.group === "accessory").flatMap((p) => p.terms);
-var MATERIAL_LIST = Object.keys(MATERIAL_PHRASES);
+var longestFirst2 = (phrases) => [...phrases].sort((a, b) => b.length - a.length);
+var MATERIAL_LIST = longestFirst2(Object.keys(MATERIAL_PHRASES));
+var COLOR_NAMES_LONGEST_FIRST = longestFirst2(ALL_COLOR_NAMES);
 var GIFT_CONNECTORS = /* @__PURE__ */ new Set(["+", "ve", "&", "ile", "veya"]);
 var GIFT_WORD = /^(?:hediye(?:li|si|siyle)?|dahil|dahildir)$/;
 var PACK_PATTERNS = [
@@ -1714,20 +1716,24 @@ function stripGifts(norm) {
 var TERMS_LONGEST_FIRST = PRODUCT_TYPES.flatMap(
   (type) => type.terms.map((term) => ({ type, term }))
 ).sort((a, b) => b.term.length - a.term.length);
-function typeMatches(text) {
+function scanPhrases(text, items, phraseOf, withSuffix) {
   const taken = [];
   const out = [];
-  for (const { type, term } of TERMS_LONGEST_FIRST) {
-    if (!mayContain(text, term)) continue;
-    for (const m of text.matchAll(phraseRegex(term, true))) {
+  for (const item of items) {
+    const phrase = phraseOf(item);
+    if (!mayContain(text, phrase)) continue;
+    for (const m of text.matchAll(phraseRegex(phrase, withSuffix))) {
       const start = m.index;
       const end = start + m[0].length;
       if (taken.some(([s, e]) => start < e && end > s)) continue;
       taken.push([start, end]);
-      out.push({ type, term, index: start, end });
+      out.push({ item, index: start, end });
     }
   }
   return out.sort((a, b) => a.index - b.index);
+}
+function typeMatches(text) {
+  return scanPhrases(text, TERMS_LONGEST_FIRST, (t2) => t2.term, true).map(({ item, index: index2, end }) => ({ type: item.type, term: item.term, index: index2, end }));
 }
 var isCompatTarget = (text, m) => {
   const next = text.slice(m.end).trim().split(" ").slice(0, 4);
@@ -1999,7 +2005,7 @@ function extractIdentity(input) {
   const norm = normalizeText(title);
   const tailNorm = normalizeText(tail);
   const text = stripGifts(norm);
-  const colorHits = findAllPhrases(text, ALL_COLOR_NAMES);
+  const colorHits = findAllPhrases(text, COLOR_NAMES_LONGEST_FIRST);
   const typeText = removePhrases(` ${text} `, colorHits.map((h) => h.phrase)).trim();
   const titleType = chooseTitleType(typeText);
   const match = detectType(typeText, input.category, titleType, input.gtin);
@@ -2043,7 +2049,10 @@ function extractIdentity(input) {
   }
   for (const re of PACK_PATTERNS) masked = masked.replace(re, " ");
   for (const re of ATTRIBUTE_PATTERNS) masked = masked.replace(re, " ");
-  if (bare) masked = masked.replace(new RegExp(`(?<![a-z0-9.])${bare[1]}(?![a-z0-9.])`), " ");
+  if (bare) {
+    let left = true;
+    masked = masked.replace(/(?<![a-z0-9.])(?:32|64|128|256|512)(?![a-z0-9.])/g, (m) => left && m === bare[1] ? (left = false, " ") : m);
+  }
   const genders = GENDER_TERMS.map((g) => g.phrase);
   const located = modelClause(masked);
   const part = removePhrases(located.part, genders);
@@ -2120,7 +2129,7 @@ function extractIdentity(input) {
     digitTokens: modelTokens.filter((t2) => isKey(t2) && primary.has(t2) && /\d/.test(t2)),
     longCodes: contentTokens.filter(isLongCode),
     attributes,
-    color: toColor(input.color, colours[0]?.phrase ?? findAllPhrases(tailNorm, ALL_COLOR_NAMES)[0]?.phrase, compoundColor(text, colours)),
+    color: toColor(input.color, colours[0]?.phrase ?? findAllPhrases(tailNorm, COLOR_NAMES_LONGEST_FIRST)[0]?.phrase, compoundColor(text, colours)),
     warranty,
     condition,
     packCount,
@@ -2218,19 +2227,7 @@ function detectPack(norm) {
   return n >= 2 && n <= 500 ? n : 1;
 }
 function findAllPhrases(text, phrases) {
-  const taken = [];
-  const hits = [];
-  for (const phrase of [...phrases].sort((a, b) => b.length - a.length)) {
-    if (!mayContain(text, phrase)) continue;
-    for (const m of text.matchAll(phraseRegex(phrase))) {
-      const start = m.index;
-      const end = start + m[0].length;
-      if (taken.some(([s, e]) => start < e && end > s)) continue;
-      taken.push([start, end]);
-      hits.push({ phrase, index: start });
-    }
-  }
-  return hits.sort((a, b) => a.index - b.index);
+  return scanPhrases(text, phrases, (p) => p, false).map(({ item, index: index2 }) => ({ phrase: item, index: index2 }));
 }
 function compoundColor(text, hits) {
   for (let i = 0; i + 1 < hits.length; i++) {
@@ -2248,7 +2245,7 @@ function compoundColor(text, hits) {
 }
 function toColor(structured, detected, compound = null) {
   const raw = structured ? normalizeText(structured) : "";
-  const hit = findAllPhrases(raw, ALL_COLOR_NAMES)[0];
+  const hit = findAllPhrases(raw, COLOR_NAMES_LONGEST_FIRST)[0];
   if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null : null };
   if (compound) return compound;
   if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected) ?? null };
@@ -2366,24 +2363,24 @@ function alignJoins(a, b) {
   };
   return [join2(a, new Set(b)), join2(b, new Set(a))];
 }
-function contentSimilarity(ref, cand, refTail = /* @__PURE__ */ new Set(), candTail = /* @__PURE__ */ new Set(), prior = 0) {
+function contentSimilarity(ref, cand, refTail = /* @__PURE__ */ new Set(), candTail = /* @__PURE__ */ new Set()) {
   const missing = ref.filter((t2) => !cand.some((u) => sameWord(t2, u)));
   const extra = cand.filter((u) => !ref.some((t2) => sameWord(t2, u)));
   const weigh = (tail) => (list) => list.reduce((s, t2) => s + contentWeight(t2) * (tail.has(t2) ? TAIL_FACTOR : 1), 0);
   const refWeight = weigh(refTail);
   const candWeight = weigh(candTail);
-  const refTotal = refWeight(ref) + prior;
-  const candTotal = candWeight(cand) + prior;
+  const refTotal = refWeight(ref);
+  const candTotal = candWeight(cand);
   const recall = refTotal ? 1 - refWeight(missing) / refTotal : 1;
   const precision = candTotal ? 1 - candWeight(extra) / candTotal : 1;
   const f1 = recall + precision > 0 ? 2 * recall * precision / (recall + precision) : 0;
-  return { recall, precision, f1, missing, extra };
+  return { recall, precision, f1 };
 }
 var TAIL_FACTOR = 0.35;
 
 // src/domain/matching/compare.ts
-var good = (code, text, delta) => ({ code, text, delta, tone: "good" });
-var bad = (code, text, delta) => ({ code, text, delta, tone: "bad" });
+var good = (code, text) => ({ code, text, tone: "good" });
+var bad = (code, text) => ({ code, text, tone: "bad" });
 function kindRelation(a, b) {
   const typed = typeRelation(a, b);
   if (typed === "related") return sharesTypeWord(a, b) ? "related" : "different";
@@ -2400,20 +2397,6 @@ function sharesTypeWord(a, b) {
   const heads = (id) => new Set((id.productType?.terms ?? []).map((t2) => t2.split(" ").filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? "").filter(Boolean).map(stemTr));
   const ha = heads(a);
   return [...heads(b)].some((w) => ha.has(w));
-}
-function signalsOf(ref, cand, content, keyRecall) {
-  const accessoryFor = cand.isAccessory && !ref.isAccessory && Boolean(
-    ref.productType?.terms.some((term) => phraseRegex(term, true).test(cand.normTitle)) || ref.head && cand.normTitle.includes(ref.head) || keyRecall !== null && keyRecall >= 0.5
-  );
-  return {
-    kind: cand.isAccessory !== ref.isAccessory ? "different" : kindRelation(ref, cand),
-    accessoryFor,
-    contentRecall: content?.recall ?? 0,
-    contentF1: content?.f1 ?? 0,
-    keyRecall,
-    priceRatio: ref.price && cand.price ? cand.price / ref.price : null,
-    sameBrand: brandRelation(ref, cand).rel === "same"
-  };
 }
 function hardIdentity(a, b) {
   if (a.codes.gtin && a.codes.gtin === b.codes.gtin) {
@@ -2773,9 +2756,9 @@ function family(ref, cand, shares) {
   return { family: false, why: bad2("content", "Ba\u015Fl\u0131klar farkl\u0131 \xFCr\xFCn anlat\u0131yor") };
 }
 var ALL_WORDS = 0.95;
+var contentOf = (ref, cand) => contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens));
 function sameTitles(ref, cand, recall = 0.8) {
-  const [a, b] = alignJoins(ref.contentTokens, cand.contentTokens);
-  const content = contentSimilarity(a, b, new Set(ref.tailTokens), new Set(cand.tailTokens), 0);
+  const content = contentOf(ref, cand);
   return content.recall >= recall && content.precision >= 0.7;
 }
 function bookSet(ref, cand) {
@@ -2892,8 +2875,8 @@ function result(group, reasons, ref, cand, differs = [], unstated = []) {
     sameProduct: group === "same" || group === "variant",
     confidence: group === "same" && !unstated.length ? "high" : "medium",
     reasons,
-    // Orders a group's listings by how much of the title they share.
-    signals: signalsOf(ref, cand, group === "hidden" ? null : contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens), 0), null)
+    // Only "other model" (band weak) is ordered by it: the closest few are shown (offers/relevance.ts).
+    ...group === "other-model" ? { contentF1: contentOf(ref, cand).f1 } : {}
   };
 }
 function decide(ref, cand, options = {}, shares = /* @__PURE__ */ new Map()) {
@@ -2935,12 +2918,6 @@ function decide(ref, cand, options = {}, shares = /* @__PURE__ */ new Map()) {
 }
 
 // src/domain/matching/bands.ts
-var BAND_MIN = {
-  same: 95,
-  near: 75,
-  similar: 45,
-  weak: 1
-};
 var BAND_ORDER = ["same", "near", "similar", "weak", "unrelated"];
 var BAND_LABEL = {
   same: "Birebir ayn\u0131",
@@ -2949,13 +2926,6 @@ var BAND_LABEL = {
   weak: "Az benzer",
   unrelated: "\u0130lgisiz"
 };
-function bandFor(score) {
-  if (score >= BAND_MIN.same) return "same";
-  if (score >= BAND_MIN.near) return "near";
-  if (score >= BAND_MIN.similar) return "similar";
-  if (score >= BAND_MIN.weak) return "weak";
-  return "unrelated";
-}
 
 // src/domain/image/fingerprint.ts
 var FAMILY_RGB = [
@@ -3069,18 +3039,6 @@ function fingerprintFromRgba(data, width, height) {
   let color = null;
   for (const [family2, count] of votes) if (count / total >= 0.45) color = family2;
   return { hash, color };
-}
-function hashSimilarity(a, b) {
-  if (!a || !b || a.length !== b.length) return null;
-  let bits = 0;
-  for (let i = 0; i < a.length; i++) {
-    let x = parseInt(a[i] ?? "0", 16) ^ parseInt(b[i] ?? "0", 16);
-    while (x) {
-      bits += x & 1;
-      x >>= 1;
-    }
-  }
-  return 1 - bits / (a.length * 4);
 }
 
 // src/domain/query/generate.ts
@@ -3215,7 +3173,7 @@ function applyRelevance(reference, scored) {
   const found = scored.filter((s) => inFamily(s) && !out.has(s)).length;
   const others = scored.filter((s) => s.match.band === "weak");
   const shown = found < FEW_FOUND && others.length >= OTHER_MODEL_CROWD ? OTHER_MODEL_LIMIT : 0;
-  const closest = [...others].sort((a, b) => (b.match.signals?.contentF1 ?? 0) - (a.match.signals?.contentF1 ?? 0));
+  const closest = [...others].sort((a, b) => (b.match.contentF1 ?? 0) - (a.match.contentF1 ?? 0));
   for (const s of closest.slice(shown)) out.set(s, hide(s.match, "Ayn\u0131 markan\u0131n ba\u015Fka modeli"));
   return scored.map((s) => {
     const match = out.get(s);
@@ -3227,7 +3185,7 @@ function applyRelevance(reference, scored) {
 var feedbackKey = (title) => normalizeText(cleanTitle(title).title);
 function offerCost(offer, options = {}) {
   const programs = options.memberships ?? [];
-  const member = offer.memberPrice !== null && offer.memberProgram !== null && (options.useMemberPrice || programs.some((p) => p.toLowerCase() === offer.memberProgram?.toLowerCase())) ? offer.memberPrice : null;
+  const member = offer.memberPrice !== null && offer.memberProgram !== null && programs.some((p) => p.toLowerCase() === offer.memberProgram?.toLowerCase()) ? offer.memberPrice : null;
   const base = member !== null && (offer.price === null || member < offer.price) ? member : offer.price;
   if (base === null) return null;
   const notes = [];
@@ -3236,9 +3194,6 @@ function offerCost(offer, options = {}) {
   else if (offer.shipping === null) notes.push("kargo bilinmiyor");
   else notes.push("kargo dahil");
   return { total: base + (offer.shipping ?? 0), price: base, shipping: offer.shipping, program: base === member ? offer.memberProgram : null, notes };
-}
-function netPrice(offer, options = {}) {
-  return offerCost(offer, options)?.total ?? null;
 }
 function applyFeedback(match, verdict) {
   if (verdict === "same" && !(match.sameProduct && match.band === "same")) {
@@ -3253,11 +3208,10 @@ function applyFeedback(match, verdict) {
     };
   }
   if (verdict === "different" && match.sameProduct) {
-    const score = Math.min(match.score, 60);
     return {
       ...match,
-      score,
-      band: bandFor(score),
+      score: 60,
+      band: "similar",
       relation: "similar",
       sameProduct: false,
       reasons: [{ code: "feedback", text: 'Sen "farkl\u0131 \xFCr\xFCn" dedin', tone: "bad" }, ...match.reasons]
@@ -3962,7 +3916,6 @@ export {
   AKAKCE,
   AMAZON,
   BAND_LABEL,
-  BAND_MIN,
   BAND_ORDER,
   DEFACTO,
   DR,
@@ -3979,7 +3932,6 @@ export {
   LCW,
   MATERIAL_LABEL,
   MEDIAMARKT,
-  MODEL_ROWS,
   N11,
   PTTAVM,
   SOURCE_INFO,
@@ -3987,33 +3939,24 @@ export {
   TRENDYOL,
   VATAN,
   VIVENSE,
-  bandFor,
   cleanTitle,
   decide,
   dedupeOffers,
-  extractCodes,
   extractIdentity,
   feedbackKey,
   findTrPrices,
   fingerprintFromRgba,
   fold,
   generateQueries,
-  hashSimilarity,
   hostOf,
+  modelRows,
   namesAProduct,
-  netPrice,
-  normalizeGtin,
-  normalizeText,
-  offerCost,
   parseTrPrice,
   planBasket,
   quotable,
   rankOffers,
   runSearch,
   scoreOffers,
-  stripGifts,
   stripSiteSuffix,
-  tokenize,
-  trLower,
   withoutTracking
 };

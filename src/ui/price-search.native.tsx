@@ -23,6 +23,7 @@ import Search from "lucide-react-native/icons/search";
 import { readWatchedLinks } from "../data/wishes";
 import { formatMinor } from "../domain/money";
 import { isWatchDue, pricesRead, readWatchState, WATCH_MOST } from "../domain/price-watch";
+import { productFromPage } from "../domain/product-page";
 import { modelChoices, priceView, searchProgress, searchRequest, type ModelChoice, type PriceRow, type PriceView } from "../domain/prices";
 import { linkFrom } from "../domain/wishes";
 import { runSearch, SOURCE_INFO, type PageRead, type SearchPorts, type SearchRequest, type SearchSnapshot } from "../engine/engine";
@@ -36,21 +37,14 @@ import { announce, Body, Button, cardEdge, ChoiceTile, IconButton, ProgressBar, 
 import { Actions, DialogShell } from "./dialog";
 import { interactionSurface } from "./interaction";
 import { radioGroupKeys } from "./keys";
+import type { PriceSearchProps } from "./price-search";
 import { Press } from "./press";
 import { controlSize, font, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme } from "./theme";
 
-export interface PriceSearchProps {
-  wishId: string;
-  /** The wish's name as the panel has it now. */
-  name: string;
-  links: readonly { url: string; priceMinor: number | null }[];
-  /** A listing taken as one of the wish's links: it joins the panel's draft and is saved with it. */
-  onAdd: (url: string, priceMinor: number) => void;
-}
 
 // ---- The pages: two hidden WebViews, a queue in front of them ----
 
-export type Kind = "search" | "sellers" | "product";
+type Kind = "search" | "sellers" | "product";
 type Signal = { aborted: boolean };
 
 interface Job {
@@ -113,6 +107,11 @@ function finish(job: Job, read: PageRead<unknown>): void {
 
 /** A search given up lets go of the pages it holds, so the next one does not wait behind them. */
 function release(signal: Signal): void {
+  // Queued ones too: behind two full slots they would wait for a page the next account may never open.
+  for (const job of queue.filter((queued) => queued.signal === signal)) {
+    queue.splice(queue.indexOf(job), 1);
+    job.done({ ok: false, blocked: false, error: "aborted" });
+  }
   for (const job of slots) if (job?.signal === signal) finish(job, { ok: false, blocked: false, error: "aborted" });
 }
 
@@ -189,9 +188,10 @@ let watching = false;
 /**
  * Expo Go runs no task in the background on either phone, and a background task mounts no view for a
  * WebView, so the check runs when gital opens or comes to the front, at most every `WATCH_EVERY_MS`.
- * Only while a drop could ring: with reminders off, no page is read for nothing.
+ * Only while a drop could ring: with reminders off, no page is read for nothing. A sign-out unmounts the watcher
+ * and gives the watch up: a page answering later would ring the account's wishes for the next one on the phone.
  */
-async function watchPrices(): Promise<void> {
+async function watchPrices(signal: Signal): Promise<void> {
   if (watching) return;
   watching = true;
   try {
@@ -204,8 +204,9 @@ async function watchPrices(): Promise<void> {
     const read = new Map<string, number | null>();
     for (const link of links) {
       if (AppState.currentState === "background") return;
-      const page = await load<{ price: number | null } | null>("product", "", link.url, { aborted: false });
-      read.set(link.id, page.ok && page.value?.price != null ? Math.round(page.value.price * 100) : null);
+      const page = await load("product", "", link.url, signal);
+      if (signal.aborted) return;
+      read.set(link.id, page.ok ? (productFromPage(page.value)?.priceMinor ?? null) : null);
     }
     const { drops, state } = pricesRead(links, read, before, now);
     await notifyPriceDrops(drops);
@@ -218,10 +219,15 @@ async function watchPrices(): Promise<void> {
 /** Mounted once while signed in: a check on opening and on every return to the front. */
 export function PriceWatcher() {
   useEffect(() => {
-    const watch = () => void watchPrices().catch(() => {});
+    const signal: Signal = { aborted: false };
+    const watch = () => void watchPrices(signal).catch(() => {});
     watch();
     const subscription = AppState.addEventListener("change", (state) => state === "active" && watch());
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      signal.aborted = true;
+      release(signal);
+    };
   }, []);
   return null;
 }
@@ -307,7 +313,9 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
   const progress = searchProgress(search?.snapshot?.sources ?? [], search?.done === true);
   const stores = new Set(view.same.map((row) => row.shop)).size;
   const start = () => request && startSearch(wishId, request);
-  const found = typed ? models.length > 0 : view.same.length + view.similar.length > 0;
+  const count = typed ? models.length : view.same.length + view.similar.length;
+  // No count for a typed name while it runs: its listings are not results until they are sorted into models.
+  const status = prices.progress(progress.looked, progress.asked, typed ? undefined : count);
   const outcome = typed ? { label: prices.showModels(models.length), empty: prices.noModels } : { label: prices.show(stores), empty: prices.none };
 
   return (
@@ -315,15 +323,15 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
       {!search ? (
         <Start name={name} ready={request != null} onPress={start} />
       ) : !search.done ? (
-        <SearchProgress share={progress.share} text={prices.progress(progress.looked, progress.asked, typed ? undefined : view.same.length + view.similar.length)} />
+        <SearchProgress share={progress.share} text={status} />
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            {found ? (
+            {count > 0 ? (
               <Button label={outcome.label} onPress={() => setOpen(true)} />
             ) : (
               <Text accessibilityLiveRegion="polite" style={[type.body, { color: palette.textSecondary }]}>
-                {outcome.empty}
+                {progress.answered === 0 ? prices.unreachable : outcome.empty}
               </Text>
             )}
           </View>
@@ -335,6 +343,7 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
           wishId={wishId}
           search={search}
           progress={progress}
+          status={status}
           view={view}
           models={models}
           onAdd={(row) => {
@@ -377,6 +386,7 @@ interface SheetProps {
   wishId: string;
   search: WishSearch;
   progress: ReturnType<typeof searchProgress>;
+  status: string;
   view: PriceView;
   models: readonly ModelChoice[];
   onAdd: (row: PriceRow) => void;
@@ -384,12 +394,12 @@ interface SheetProps {
 }
 
 /** A typed name's models, a picked model's prices while they are read, or the product's prices. */
-function PriceSheet({ wishId, search, progress, view, models, onAdd, onClose }: SheetProps) {
+function PriceSheet({ wishId, search, progress, status, view, models, onAdd, onClose }: SheetProps) {
   const titleRef = useModalAccessibility(true, "prices");
   const { request, snapshot, done, list } = search;
 
   return (
-    <DialogShell title={prices.title} message={prices.looked(request.listing.title, progress.asked)} titleRef={titleRef} onDismiss={onClose}>
+    <DialogShell title={prices.title} message={prices.looked(request.listing.title, progress.answered)} titleRef={titleRef} onDismiss={onClose}>
       {list ? (
         <View style={{ alignItems: "flex-start", marginTop: spacing.md }}>
           <Button label={prices.backToModels} icon={ChevronLeft} variant="ghost" size="sm" onPress={() => backToModels(wishId, list)} />
@@ -397,7 +407,7 @@ function PriceSheet({ wishId, search, progress, view, models, onAdd, onClose }: 
       ) : null}
       {!done ? (
         <View style={{ marginTop: spacing.lg }}>
-          <SearchProgress share={progress.share} text={prices.progress(progress.looked, progress.asked, request.models ? undefined : view.same.length + view.similar.length)} />
+          <SearchProgress share={progress.share} text={status} />
         </View>
       ) : request.models ? (
         <>

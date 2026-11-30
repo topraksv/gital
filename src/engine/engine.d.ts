@@ -217,22 +217,6 @@ export declare const ALL_TYPE_TERMS: readonly string[];
  */
 export declare const PHONE_CHIP_PATTERN: RegExp;
 
-/** Returns the GTIN padded to 14 digits if it has a valid length and check digit. */
-export declare function normalizeGtin(raw: string | null | undefined): string | null;
-/** Apple part number, e.g. MG8H4TU/A: "MG8H4" = model+color+capacity, "TU" = Türkiye. */
-export declare function matchAppleCode(text: string): ModelCode | null;
-/** Samsung model code, e.g. SM-S928BZKDTUR: "S928B" = model, "ZKD" = color/storage, "TUR" = region. */
-export declare function matchSamsungCode(text: string): ModelCode | null;
-/** Shoe/clothing style code, e.g. XX1234-100: "XX1234" = style, "100" = color code. */
-export declare function matchStyleCode(text: string): ModelCode | null;
-/** IKEA article number written as 123.456.78. */
-export declare function matchIkeaNumber(text: string): string | null;
-export declare function extractCodes(title: string, fields: {
-    readonly gtin?: string | null;
-    readonly mpn?: string | null;
-    readonly sku?: string | null;
-}): Codes;
-
 /**
  * same         the very item: every option both state is equal (one may leave an option unstated)
  * variant      the same product in another option (colour, size, capacity, pack, warranty, condition, edition)
@@ -266,18 +250,14 @@ export declare function decide(ref: Identity, cand: Identity, options?: MatchOpt
 /**
  * same         identical product and option
  * variant      same product, another option (color, size, capacity, warranty, condition)
- * rebrand      same physical product under another brand label
- * unconfirmed  the titles agree but nothing confirms the brand or model (generic products)
  * similar      a different product of the same kind
  * other-type   another kind of product or an accessory
  */
-export type Relation = 'same' | 'variant' | 'rebrand' | 'unconfirmed' | 'similar' | 'other-type';
+export type Relation = 'same' | 'variant' | 'similar' | 'other-type';
 export interface Reason {
     readonly code: string;
     /** Turkish explanation shown to the owner. */
     readonly text: string;
-    /** Similarity points added (negative = lost). */
-    readonly delta?: number;
     /** good = supports the match, bad = speaks against it, info = neutral detail. */
     readonly tone: 'good' | 'bad' | 'info';
 }
@@ -288,29 +268,16 @@ export interface MatchOptions {
     readonly acceptImporter?: boolean;
     readonly acceptRefurbished?: boolean;
 }
-/** How the candidate relates to the searched product, for the pool-level relevance pass (offers/relevance.ts). */
-export interface MatchSignals {
-    /** Same kind of product: dictionary type, or the same head noun when a type is unknown. */
-    readonly kind: 'same' | 'related' | 'different' | 'unknown';
-    /** An accessory made for the searched kind of product ("Dyson V15 batarya"). */
-    readonly accessoryFor: boolean;
-    readonly contentRecall: number;
-    readonly contentF1: number;
-    /** Share of the searched product's model words found in the candidate (null: no model words). */
-    readonly keyRecall: number | null;
-    /** Candidate price / searched price, when both are known. */
-    readonly priceRatio: number | null;
-    readonly sameBrand: boolean;
-}
 export interface MatchResult {
     /** Similarity in percent (0-100): how well the candidate replaces the searched product. */
     readonly score: number;
     readonly band: Band;
     readonly relation: Relation;
     readonly sameProduct: boolean;
-    readonly confidence: 'high' | 'medium' | 'low';
+    readonly confidence: 'high' | 'medium';
     readonly reasons: readonly Reason[];
-    readonly signals?: MatchSignals;
+    /** How much of the title an "other model" shares with the searched one; the pool pass shows the closest (offers/relevance.ts). */
+    readonly contentF1?: number;
 }
 type HardIdentity = {
     readonly kind: 'same';
@@ -336,8 +303,7 @@ interface BrandComparison {
  * Kind relation for relevance: dictionary types when both have one; otherwise the head nouns
  * ("temizleyici" ↔ "supurge" are different kinds even when neither is in the dictionary).
  */
-export declare function kindRelation(a: Identity, b: Identity): MatchSignals['kind'];
-export declare function signalsOf(ref: Identity, cand: Identity, content: ContentMatch | null, keyRecall: number | null): MatchSignals;
+export declare function kindRelation(a: Identity, b: Identity): TypeRelation;
 export declare function hardIdentity(a: Identity, b: Identity): HardIdentity;
 export declare function typeRelation(a: Identity, b: Identity): TypeRelation;
 export declare function brandRelation(a: Identity, b: Identity): BrandComparison;
@@ -347,42 +313,6 @@ export declare function brandRelation(a: Identity, b: Identity): BrandComparison
  * size variants of one article ("981-001569" / "981-001563").
  */
 export declare function codeDifference(a: Identity, b: Identity): 'model' | 'variant' | null;
-
-/** True when two words differ by at most one letter (typos: "airfryer" / "airfyer"). */
-export declare function withinOneEdit(a: string, b: string): boolean;
-/** Compact form of a code: "hd9650/90" → "hd965090", "079136-01" → "7913601" (leading zeros dropped). */
-export declare const compactCode: (t: string) => string;
-/** Two spellings of one model number: same digits, same letters before them (or none on one side). */
-export declare function sameModelNumber(a: string, b: string): boolean;
-/** True when two codes name the same product: equal, or one is the other with a color/region suffix. */
-export declare function sameCode(a: string, b: string): boolean;
-/**
- * True when two title words are the same word: equal, the same Turkish stem (kova / kovası,
- * kulaklık / kulaklığı), one typo apart (5+ letters), or the same code with a suffix.
- */
-export declare function sameWord(a: string, b: string): boolean;
-/**
- * Joins two adjacent words of one title when the other title writes them as one ("air fryer" /
- * "airfryer", "power shuttle" / "powershuttle"), so both are compared as one word.
- */
-export declare function alignJoins(a: readonly string[], b: readonly string[]): [string[], string[]];
-export interface ContentMatch {
-    /** Weighted share of the searched title's words found in the candidate, 0-1. */
-    readonly recall: number;
-    /** Weighted share of the candidate's words found in the searched title, 0-1. */
-    readonly precision: number;
-    readonly f1: number;
-    readonly missing: readonly string[];
-    readonly extra: readonly string[];
-}
-/**
- * Compares two whole titles word by word (brand, colors, sizes and units already removed). Words are
- * weighted by what they say: model names and numbers most, product-type words next, descriptions
- * less, marketing words hardly at all (see contentWeight).
- */
-export declare function contentSimilarity(ref: readonly string[], cand: readonly string[], refTail?: ReadonlySet<string>, candTail?: ReadonlySet<string>, 
-/** Weight both sides already share outside these words (same type, same brand). */
-prior?: number): ContentMatch;
 
 /**
  * Similarity bands, by percentage:
@@ -394,10 +324,8 @@ prior?: number): ContentMatch;
  * unrelated     0
  */
 export type Band = 'same' | 'near' | 'similar' | 'weak' | 'unrelated';
-export declare const BAND_MIN: Readonly<Record<Exclude<Band, 'unrelated'>, number>>;
 export declare const BAND_ORDER: readonly Band[];
 export declare const BAND_LABEL: Readonly<Record<Band, string>>;
-export declare function bandFor(score: number): Band;
 
 /**
  * Image signals without AI, computed from raw RGBA pixels (the extension decodes and downsizes the
@@ -440,8 +368,6 @@ export declare function generateQueries(id: Identity): SearchQuery[];
 export interface PriceOptions {
     /** Membership programs the owner has ("Trendyol Plus", "Hepsiburada Premium", "Amazon Prime"). */
     readonly memberships?: readonly string[];
-    /** @deprecated Use `memberships`. */
-    readonly useMemberPrice?: boolean;
 }
 /** The owner's verdict on one pair ("Bu aynı ürün" / "Bu farklı ürün"), kept in the browser. */
 export interface Feedback {
@@ -457,13 +383,6 @@ export interface ScoreOptions extends PriceOptions {
 }
 /** A title as the owner's verdicts are stored: cleaned and folded, so small spelling changes still meet. */
 export declare const feedbackKey: (title: string) => string;
-/**
- * What the owner pays: the price everyone pays, or a membership price for a program the owner has,
- * plus shipping (unknown shipping counted as 0 and named in the notes).
- */
-export declare function offerCost(offer: Offer, options?: PriceOptions): Cost | null;
-/** Kept for callers that only need the number. */
-export declare function netPrice(offer: Offer, options?: PriceOptions): number | null;
 /** Judges every offer on its own against the searched product, with the owner's accepted differences and verdicts. */
 export declare function judgeOffers(reference: Identity, offers: readonly Offer[], options?: ScoreOptions): ScoredOffer[];
 /** Judges every offer, then lets the whole search decide what is shown (relevance.ts). */

@@ -15,6 +15,7 @@ export const prices = {
   show: (stores: number) => (stores > 0 ? `Fiyatları Gör · ${stores} mağaza` : "Sonuçları Gör"),
   again: "Yeniden ara",
   none: "Başka mağazada aynısı bulunamadı.",
+  unreachable: tr.auth.errNetwork,
   vague: 'Mağazalarda aramak için isteğin adına ürünün türünü ("buharlı temizleyici") ya da markasını ve modelini ("Karcher SC 3") yaz.',
   showModels: (count: number) => `Modelleri Gör · ${count}`,
   noModels: "Bu adla satılan bir model bulunamadı. Adı daha belirgin yazıp yeniden ara.",

@@ -8,6 +8,13 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
+## 1.8.10
+
+### Patch Changes
+
+- Fiyat aramasında hiçbir mağazaya ulaşılamayınca "başka mağazada bulunamadı" yerine bağlantı hatası yazıyor.
+- Hesaptan çıkınca, önceki hesabın yarım kalan fiyat okuması yeni hesaba bildirim göndermiyor.
+
 ## 1.8.9
 
 ### Minor Changes

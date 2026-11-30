@@ -8,6 +8,7 @@ import { lists, photos, wishLinks, wishes } from "../db/schema";
 import { isISODate, type ISODate } from "../domain/dates";
 import { itemNameFrom, knownFrom, noteFrom, type KnownProduct } from "../domain/items";
 import { lookOf, type ListLook } from "../domain/lists";
+import type { WatchedLink } from "../domain/price-watch";
 import { isPrice } from "../domain/money";
 import { owning, viewing } from "./lists";
 import { photoColumn, type NewPhoto, type PhotoChange } from "./photos";
@@ -193,7 +194,7 @@ export async function saveWish(id: string, change: WishChange): Promise<void> {
  * (SPEC 7.5). As an unread link (`isUnread`), only one at a shop `SHOPS` names and never a viewer's: the
  * read is unasked, and a link may be another member's.
  */
-export async function readWatchedLinks(): Promise<{ id: string; url: string; priceMinor: number; wishName: string }[]> {
+export async function readWatchedLinks(): Promise<WatchedLink[]> {
   const rows = await getDb()
     .select({ id: wishLinks.id, url: wishLinks.url, priceMinor: wishLinks.priceMinor, wishName: wishes.name, viewer: viewing() })
     .from(wishLinks)

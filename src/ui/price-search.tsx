@@ -9,14 +9,17 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Search from "lucide-react-native/icons/search";
 
+import { leadOf } from "../domain/wishes";
 import { tr } from "../i18n/tr";
 import { Body, Button, cardEdge } from "./components";
 import { spacing, useTheme } from "./theme";
 
 export interface PriceSearchProps {
   wishId: string;
+  /** The wish's name as the panel has it now. */
   name: string;
   links: readonly { url: string; priceMinor: number | null }[];
+  /** A listing taken as one of the wish's links: it joins the panel's draft and is saved with it. */
   onAdd: (url: string, priceMinor: number) => void;
 }
 
@@ -56,9 +59,8 @@ export function PriceSearch({ name, links }: PriceSearchProps) {
     void extensionPresent().then(setShown);
   }, []);
   if (!shown) return null;
-  const priced = links.map((link) => link.priceMinor).filter((price): price is number => price != null);
-  const search = () =>
-    runtime()?.sendMessage(EXTENSION_ID, { type: "gital-search", title: name.trim(), pageUrl: links[0]?.url, price: priced.length ? Math.min(...priced) / 100 : undefined }, () => {});
+  const low = leadOf(links)?.priceMinor;
+  const search = () => runtime()?.sendMessage(EXTENSION_ID, { type: "gital-search", title: name.trim(), pageUrl: links[0]?.url, price: low == null ? undefined : low / 100 }, () => {});
   return (
     <View style={{ ...cardEdge(palette), gap: spacing.sm, marginTop: spacing.lg }}>
       <Button label={tr.wishes.searchStores} icon={Search} variant="secondary" disabled={name.trim() === ""} onPress={search} />
