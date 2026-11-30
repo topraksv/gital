@@ -2,13 +2,14 @@
  * The Supabase client. The session is kept
  * on the device — SecureStore on a phone, chunked past its 2 KB value limit;
  * localStorage on the web — so the app opens offline, and a refresh that fails
- * never stands between the person and their lists.
+ * never stands between the person and their data.
  */
 
 import { createClient, type AuthChangeEvent, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 
+import { APP } from "../identity";
 import { createSecureChunkedStorage } from "./secure-chunked-storage";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -67,6 +68,6 @@ export function subscribeSupabaseAuthEvents(listener: (event: AuthChangeEvent, s
 export function createRecoveryClient(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
   return createClient(url!, anonKey!, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit", storageKey: "gital-password-recovery" },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit", storageKey: `${APP}-password-recovery` },
   });
 }

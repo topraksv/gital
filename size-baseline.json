@@ -1,5 +1,12 @@
 {
-  "src": 22327,
-  "tests": 11586,
-  "raised": []
+  "src": 22333,
+  "tests": 11592,
+  "raised": [
+    {
+      "on": "2026-11-30",
+      "src": 22333,
+      "tests": 11592,
+      "reason": "Shared code from the kit: the app's name in src/identity.ts, and the test that kills login-history's two survivors"
+    }
+  ]
 }

@@ -92,7 +92,7 @@ export async function leaveAccount(): Promise<void> {
   if (refused) await appError(refused);
 }
 
-/** In place of the app on every device a frozen account holds (SPEC 9.1); reopened with the
+/** In place of the app on every device a frozen account holds; reopened with the
  *  password, since the web has no fingerprint. */
 export function FrozenGate() {
   const [busy, setBusy] = useState(false);

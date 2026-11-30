@@ -7,11 +7,12 @@
 import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteBindParams, type SQLiteDatabase } from "expo-sqlite";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
 import { Platform } from "react-native";
+import { APP } from "../identity";
 import { kv } from "../services/kv";
 
-const DB_NAME = "gital.db";
+const DB_NAME = `${APP}.db`;
 /** Set when a corrupt copy was replaced, until the person has been told. */
-const REBUILT_KEY = "gital.database-rebuilt";
+const REBUILT_KEY = `${APP}.database-rebuilt`;
 
 let handle: Promise<SQLiteDatabase> | null = null;
 
