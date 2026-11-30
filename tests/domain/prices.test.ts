@@ -60,6 +60,7 @@ describe("priceView", () => {
     const view = priceView(
       [
         scored("similar", 9000, { score: 60, reasons: [{ tone: "good", text: "Aynı marka" }, { tone: "bad", text: "Deluxe modeli" }] }),
+        scored("near", 6800, { score: 70, reasons: [{ tone: "bad", text: "Mavi renk" }] }),
         scored("near", 7100, { score: 88, reasons: [{ tone: "good", text: "Aynı marka" }] }),
         ...Array.from({ length: WEAK_SHOWN + 2 }, (_, i) => scored("weak", 900, { score: 10 + i })),
         scored("unrelated", 50),
@@ -68,7 +69,7 @@ describe("priceView", () => {
       [],
     );
     expect(view.same).toEqual([]);
-    expect(view.similar.map((row) => row.difference)).toEqual([null]);
+    expect(view.similar.map((row) => row.difference)).toEqual([null, "Mavi renk"]);
     expect(view.weak).toHaveLength(WEAK_SHOWN);
     expect(view.weak[0]!.difference).toBe("Deluxe modeli");
     expect(view.weak[1]!.title).toBe(`İlan ${made - 2}`);
