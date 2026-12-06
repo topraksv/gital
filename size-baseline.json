@@ -1,6 +1,6 @@
 {
-  "src": 884739,
-  "srcLines": 23065,
+  "src": 885541,
+  "srcLines": 23084,
   "tests": 516929,
   "testsLines": 12142,
   "raised": [
@@ -113,6 +113,14 @@
       "tests": 516929,
       "testsLines": 12142,
       "reason": "Kit: the calculator is shared with Helix; its limits are each app's, in money.ts"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 885541,
+      "srcLines": 23084,
+      "tests": 516929,
+      "testsLines": 12142,
+      "reason": "Kit: the engine's push and pull are shared; sync/sync-parts names the container and what a pulled page tells the app"
     }
   ]
 }
