@@ -110,6 +110,16 @@
       "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
       "measuredDate": "2026-10-19"
     },
+    "src/data/reset-parts.ts": {
+      "score": 100,
+      "killed": 24,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 1211,
+      "measuredOn": "0c403a21182dd67962d807d80dc4ea6b25c0a36a",
+      "measuredDate": "2026-12-06"
+    },
     "src/data/reset.ts": {
       "score": 100,
       "killed": 87,
@@ -199,6 +209,16 @@
       "cost": 13771,
       "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
       "measuredDate": "2026-10-19"
+    },
+    "src/db/write-parts.ts": {
+      "score": 100,
+      "killed": 28,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 1066,
+      "measuredOn": "0c403a21182dd67962d807d80dc4ea6b25c0a36a",
+      "measuredDate": "2026-12-06"
     },
     "src/domain/calculator.ts": {
       "score": 91,
