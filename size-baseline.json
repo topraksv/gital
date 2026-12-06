@@ -1,8 +1,8 @@
 {
   "src": 879757,
   "srcLines": 22980,
-  "tests": 505967,
-  "testsLines": 11897,
+  "tests": 506082,
+  "testsLines": 11898,
   "raised": [
     {
       "on": "2026-11-30",
@@ -49,6 +49,14 @@
       "tests": 505967,
       "testsLines": 11897,
       "reason": "The kit takes the tour shell and the selection; each app keeps its drawings and its selection actions; tests for the new seams"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 879757,
+      "srcLines": 22980,
+      "tests": 506082,
+      "testsLines": 11898,
+      "reason": "A test for a new row never ticked"
     }
   ]
 }

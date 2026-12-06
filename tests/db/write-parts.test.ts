@@ -19,6 +19,7 @@ describe("stamping who added and ticked a row", () => {
   it("names the writer on a row that is new or comes back, and on a tick made now", () => {
     setActor(B);
     expect(shapeWrite("items", { id: "i", name: "süt", checkedAt: "t" }, null)).toMatchObject({ addedBy: B, checkedBy: B });
+    expect(shapeWrite("items", { id: "i", name: "süt" }, null), "new and never ticked").toMatchObject({ addedBy: B, checkedBy: null });
     expect(shapeWrite("items", { id: "i", name: "süt" }, stored({ deleted_at: "x", checked_at: "t" })), "a tombstone's tick is the reviver's").toMatchObject({ addedBy: B, checkedBy: B });
     expect(shapeWrite("items", { id: "i", name: "süt", checkedAt: "t" }, stored({})), "ticked now on a live row").toMatchObject({ addedBy: A, checkedBy: B });
     expect(shapeWrite("items", { id: "i", name: "süt", checkedAt: null }, stored({ checked_at: "t", checked_by: A })), "taken back").toMatchObject({ checkedBy: null });
