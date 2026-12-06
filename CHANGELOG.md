@@ -10,10 +10,17 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## 1.9.0
 
+### Minor Changes
+
+- Hesap Güvenliği sayfasında "Cihazlar" kartı: hesaba giriş yapılan cihazlar ve son girişleri görünüyor; "Diğer Cihazlarda Oturumu Kapat" ile kaybedilen ya da artık kullanılmayan bir cihazdaki oturum kapatılabiliyor.
+
 ### Patch Changes
 
 - Fiyat aramasında hiçbir mağazaya ulaşılamayınca "başka mağazada bulunamadı" yerine bağlantı hatası yazıyor.
 - Hesaptan çıkınca, önceki hesabın yarım kalan fiyat okuması yeni hesaba bildirim göndermiyor.
+- Katalogdaki ürün resimleri daha keskin; büyük ekranlarda bulanık görünmüyor.
+- Açılıştaki logo çizimi daha akıcı; çizimin sonunda bir an görünen ince beyaz şerit giderildi.
+- Buluta yüklenemeyen bir fotoğrafın yalnız bu cihazda durduğu, fotoğrafın yanında yazıyor.
 
 ## 1.8.9
 

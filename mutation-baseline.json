@@ -221,14 +221,14 @@
       "measuredDate": "2026-12-06"
     },
     "src/domain/calculator.ts": {
-      "score": 91,
-      "killed": 273,
+      "score": 91.16,
+      "killed": 268,
       "timeout": 0,
-      "survived": 25,
+      "survived": 24,
       "noCoverage": 2,
-      "cost": 7216,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 5501,
+      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
+      "measuredDate": "2026-12-06"
     },
     "src/domain/catalogue.ts": {
       "score": 96.47,
@@ -291,14 +291,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/domain/money.ts": {
-      "score": 95.08,
-      "killed": 232,
+      "score": 96,
+      "killed": 240,
       "timeout": 0,
-      "survived": 12,
+      "survived": 10,
       "noCoverage": 0,
-      "cost": 8390,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 6861,
+      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
+      "measuredDate": "2026-12-06"
     },
     "src/domain/names.ts": {
       "score": 100,
@@ -521,14 +521,24 @@
       "measuredDate": "2026-10-19"
     },
     "src/sync/engine.ts": {
-      "score": 78.27,
-      "killed": 488,
+      "score": 79.52,
+      "killed": 264,
+      "timeout": 0,
+      "survived": 66,
+      "noCoverage": 2,
+      "cost": 17072,
+      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
+      "measuredDate": "2026-12-06"
+    },
+    "src/sync/kit/engine.ts": {
+      "score": 81.64,
+      "killed": 240,
       "timeout": 9,
-      "survived": 127,
-      "noCoverage": 11,
-      "cost": 29275,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "survived": 52,
+      "noCoverage": 4,
+      "cost": 11432,
+      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
+      "measuredDate": "2026-12-06"
     },
     "src/sync/live.ts": {
       "score": 93.22,
@@ -619,6 +629,16 @@
       "cost": 119,
       "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
       "measuredDate": "2026-10-19"
+    },
+    "src/sync/sync-parts.ts": {
+      "score": 100,
+      "killed": 21,
+      "timeout": 2,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 803,
+      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
+      "measuredDate": "2026-12-06"
     }
   }
 }

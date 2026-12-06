@@ -1,7 +1,7 @@
 {
   "src": 885585,
   "srcLines": 23079,
-  "tests": 518468,
+  "tests": 518484,
   "testsLines": 12178,
   "raised": [
     {
@@ -137,6 +137,14 @@
       "tests": 518468,
       "testsLines": 12178,
       "reason": "The sync seam's own test: what a pulled page tells the app"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 885585,
+      "srcLines": 23079,
+      "tests": 518484,
+      "testsLines": 12178,
+      "reason": "sync seam test: an item with no shop field"
     }
   ]
 }

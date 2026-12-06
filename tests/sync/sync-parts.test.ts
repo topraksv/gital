@@ -22,9 +22,9 @@ describe("pulledRows", () => {
     expect(ran).toEqual([]);
   });
 
-  it("touches each shop the items name once, and none for an item bought nowhere", async () => {
+  it("touches each shop the items name once, and none for an item bought nowhere or never placed", async () => {
     const { sqlite, ran } = recorder();
-    await pulledRows(sqlite, "items", [{ shop_id: "a" }, { shop_id: null }, { shop_id: "b" }, { shop_id: "a" }]);
+    await pulledRows(sqlite, "items", [{ shop_id: "a" }, { shop_id: null }, {}, { shop_id: "b" }, { shop_id: "a" }]);
     expect(ran).toEqual([{ sql: "UPDATE shops SET updated_at = updated_at WHERE id IN (?, ?)", params: ["a", "b"] }]);
   });
 
