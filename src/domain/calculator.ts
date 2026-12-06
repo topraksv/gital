@@ -1,10 +1,11 @@
 /**
- * A pure calculator state machine (`docs/SPEC.md` 4.4): four operations chained
- * left to right, the Turkish decimal comma, no eval. A digit after = starts a
- * new number, and a field takes the previewed result.
+ * A pure calculator state machine: four operations chained left to right,
+ * the Turkish decimal comma, no eval. A digit after = starts a new number,
+ * and a field takes the previewed result.
  */
 
-import { MAX_PRICE_MINOR, groupThousands, isPrice } from "./money";
+// The largest result and the most whole digits are the app's (`money.ts`).
+import { CALC_LIMIT_MINOR, CALC_WHOLE_DIGITS, groupThousands } from "./money";
 
 type CalcOp = "+" | "-" | "×" | "÷";
 export type CalcKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "," | CalcOp | "=" | "C" | "⌫";
@@ -22,9 +23,8 @@ export interface Calc {
 
 export const CALC_START: Calc = { current: "0", accumulator: null, op: null, done: false, error: false };
 
-const WHOLE_DIGITS = 12;
 const DECIMALS = 6;
-const LIMIT = MAX_PRICE_MINOR / 100;
+const LIMIT = CALC_LIMIT_MINOR / 100;
 
 const isOp = (key: CalcKey): key is CalcOp => key === "+" || key === "-" || key === "×" || key === "÷";
 const numberOf = (typed: string) => Number(typed.replace(",", ".")) || 0;
@@ -43,7 +43,7 @@ const failed: Calc = { ...CALC_START, error: true };
 function typeDigit(state: Calc, key: CalcKey): Calc {
   const typed = state.done || state.current === "0" ? "" : state.current;
   const [whole = "", decimals] = typed.split(",");
-  if (decimals == null ? whole.replace("-", "").length >= WHOLE_DIGITS : decimals.length >= DECIMALS) return state;
+  if (decimals == null ? whole.replace("-", "").length >= CALC_WHOLE_DIGITS : decimals.length >= DECIMALS) return state;
   return { ...state, current: typed + key, done: false };
 }
 
@@ -111,13 +111,6 @@ export function shownOf(state: Calc): string {
   const [whole = "", decimals] = state.current.split(",");
   const grouped = groupThousands(whole);
   return decimals == null ? grouped : `${grouped},${decimals}`;
-}
-
-/** A result as a price in kuruş, rounded half away from zero; none when it cannot be one. */
-export function minorOf(value: number): number | null {
-  if (!Number.isFinite(value)) return null;
-  const minor = Math.sign(value) * Math.round(Math.abs(value) * 100);
-  return isPrice(minor) ? minor : null;
 }
 
 /** Digits stay quiet, a discrete step taps, `=` and a refusal say how it went. */

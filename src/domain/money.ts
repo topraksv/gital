@@ -11,6 +11,9 @@ import { foldName, quantityOrOne, type Quantity, type Unit } from "./items";
  * the server refuses, and the whole row would never reach the list.
  */
 export const MAX_PRICE_MINOR = 100_000_000_000;
+/** What the calculator takes: a price, and as many whole digits as a price field. */
+export const CALC_LIMIT_MINOR = MAX_PRICE_MINOR;
+export const CALC_WHOLE_DIGITS = 12;
 
 export function isPrice(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0 && value <= MAX_PRICE_MINOR;
@@ -166,4 +169,11 @@ export function priceRise(paid: readonly PricePaid[], bought: Quantity & { name:
   // 4.000 is not a tenth and 4.400 is.
   if (usual === 0 || now.price * 100 < usual * (100 + RISE_FROM)) return null;
   return Math.round((now.price / usual - 1) * 100);
+}
+
+/** A result as a price in kuruş, rounded half away from zero; none when it cannot be one. */
+export function minorOf(value: number): number | null {
+  if (!Number.isFinite(value)) return null;
+  const minor = Math.sign(value) * Math.round(Math.abs(value) * 100);
+  return isPrice(minor) ? minor : null;
 }

@@ -1,8 +1,8 @@
 {
-  "src": 884554,
-  "srcLines": 23062,
-  "tests": 516893,
-  "testsLines": 12141,
+  "src": 884739,
+  "srcLines": 23065,
+  "tests": 516929,
+  "testsLines": 12142,
   "raised": [
     {
       "on": "2026-11-30",
@@ -105,6 +105,14 @@
       "tests": 516893,
       "testsLines": 12141,
       "reason": "Kit: the sync engine's shared core (batch send, refusals, session checks, aside retry) is one kit file with its own test"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 884739,
+      "srcLines": 23065,
+      "tests": 516929,
+      "testsLines": 12142,
+      "reason": "Kit: the calculator is shared with Helix; its limits are each app's, in money.ts"
     }
   ]
 }

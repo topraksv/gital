@@ -7,9 +7,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Platform, Text, View } from "react-native";
 import Delete from "lucide-react-native/icons/delete";
 
-import { CALC_START, feedbackOf, formatNumber, keyFrom, minorOf, press, previewOf, resultOf, shownOf, type Calc, type CalcKey } from "../domain/calculator";
+import { CALC_START, feedbackOf, formatNumber, keyFrom, press, previewOf, resultOf, shownOf, type Calc, type CalcKey } from "../domain/calculator";
 import { formatQuantity, quantityMilliOf, type Unit } from "../domain/items";
-import { formatMinor } from "../domain/money";
+import { formatMinor, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { useModalAccessibility } from "./accessibility";
 import { Button } from "./components";
