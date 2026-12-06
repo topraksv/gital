@@ -1,6 +1,6 @@
 {
-  "src": 885541,
-  "srcLines": 23084,
+  "src": 885638,
+  "srcLines": 23080,
   "tests": 516929,
   "testsLines": 12142,
   "raised": [
@@ -121,6 +121,14 @@
       "tests": 516929,
       "testsLines": 12142,
       "reason": "Kit: the engine's push and pull are shared; sync/sync-parts names the container and what a pulled page tells the app"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 885638,
+      "srcLines": 23080,
+      "tests": 516929,
+      "testsLines": 12142,
+      "reason": "Kit: the interaction fill is shared with Helix, with its compound-cell hover option"
     }
   ]
 }
