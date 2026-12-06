@@ -18,7 +18,8 @@ vi.mock("../../src/db/client", async () => {
 const { addWish, deleteWishes, fillFromPage, readWatchedLinks, unpricedLinksOf, readCollections, readDueWishes, readKnownWishes, readWishes, restoreWish, saveWish, toggleWishBought } = await import("../../src/data/wishes");
 const { createList, deleteLists, readLists } = await import("../../src/data/lists");
 const { readPhoto } = await import("../../src/data/photos");
-const { setActor, writeRows } = await import("../../src/db/mutations");
+const { writeRows } = await import("../../src/db/mutations");
+const { setActor } = await import("../../src/db/write-parts");
 const { migratedDatabase } = await import("../helpers");
 
 const T0 = new Date("2026-09-26T10:00:00.000Z");

@@ -46,9 +46,12 @@ const { parseEntry } = await import("../../src/domain/items");
 const { addWish, readCollections, readWishes, saveWish } = await import("../../src/data/wishes");
 const { finishShop, readPurchases, readShops, reopenShop, setShopReceipt, setShopTotal } = await import("../../src/data/shops");
 const { countDataReset, resetData } = await import("../../src/data/reset");
+/** Whoever this device acts for at the moment, as the reset screen passes its signed-in person. */
+const acting = () => actingUser() ?? "";
 const { readPhoto } = await import("../../src/data/photos");
 const { RESTOCK_ASIDE_MAX, isFrozen, keepMemberName, memberNameOf, putRestockAside, readSettings, restockAsideOf, setAccountFrozen, setListOrder, setMemberName } = await import("../../src/data/settings");
 const { fromDbShape, pendingOutboxCount, writeRows } = await import("../../src/db/mutations");
+const { actingUser } = await import("../../src/db/write-parts");
 const { leaveList, markSeen, readFresh, readMembers, readPlaces, readSharedLists, readShoppingTicks, removeMember, roleOf, rowPeople, setMemberRole } = await import(
   "../../src/data/members"
 );
@@ -629,7 +632,7 @@ describe("two people sharing a list", () => {
       await sync();
       expect((await readPantry()).map((item) => [item.name, item.quantityMilli])).toEqual([["elma", 1000]]);
       // Emptied by hand, the pantry stays empty: the shop is still there, and still recent.
-      await resetData(["pantry"]);
+      await resetData(["pantry"], acting());
       await sync();
       await sync();
       expect(await pantry()).toEqual([]);
@@ -661,7 +664,7 @@ describe("two people sharing a list", () => {
       expect((await readPantry()).map((item) => item.name)).toEqual(["elma"]);
     });
     await on("A", async () => {
-      await resetData(["history"]);
+      await resetData(["history"], acting());
       await sync();
     });
     await on("C", async () => {
@@ -681,8 +684,8 @@ describe("two people sharing a list", () => {
     });
     await on("C", async () => {
       await sync();
-      expect(await countDataReset(["lists", "history"])).toBe(1);
-      await resetData(["lists", "history"]);
+      expect(await countDataReset(["lists", "history"], acting())).toBe(1);
+      await resetData(["lists", "history"], acting());
       await sync();
       expect((await readLists()).map((list) => list.name)).toEqual(["Market"]);
       expect(await readDeadLetters()).toEqual([]);
@@ -712,8 +715,8 @@ describe("two people sharing a list", () => {
     await on("C", async () => {
       await acceptInvite(token, "Deniz");
       await sync();
-      expect(await countDataReset(["wishes"])).toBe(0);
-      await resetData(["wishes"]);
+      expect(await countDataReset(["wishes"], acting())).toBe(0);
+      await resetData(["wishes"], acting());
       await sync();
       expect(await readDeadLetters()).toEqual([]);
     });
@@ -1128,8 +1131,8 @@ describe("a household Kiler (SPEC 12.13)", () => {
   it("leaves the household alone when a member resets their Kiler", async () => {
     await household(true);
     await on("C", async () => {
-      expect(await countDataReset(["pantry"])).toBe(0);
-      await resetData(["pantry"]);
+      expect(await countDataReset(["pantry"], acting())).toBe(0);
+      await resetData(["pantry"], acting());
       await sync();
       expect(await pantry()).toEqual(["Ekmek 1000", "Süt 3000"]);
     });
@@ -2020,7 +2023,7 @@ describe("what one copy must not do to another's", () => {
     });
     await on("B", sync);
     await on("A", async () => {
-      await resetData(["pantry"]);
+      await resetData(["pantry"], acting());
       await sync();
     });
     await on("B", async () => {

@@ -9,7 +9,8 @@
 import { isNull } from "drizzle-orm";
 import { getDb, getSqliteAsync } from "../db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { actingUser, editRow, findRow, nowIso, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
+import { editRow, findRow, nowIso, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
+import { actingUser } from "../db/write-parts";
 import { settings } from "../db/schema";
 import { LIST_ORDER } from "../domain/lists";
 import { LOGIN_KEY_PREFIX, type DeviceLogin } from "../domain/logins";

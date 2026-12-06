@@ -18,7 +18,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
 import { getSqliteAsync, withTransaction } from "../db/client";
-import { fromDbShape, nowIso, onLocalWrite, setActor, writeRows, type RowWrite } from "../db/mutations";
+import { fromDbShape, nowIso, onLocalWrite, writeRows, type RowWrite } from "../db/mutations";
+import { setActor } from "../db/write-parts";
 import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../db/schema";
 import { HELD_PANTRY, heldPantry, readPantry, settleArrivals, type PantryItem } from "../data/pantry";
 import { keepMemberName } from "../data/settings";

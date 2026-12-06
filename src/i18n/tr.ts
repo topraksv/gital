@@ -214,6 +214,7 @@ export const tr = {
   photos: {
     ...shared.photos,
     denied: "Kamera izni verilmedi. Telefonun ayarlarından Gital'a kamera izni verebilirsin.",
+    refused: "Bu fotoğraf buluta yüklenemedi: depolama alanın dolu olabilir. Yalnız bu cihazda duruyor; başka cihazların ve paylaştığın kişiler göremez.",
   },
   calc: {
     title: "Hesap Makinesi",

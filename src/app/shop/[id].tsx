@@ -88,11 +88,7 @@ function ReceiptCard({ shop, viewer }: { shop: Shop; viewer: boolean }) {
         enlargeLabel={tr.history.enlargeReceipt}
         photoId={shop.receiptId}
         thumb={shop.receipt}
-        value={undefined}
-        readOnly={viewer}
-        onChange={(change) => {
-          if (change !== undefined) setShopReceipt(shop.id, change).catch(() => appError(tr.errors.saveFailed));
-        }}
+        onChange={viewer ? undefined : (change) => void setShopReceipt(shop.id, change).catch(() => appError(tr.errors.saveFailed))}
       />
       {viewer ? (
         shop.spentMinor == null ? null : (

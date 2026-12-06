@@ -21,7 +21,7 @@ import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, emptyHintFor, useShare } from "../../ui/members-sheet";
 import { RowMotion } from "../../ui/layout-motion";
 import { RowSwipe } from "../../ui/list-motion";
-import { useCountUp } from "../../ui/motion";
+import { useCountUp } from "../../ui/figure-motion";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
 import { density, font, itemRow, motion, offset, spacing, type, useTheme } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";

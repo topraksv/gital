@@ -1,8 +1,8 @@
 {
-  "src": 874916,
-  "srcLines": 22887,
-  "tests": 503385,
-  "testsLines": 11861,
+  "src": 878686,
+  "srcLines": 22952,
+  "tests": 504256,
+  "testsLines": 11868,
   "raised": [
     {
       "on": "2026-11-30",
@@ -33,6 +33,14 @@
       "tests": 503385,
       "testsLines": 11861,
       "reason": "Kit consolidation: the shared files carry the family's superset; tests that kill what the shared rows, session and dates code left alive"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 878686,
+      "srcLines": 22952,
+      "tests": 504256,
+      "testsLines": 11868,
+      "reason": "The kit takes the write layer, the data reset, the photo field, motion, the PDF reader and the file picker; each app keeps its own parts in write-parts.ts and reset-parts.ts"
     }
   ]
 }

@@ -14,7 +14,7 @@ import { tr } from "../i18n/tr";
 import { MONTHS, MonthBars } from "./charts";
 import { Button, SuccessPop, announce, cardEdge } from "./components";
 import { selectionTap } from "./haptics";
-import { useCountUp } from "./motion";
+import { useCountUp } from "./figure-motion";
 import { celebration, circle, iconSize, iconStroke, radius, spacing, type, useTheme } from "./theme";
 
 export interface ShopSummary {

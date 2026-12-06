@@ -25,7 +25,7 @@ const { finishShop, readShops } = await import("../../src/data/shops");
 const { createList, deleteLists } = await import("../../src/data/lists");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 const { readPhoto } = await import("../../src/data/photos");
-const { setActor } = await import("../../src/db/mutations");
+const { setActor } = await import("../../src/db/write-parts");
 const { migratedDatabase } = await import("../helpers");
 const { addItems, change, itemRow } = await import("../item-helpers");
 

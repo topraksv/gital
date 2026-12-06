@@ -41,7 +41,7 @@ import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, ShoppersNote, emptyHintFor, useShare } from "../../ui/members-sheet";
 import { RowMotion } from "../../ui/layout-motion";
 import { RowSwipe } from "../../ui/list-motion";
-import { useCountUp, useValueFlash } from "../../ui/motion";
+import { useCountUp, useValueFlash } from "../../ui/figure-motion";
 import { density, motion, spacing, themeShadow, type, useTheme } from "../../ui/theme";
 import { deleteWithUndo, selectionHeader, useLeaveDeleted, useSelection } from "../../ui/selection";
 import { showNotice, showUndo } from "../../ui/undo";

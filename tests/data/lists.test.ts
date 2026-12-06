@@ -22,7 +22,8 @@ const { createList, deleteLists, editList, readLists, restoreList } = await impo
 /** The list panel saved with only its name changed. */
 const rename = (id: string, name: string) => editList(id, { name, color: null, icon: null });
 const { withTransaction } = await import("../../src/db/client");
-const { setActor, writeRows } = await import("../../src/db/mutations");
+const { writeRows } = await import("../../src/db/mutations");
+const { setActor } = await import("../../src/db/write-parts");
 
 /** Let every started read reach the transaction queue. Only `Date` is faked here. */
 const nextTask = () => new Promise((settle) => setTimeout(settle, 0));

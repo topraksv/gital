@@ -7,7 +7,8 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, sum } from "drizzle-orm";
 import { getDb, getSqliteAsync } from "../db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { editRow, fromDbShape, nowIso, readLiveRow, actingUser, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
+import { editRow, fromDbShape, nowIso, readLiveRow, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
+import { actingUser } from "../db/write-parts";
 import { items, lists, photos, shops } from "../db/schema";
 import { foldName } from "../domain/items";
 import { isPrice, spentOn } from "../domain/money";

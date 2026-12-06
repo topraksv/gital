@@ -1,4 +1,4 @@
-/** Resetting the data (SPEC 9.1): parts chosen, their count shown, confirmed twice — once to what goes,
+/** Resetting the data: parts chosen, their count shown, confirmed twice — once to what goes,
  *  once with the password — since it leaves every device and cannot be undone. */
 
 import { useEffect, useState } from "react";
@@ -6,7 +6,8 @@ import { View } from "react-native";
 import Eraser from "lucide-react-native/icons/eraser";
 
 import { useSession } from "../auth/session";
-import { countDataReset, inHousehold, resetData, RESET_SCOPES, type ResetScope } from "../data/reset";
+import { countDataReset, resetData } from "../data/reset";
+import { HELD_HINT, heldScopes, RESET_SCOPES, type ResetScope } from "../data/reset-parts";
 import { tr } from "../i18n/tr";
 import { Body, Button, Card, Divider, Screen, ToggleRow } from "../ui/components";
 import { appConfirm, appError, appPrompt } from "../ui/dialog";
@@ -15,23 +16,24 @@ import { showNotice } from "../ui/undo";
 
 export default function DataResetScreen() {
   const verifyPassword = useSession((s) => s.verifyPassword);
+  const me = useSession((s) => s.userId) ?? "";
   const [chosen, setChosen] = useState<readonly ResetScope[]>([]);
   const [counted, setCounted] = useState<{ of: readonly ResetScope[]; count: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  // A member's reset leaves the household's Kiler alone; the toggle says so rather than counting nothing.
-  const [member, setMember] = useState<boolean | null>(null);
-  useEffect(() => void inHousehold().then(setMember, () => setMember(false)), []);
+  // A part another holds (a household's, say) is left alone; its toggle says so rather than counting nothing.
+  const [held, setHeld] = useState<readonly ResetScope[] | null>(null);
+  useEffect(() => void heldScopes(me).then(setHeld, () => setHeld([])), [me]);
 
   useEffect(() => {
     let current = true;
-    countDataReset(chosen).then(
+    countDataReset(chosen, me).then(
       (count) => current && setCounted({ of: chosen, count }),
       () => current && void appError(tr.errors.readFailedTitle),
     );
     return () => {
       current = false;
     };
-  }, [chosen]);
+  }, [chosen, me]);
   // A count of an earlier choice is no count: the button waits for this one's.
   const count = counted?.of === chosen ? counted.count : null;
 
@@ -43,7 +45,7 @@ export default function DataResetScreen() {
     if (password == null) return;
     const refused = await verifyPassword(password);
     if (refused) return appError(refused);
-    showNotice(tr.dataReset.done(await resetData(chosen)));
+    showNotice(tr.dataReset.done(await resetData(chosen, me)));
     setChosen([]);
   };
   // `.catch`, not `try`: the React Compiler lowers no `finally`, and leaves the whole screen unmemoised.
@@ -66,8 +68,9 @@ export default function DataResetScreen() {
                 value={chosen.includes(scope)}
                 onValueChange={(on) => choose(scope, on)}
                 title={tr.dataReset.scope[scope]}
-                subtitle={scope === "pantry" && member ? tr.dataReset.pantryHousehold : tr.dataReset.scopeHint[scope]}
-                disabled={scope === "pantry" && member !== false}
+                subtitle={(held?.includes(scope) && HELD_HINT[scope]) || tr.dataReset.scopeHint[scope]}
+                // Until it is known, a part that may be another's waits.
+                disabled={scope in HELD_HINT && (held === null || held.includes(scope))}
               />
             </View>
           ))}

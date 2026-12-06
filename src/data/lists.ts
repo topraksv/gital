@@ -3,7 +3,8 @@
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
 import { getDb } from "../db/client";
-import { actingUser, deleteRows, editRow, readLiveRow, writeRows, type RowsWritten } from "../db/mutations";
+import { deleteRows, editRow, readLiveRow, writeRows, type RowsWritten } from "../db/mutations";
+import { actingUser } from "../db/write-parts";
 import { items, lists, settings, type ListKind } from "../db/schema";
 import { LIST_COLORS, LIST_ICONS, LIST_ORDER, iconForName, inOwnOrder, knownOf, lookOf, type ListLook } from "../domain/lists";
 import { nameFrom } from "../domain/names";

@@ -1,25 +1,32 @@
 /**
- * The photo on an item's or a wish's panel and a shop's receipt (SPEC 7.1,
- * 8.2, 5.4), the one place any of them is taken: shown when there is one,
- * taken from the camera or picked from the library, and taken off. The
- * panel's save writes what was chosen, so Vazgeç leaves the row as it was.
+ * A row's photo, the one place any photo is taken: shown when there is one,
+ * taken from the camera or picked from the library, and taken off. A panel
+ * whose save writes it holds the change in `value` until then, so Vazgeç
+ * leaves the row as it was; a page saves it as it is chosen.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Image, Platform, Text, View } from "react-native";
 import Camera from "lucide-react-native/icons/camera";
 import ImagePlus from "lucide-react-native/icons/image-plus";
 import X from "lucide-react-native/icons/x";
 import type { LucideIcon } from "lucide-react-native";
 
-import { readPhoto, type PhotoChange } from "../data/photos";
+import { readPhoto, type NewPhoto, type PhotoChange } from "../data/photos";
 import { tr } from "../i18n/tr";
-import { Body, IconButton } from "./components";
+import { refusedFiles } from "../sync/photos";
+import { Body, IconButton, Notice } from "./components";
 import { appError } from "./dialog";
 import { interactionSurface } from "./interaction";
 import { PhotoViewer } from "./photo-viewer";
 import { Press } from "./press";
 import { borderWidth, circle, font, iconStroke, photoPreview, radius, spacing, type, useTheme } from "./theme";
+
+/** Said on the row of a photo or a document file Storage refused for good (F7.10): it is on this device alone. */
+export function RefusedFile({ id }: { id: string | null | undefined }) {
+  const refused = useSyncExternalStore(refusedFiles.subscribe, () => id != null && refusedFiles.has(id));
+  return refused ? <Notice tone="error" text={tr.photos.refused} /> : null;
+}
 
 const loadTake = () => import("./photo-take").then((module) => module.default);
 
@@ -47,26 +54,24 @@ export function PhotoField({
   thumb,
   value,
   onChange,
-  readOnly = false,
   enlargeLabel = tr.photos.enlarge,
 }: {
   title?: string;
   name: string;
   /** What the photo's tap, which opens it full screen, is called. */
   enlargeLabel?: string;
-  /** Optional, as a `ShownItem`'s are. */
   photoId?: string | null;
   thumb?: string | null;
-  value: PhotoChange;
-  onChange: (change: PhotoChange) => void;
-  /** A viewer's (SPEC 1.4): the photo is shown, and nothing offers to change it. */
-  readOnly?: boolean;
+  /** The change a panel holds until its save; `undefined` shows the stored photo, as a page that saves at once always does. */
+  value?: PhotoChange;
+  /** Absent where the person only reads: the photo is shown, never changed. */
+  onChange?: (change: NewPhoto | null) => void;
 }) {
   const { palette } = useTheme();
   const stored = useStored(photoId, thumb);
   const [enlarged, setEnlarged] = useState(false);
   const shown = value === undefined ? stored : (value?.data ?? null);
-  // Fetched while the panel is open, so the first tap offline still finds the chunk.
+  // Fetched while the page or panel is open, so the first tap offline still finds the chunk.
   useEffect(() => void loadTake().catch(() => {}), []);
   const take = (from: "camera" | "library") =>
     loadTake()
@@ -74,7 +79,7 @@ export function PhotoField({
       .then(
         (taken) => {
           if (taken === "denied") return appError(tr.photos.denied);
-          if (taken !== "cancelled") onChange(taken);
+          if (taken !== "cancelled") onChange?.(taken);
         },
         () => appError(tr.photos.failed),
       );
@@ -84,13 +89,14 @@ export function PhotoField({
     Platform.OS === "web"
       ? [[ImagePlus, shown ? tr.photos.change : tr.photos.add, "library"]]
       : [[Camera, tr.photos.camera, "camera"], [ImagePlus, tr.photos.library, "library"]];
-  if (readOnly && !shown) return null;
+  if (!onChange && !shown) return null;
   return (
     <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
       <Body>{title}</Body>
+      <RefusedFile id={photoId} />
       {shown ? (
         <View>
-          <Press accessibilityRole="button" accessibilityLabel={`${enlargeLabel}, ${tr.photos.of(name)}`} onPress={() => setEnlarged(true)}>
+          <Press accessibilityRole="button" accessibilityLabel={tr.common.withDetail(enlargeLabel, tr.photos.of(name))} onPress={() => setEnlarged(true)}>
             <Image
               source={{ uri: shown }}
               accessible={false}
@@ -100,7 +106,7 @@ export function PhotoField({
           </Press>
           {enlarged ? <PhotoViewer uri={shown} label={tr.photos.of(name)} onClose={() => setEnlarged(false)} /> : null}
           {/* On the photo's own corners: what is drawn is what they act on. */}
-          {readOnly ? null : (
+          {onChange ? (
             <>
               <View style={{ position: "absolute", top: spacing.xs, right: spacing.xs }}>
                 <IconButton icon={X} label={tr.photos.remove} onPress={() => onChange(null)} />
@@ -111,7 +117,7 @@ export function PhotoField({
                 ))}
               </View>
             </>
-          )}
+          ) : null}
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -124,8 +130,8 @@ export function PhotoField({
   );
 }
 
-/** One way to bring a photo in, drawn as the empty frame it would fill. */
-function Source({ icon: Icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+/** One way to bring a photo in, drawn as the empty frame it would fill; a document's file too. */
+export function Source({ icon: Icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
   const { palette } = useTheme();
   return (
     <Press
