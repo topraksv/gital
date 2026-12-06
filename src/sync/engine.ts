@@ -15,66 +15,25 @@
  * device follows (SPEC 12.13).
  */
 
+import { type SyncedTableName, UNPULLED } from "../db/schema";
+import { keyColumns, toLocalRow, toServerRow } from "./rows";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import Constants from "expo-constants";
+import { SessionEpochCancelledError, type SessionEpochToken } from "./session-epoch";
 import { getSqliteAsync, withTransaction } from "../db/client";
-import { fromDbShape, nowIso, onLocalWrite, writeRows, type RowWrite } from "../db/mutations";
-import { setActor } from "../db/write-parts";
-import { SYNCED_TABLES, UNPULLED, type SyncedTableName } from "../db/schema";
-import { HELD_PANTRY, heldPantry, readPantry, settleArrivals, type PantryItem } from "../data/pantry";
+import { classifyOutboxBatch, cursorInstant, cursorIsAtServerHead, formatPullCursor, isAddedAgain, isUuidShaped, type OutboxEvent, type ParsedOutboxEvent, parsePullCursor, type PullCursor, remoteWinsLww, shouldApplyServerAck } from "./merge-policy";
+import { fetchMissingPhotos, PHOTO_TABLES, sendPendingPhotos, sweepUnnamedPhotos } from "./photos";
+import { fromDbShape, nowIso, onLocalWrite, type RowWrite, writeRows } from "../db/mutations";
+import { HELD_PANTRY, heldPantry, type PantryItem, readPantry, settleArrivals } from "../data/pantry";
+import { forgetOffers, listOffers, useOffers } from "./sharing";
+import { classifyRefreshFailure, completedSyncState, useSyncStatus } from "./status";
+import { getSupabase } from "./supabase";
 import { keepMemberName } from "../data/settings";
 import { tr } from "../i18n/tr";
-import { retryDeadLetter } from "./dead-letters";
-import {
-  classifyOutboxBatch,
-  cursorInstant,
-  cursorIsAtServerHead,
-  formatPullCursor,
-  isAddedAgain,
-  isUuidShaped,
-  parsePullCursor,
-  remoteWinsLww,
-  shouldApplyServerAck,
-  type OutboxEvent,
-  type ParsedOutboxEvent,
-  type PullCursor,
-  type RejectedOutboxEvent,
-} from "./merge-policy";
-import { fetchMissingPhotos, PHOTO_TABLES, sendPendingPhotos, sweepUnnamedPhotos } from "./photos";
-import { keyColumns, toLocalRow, toServerRow } from "./rows";
-import { SessionEpoch, SessionEpochCancelledError, type SessionEpochToken } from "./session-epoch";
-import { forgetOffers, listOffers, useOffers } from "./sharing";
-import { classifyRefreshFailure, completedSyncState, isNetworkFailure, useSyncStatus, type RefreshOutcome } from "./status";
-import { getSupabase } from "./supabase";
+import { setActor } from "../db/write-parts";
+import { type Acknowledged, FROM_START, type LocalDatabase, PULL_OVERLAP_MS, PULL_PAGE, PURGE_AFTER_MS, PUSH_BATCH, SWEEP_LIMIT, type ServerHead, SessionMismatchError, TABLES, asideBeforeUpdate, assertActive, assertSessionIs, chunks, friendlySyncError, isAuthError, localMergeState, newestOutboxIds, retryAside, sendRows, sessionEpoch, tryRefreshSession } from "./kit/engine";
 
-const TABLES = Object.keys(SYNCED_TABLES) as SyncedTableName[];
-/**
- * Parents first (`SYNCED_TABLES`): the server checks an item's list.
- * Memberships last, since a device only ever narrows one: what was done just
- * before leaving a list, or a household, lands before the leaving does.
- */
-const PUSHED = [...TABLES.filter((table) => table !== "list_members"), "list_members" as const];
-/** Whose rows these are is the household's while the person is in one (SPEC 12.13). */
-const PANTRY: ReadonlySet<SyncedTableName> = new Set(["pantry_items", "pantry_moves"]);
-const PULL_PAGE = 1000;
-const PUSH_BATCH = 200;
-/** Ids bound per statement: five of 200 prepare cheaper than one 1000-placeholder string. */
-const ID_CHUNK = 200;
-/**
- * How far before its cursor a table's pull starts. `updated_at` is when a
- * transaction began, not when it committed, so a row can become visible after
- * a later one has already moved the cursor past it. Re-reading five seconds
- * costs a few rows the merge takes again unchanged, and a late row is found at
- * its table's next change.
- */
-const PULL_OVERLAP_MS = 5000;
+export * from "./kit/engine";
 
-type LocalDatabase = Awaited<ReturnType<typeof getSqliteAsync>>;
-
-/** The session the client holds is not the account whose rows these are. */
-class SessionMismatchError extends Error {}
-
-const sessionEpoch = new SessionEpoch();
 let rerunRequestedFor: string | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -84,73 +43,21 @@ let inFlight: Promise<boolean> | null = null;
 /** Set when the server has no `sync_cursors()`, until the session ends. */
 let changeProbeUnavailable = false;
 
-const isAuthError = (raw: string) => /jwt|token|401|unauthorized|not authenticated|permission denied/i.test(raw);
-
-function friendlySyncError(raw: string): string {
-  return isNetworkFailure(raw) ? tr.sync.errNetwork : tr.sync.errGeneric;
+function clearScheduledSync(): void {
+  clearTimeout(debounceTimer);
+  clearTimeout(retryTimer);
+  retryAttempt = 0;
+  rerunRequestedFor = null;
 }
 
 /**
- * What the server will never take as sent: a value out of bounds (class 22),
- * a constraint or a generation it refuses (23), a row the caller may not
- * write. "Permission denied for table" is not here: that is a request with no
- * signed-in role, which a new session fixes.
+ * Parents first (`SYNCED_TABLES`): the server checks an item's list.
+ * Memberships last, since a device only ever narrows one: what was done just
+ * before leaving a list, or a household, lands before the leaving does.
  */
-function isRefusal(error: { code?: string; message: string }): boolean {
-  return /^2[23]/.test(error.code ?? "") || (error.code === "42501" && /row-level security/i.test(error.message));
-}
-
-/**
- * A delete taken back, or made twice, before any of it was sent leaves the row
- * generations ahead of the server, which takes one step at a time and only the
- * newest event is sent. Nobody else saw those steps, so the row goes again at
- * the generation the server holds, and its answer brings the device back to it.
- * Asked by what the server holds, not by the refusal's words: ahead is the only
- * way the trigger refuses a generation, and a message can be reworded.
- * Without this such rows wait aside for good. Stepping a live row down onto a
- * delete made elsewhere would restore it over that delete.
- */
-async function atServerGeneration(
-  supabase: SupabaseClient,
-  table: SyncedTableName,
-  row: Record<string, unknown>,
-  token: SessionEpochToken,
-): Promise<Record<string, unknown> | null> {
-  let query = supabase.from(table).select("tombstone_version, deleted_at");
-  for (const column of keyColumns(table)) query = query.eq(column, String(row[column]));
-  const { data, error } = await query.limit(1).abortSignal(token.signal);
-  if (error) throw new Error(`push ${table}: ${error.message}`);
-  const held = (data as { tombstone_version: number; deleted_at: string | null }[] | null)?.[0];
-  if (!held || held.tombstone_version >= Number(row.tombstone_version)) return null;
-  // A delete this device never saw stands: one generation below, the server
-  // answers with what it holds, and the device takes that.
-  const behind = held.deleted_at != null && row.deleted_at == null ? 1 : 0;
-  return { ...row, tombstone_version: held.tombstone_version - behind };
-}
-
-function* chunks<T>(values: readonly T[]): Generator<T[]> {
-  for (let at = 0; at < values.length; at += ID_CHUNK) yield values.slice(at, at + ID_CHUNK);
-}
-
-function assertActive(token: SessionEpochToken): void {
-  sessionEpoch.assertCurrent(token);
-}
-
-async function tryRefreshSession(supabase: SupabaseClient): Promise<RefreshOutcome> {
-  const { data, error } = await supabase.auth.refreshSession();
-  return !error && data.session ? "refreshed" : classifyRefreshFailure(error);
-}
-
-/**
- * The client's session must be this account's before anything is sent: a
- * personal row is stamped with `userId`, and under another account's session
- * every one of them would be refused and set aside as if it were bad.
- */
-async function assertSessionIs(supabase: SupabaseClient, userId: string): Promise<void> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  if (data.session?.user.id !== userId) throw new SessionMismatchError("session: not this account's");
-}
+const PUSHED = [...TABLES.filter((table) => table !== "list_members"), "list_members" as const];
+/** Whose rows these are is the household's while the person is in one (SPEC 12.13). */
+const PANTRY: ReadonlySet<SyncedTableName> = new Set(["pantry_items", "pantry_moves"]);
 
 /**
  * The server's copy, `created_at` included (`isAddedAgain` needs the new one). A shop or item from another
@@ -164,69 +71,6 @@ async function upsertLocal(sqlite: LocalDatabase, table: SyncedTableName, row: R
      ON CONFLICT(id) DO UPDATE SET ${keys.filter((key) => key !== "id").map((key) => `${key} = excluded.${key}`).join(", ")}${sameKey}`,
     keys.map((key) => row[key] as string | number | null),
   );
-}
-
-async function newestOutboxIds(sqlite: LocalDatabase, table: SyncedTableName, rowIds: readonly string[]): Promise<Map<string, number>> {
-  const newest = new Map<string, number>();
-  for (const chunk of chunks(rowIds)) {
-    const rows = await sqlite.getAllAsync<{ row_id: string; id: number }>(
-      `SELECT row_id, MAX(id) AS id FROM outbox WHERE table_name = ? AND row_id IN (${chunk.map(() => "?").join(", ")}) GROUP BY row_id`,
-      [table, ...chunk],
-    );
-    for (const row of rows) newest.set(row.row_id, row.id);
-  }
-  return newest;
-}
-
-interface Acknowledged {
-  event: ParsedOutboxEvent;
-  answer: Record<string, unknown>;
-}
-
-function matchAnswers(table: SyncedTableName, events: readonly ParsedOutboxEvent[], data: unknown): Acknowledged[] {
-  const answers = (data ?? []) as Record<string, unknown>[];
-  if (answers.length !== events.length) throw new Error(`push ${table}: incomplete acknowledgement`);
-  const byRow = new Map(events.map((event) => [event.row_id, event]));
-  return answers.map((answer) => {
-    const event = byRow.get(String(answer.id));
-    if (!event) throw new Error(`push ${table}: unknown acknowledgement`);
-    return { event, answer };
-  });
-}
-
-/**
- * One statement for the batch, and the server takes it whole or not at all.
- * Refused, it is sent again row by row, so the rows it will take go and only
- * the one it will not waits aside.
- */
-async function sendRows(
-  supabase: SupabaseClient,
-  table: SyncedTableName,
-  events: ParsedOutboxEvent[],
-  rows: Record<string, unknown>[],
-  token: SessionEpochToken,
-): Promise<{ acknowledged: Acknowledged[]; refused: RejectedOutboxEvent[] }> {
-  const onConflict = keyColumns(table).join(",");
-  const send = (batch: Record<string, unknown>[]) =>
-    supabase.from(table).upsert(batch, { onConflict }).select("*").abortSignal(token.signal);
-  const acknowledged: Acknowledged[] = [];
-  const refused: RejectedOutboxEvent[] = [];
-  if (rows.length === 0) return { acknowledged, refused };
-  const { data, error } = await send(rows);
-  if (!error) return { acknowledged: matchAnswers(table, events, data), refused };
-  if (!isRefusal(error)) throw new Error(`push ${table}: ${error.message}`);
-  for (const [at, row] of rows.entries()) {
-    assertActive(token);
-    let one = rows.length === 1 ? { data: null, error } : await send([row]);
-    if (one.error?.code === "23514") {
-      const level = await atServerGeneration(supabase, table, row, token);
-      if (level) one = await send([level]);
-    }
-    if (!one.error) acknowledged.push(...matchAnswers(table, [events[at]!], one.data));
-    else if (isRefusal(one.error)) refused.push({ ...events[at]!, reason: "refused" });
-    else throw new Error(`push ${table}: ${one.error.message}`);
-  }
-  return { acknowledged, refused };
 }
 
 /** `owner` is whose a personal row is: the person, or for a pantry row the Kiler this device holds. */
@@ -330,12 +174,6 @@ async function pushOutbox(supabase: SupabaseClient, userId: string, token: Sessi
   }
 }
 
-interface ServerHead {
-  table_name: string;
-  max_updated_at: string | null;
-  max_id: string | null;
-}
-
 /**
  * Each table's keyset head in one request, which Kiler the server shows this
  * person (`pantry_home`, migration 12), and a hash of the offers waiting on
@@ -400,22 +238,6 @@ async function switchPantry(sqlite: LocalDatabase, from: string, to: string, use
     // A household its owner deleted leaves no membership behind to say so.
     if (from !== userId) await dropList(sqlite, from);
   });
-}
-
-async function localMergeState(
-  sqlite: LocalDatabase,
-  table: SyncedTableName,
-  ids: readonly string[],
-): Promise<Map<string, { updated_at: string; tombstone_version: number }>> {
-  const state = new Map<string, { updated_at: string; tombstone_version: number }>();
-  for (const chunk of chunks(ids)) {
-    const rows = await sqlite.getAllAsync<{ id: string; updated_at: string; tombstone_version: number }>(
-      `SELECT id, updated_at, tombstone_version FROM ${table} WHERE id IN (${chunk.map(() => "?").join(", ")})`,
-      chunk,
-    );
-    for (const row of rows) state.set(row.id, row);
-  }
-  return state;
 }
 
 /** One page of `table` after `cursor`; with `list`, that list's rows from the start, moving no cursor. */
@@ -529,7 +351,6 @@ const LIST_SCOPED: readonly (readonly [SyncedTableName, string])[] = [
   ["wish_links", "list_id"],
 ];
 const FETCHED = "list:";
-const FROM_START = parsePullCursor(null);
 
 /**
  * Joining and leaving (SPEC 1.2). A list shared with this person has rows
@@ -566,7 +387,6 @@ async function followMemberships(supabase: SupabaseClient, userId: string, token
 
 /** Once a session: the sweep costs a request that the 30 s poll need not repeat. */
 let membershipsSweptFor: string | null = null;
-const SWEEP_LIMIT = 1000;
 
 /**
  * An account deleted takes its lists and memberships with it by cascade: hard
@@ -605,9 +425,6 @@ async function dropList(sqlite: LocalDatabase, list: string): Promise<void> {
   await sqlite.runAsync("DELETE FROM sync_state WHERE table_name = ?", [FETCHED + list]);
 }
 
-/** Long past any undo, and past a clock a few days wrong. */
-const PURGE_AFTER_MS = 7 * 86_400_000;
-
 /**
  * A list deleted a week ago goes from the device with its items, shops and
  * wishes, which stayed live under it and out of every read. Never one whose
@@ -625,43 +442,9 @@ async function purgeDeletedLists(): Promise<void> {
   for (const { id } of gone) await forgetList(sqlite, id);
 }
 
-const RETRIED = "retried:";
-
-/**
- * A refusal is final only for the engine that met it: 1.4.0 sends at the
- * server's generation the rows 1.3 set aside, and those waited on the owner's
- * phone until a sign-out wiped them. A new version sends
- * what waits aside once more, after its first pull: the requeue stamps the
- * row as edited now, so before the pull it would overwrite what another device
- * wrote since. A row it refuses too waits until the next version, not the next
- * sync.
- */
-const retriedKey = (): string => RETRIED + (Constants.expoConfig?.version ?? "");
-
-/** What waited aside before this version first pushed, so its own refusals are not sent twice; null once it has had its look. */
-async function asideBeforeUpdate(): Promise<{ id: number }[] | null> {
-  const sqlite = await getSqliteAsync();
-  if (await sqlite.getFirstAsync("SELECT 1 FROM sync_state WHERE table_name = ?", [retriedKey()])) return null;
-  return sqlite.getAllAsync<{ id: number }>("SELECT id FROM sync_dead_letters");
-}
-
-async function retryAside(aside: { id: number }[]): Promise<void> {
-  const sqlite = await getSqliteAsync();
-  for (const { id } of aside) await retryDeadLetter(id);
-  await sqlite.runAsync("DELETE FROM sync_state WHERE table_name LIKE ?", [`${RETRIED}%`]);
-  await sqlite.runAsync("INSERT INTO sync_state (table_name, last_pulled_at) VALUES (?, ?)", [retriedKey(), nowIso()]);
-}
-
 async function deadLetterCount(): Promise<number> {
   const sqlite = await getSqliteAsync();
   return (await sqlite.getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM sync_dead_letters"))!.n;
-}
-
-function clearScheduledSync(): void {
-  clearTimeout(debounceTimer);
-  clearTimeout(retryTimer);
-  retryAttempt = 0;
-  rerunRequestedFor = null;
 }
 
 async function runSync(userId: string, token: SessionEpochToken, allowRefresh: boolean): Promise<boolean> {
