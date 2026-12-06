@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform, View, useColorScheme } from "react-native";
-import { Stack, router } from "expo-router";
+import { router, Stack } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -13,33 +13,25 @@ import { takeDatabaseRebuilt } from "../db/client";
 import { migrateDb } from "../db/migrate";
 import { tr } from "../i18n/tr";
 import { kv } from "../services/kv";
-import { useAccountFrozen, useSharedLists } from "../data/hooks";
-import { createList } from "../data/lists";
-import { addWish, readCollections } from "../data/wishes";
-import { LINK_MAX, linkFrom } from "../domain/wishes";
-import { clipboardOffer } from "../services/clipboard-link";
-import { followReminderTaps, remindersAvailable, replanReminders } from "../services/reminders";
+import { useAccountFrozen } from "../data/hooks";
 import { scheduleSync, syncNow } from "../sync/engine";
 import { followShared, startLive, stopLive } from "../sync/live";
-import { heldInvite, holdInvite, inviteFromPage, inviteTokenFrom } from "../sync/sharing";
 import { realtimeAccess } from "../sync/supabase";
+import { heldInvite, holdInvite, inviteFromPage } from "../sync/sharing";
 import { Button, EmptyState } from "../ui/components";
-import { appConfirm, appError, appPrompt, OverlaySlot } from "../ui/dialog";
+import { appError, OverlaySlot } from "../ui/dialog";
 import { FOCUS_PROPERTY } from "../ui/focus-ring";
 import { KeyboardSafeRoot } from "../ui/keyboard-safe";
 import { useDatabaseHandoff } from "../ui/database-handoff";
 import { Launch, useMarkDrawn } from "../ui/launch";
-import { GestureRoot } from "../ui/list-motion";
 import { APPEARANCE_KEYS, isThemePreference, PALETTES, resolvePaletteId, ThemeContext } from "../ui/theme";
 import { subscribeAppearance, ThemeDissolve, type Appearance } from "../ui/theme-transition";
 import { ErrorBoundary } from "../ui/error-boundary";
 import { FrozenGate, OperationWait } from "../ui/operation-wait";
-import { PageReaderHost, readLinkPages } from "../ui/page-reader";
-import { PriceReaderHost, PriceWatcher } from "../ui/price-search";
-import { useStayAwake } from "../ui/stay-awake";
+import { LockScreen, RootFrame, SIGNED_IN_ROUTES, SignedInHosts, useDeviceLock, useNavigationAcrossLock, useSharedIds } from "../ui/root-parts";
 import { clearUndo, UndoSnackbar } from "../ui/undo";
 
-// Subset faces copied byte for byte: Gital has no subsetting script (`docs/ARCHITECTURE.md`).
+// Subset faces copied byte for byte: no member has a subsetting script (`docs/ARCHITECTURE.md`).
 const Inter_400Regular = require("../../assets/fonts/Inter_400Regular.ttf");
 const Inter_500Medium = require("../../assets/fonts/Inter_500Medium.ttf");
 const Inter_600SemiBold = require("../../assets/fonts/Inter_600SemiBold.ttf");
@@ -50,7 +42,7 @@ const WEB = Platform.OS === "web" && typeof location !== "undefined";
 /**
  * A web invitation opened signed out: signing in sends the page to the tabs
  * and the fragment with it, so the token is held here, once, and the
- * invitation reopened after (SPEC 1.4).
+ * invitation reopened after.
  */
 const invitedTo = WEB ? inviteFromPage(location) : null;
 if (invitedTo) void holdInvite(invitedTo);
@@ -99,7 +91,6 @@ export default function RootLayout() {
   // The first real screen — the routes, or a failure's own — has drawn.
   const [settled, setSettled] = useState(false);
   const settle = useCallback(() => setSettled(true), []);
-  useStayAwake();
 
   useEffect(() => {
     // Fonts are cosmetic: a slow web fetch must not hold the app on a blank screen.
@@ -148,7 +139,7 @@ export default function RootLayout() {
     <ThemeContext.Provider value={theme}>
       <WebTitle />
       {ready ? (
-        <GestureRoot>
+        <RootFrame>
           <KeyboardSafeRoot>
             <View style={{ flex: 1, backgroundColor: theme.palette.background }}>
               {failed ? (
@@ -169,7 +160,7 @@ export default function RootLayout() {
               <ThemeDissolve />
             </View>
           </KeyboardSafeRoot>
-        </GestureRoot>
+        </RootFrame>
       ) : (
         // The web document already wears the stored ground (`+html.tsx`); a colour here would differ
         // between static and first client render, which hydration never repairs.
@@ -217,7 +208,7 @@ function WebTitle() {
   );
 }
 
-/** The account decides the routes (SPEC 9.1). Expo Router's guard rather than a redirect,
+/** The account decides the routes. Expo Router's guard rather than a redirect,
  *  which throws when it runs before the navigator mounts. */
 function Routes({ background, onSettled }: { background: string; onSettled: () => void }) {
   const ready = useSession((s) => s.ready);
@@ -225,26 +216,29 @@ function Routes({ background, onSettled }: { background: string; onSettled: () =
   const operation = useSession((s) => s.operation);
   const signedIn = userId != null;
   const frozen = useAccountFrozen(signedIn);
-  // The first screen waits for the launch mark to finish drawing; so does anything that navigates in it.
-  const drawn = useMarkDrawn();
-  const settled = ready && !(signedIn && frozen == null);
-  const shown = settled && drawn;
+  // A lock this device keeps, the app's own (`root-parts`); null while it is not yet known.
+  const { locked: lockedHere, unlock } = useDeviceLock(ready, userId);
   // The device that freezes signs out; its own freezing is not a lock.
   const locked = frozen === true && operation !== "freeze";
+  // The first screen waits for the launch mark to finish drawing; so does anything that navigates in it.
+  const drawn = useMarkDrawn();
+  useNavigationAcrossLock(lockedHere, drawn && lockedHere === false && !locked, userId);
+  const settled = ready && !(signedIn && frozen == null) && lockedHere != null;
+  const shown = settled && drawn;
   useEffect(() => {
     // A launch that cannot decide opens on sign-in rather than on nothing.
     useSession.getState().bootstrap().catch(() => useSession.setState({ ready: true }));
   }, []);
-  // An undo offered to one account must not run against the next one's lists.
+  // An undo offered to one account must not run against the next one's data.
   useEffect(() => clearUndo(), [userId]);
   useEffect(() => {
     // Only into the routes: a push with no navigator throws, and the token is already taken.
-    if (!signedIn || !WEB || !shown || locked) return;
+    if (!signedIn || !WEB || !shown || locked || lockedHere) return;
     void heldInvite({ take: true }).then((token) => {
       // Signed in already, the invitation page opened with its own fragment.
       if (token && !/\/invite\/?$/.test(location.pathname)) router.push({ pathname: "/invite", params: { token } });
     });
-  }, [signedIn, shown, locked]);
+  }, [signedIn, shown, locked, lockedHere]);
   // The launch screen stays over this gap, so it never shows as a blank frame.
   useEffect(() => {
     if (shown) onSettled();
@@ -252,44 +246,13 @@ function Routes({ background, onSettled }: { background: string; onSettled: () =
   if (!settled) return null;
   return (
     <>
-      {!drawn ? null : locked ? (
-        <FrozenGate />
-      ) : (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="list/[id]" />
-            <Stack.Screen name="shop/[id]" />
-            <Stack.Screen name="collection/[id]" />
-            <Stack.Screen name="sync-issues" />
-            <Stack.Screen name="data-reset" />
-            <Stack.Screen name="account-security" />
-            <Stack.Screen name="invite" />
-            <Stack.Screen name="person/[id]" />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="(auth)/sign-in" />
-          </Stack.Protected>
-          <Stack.Screen name="privacy" />
-          {/* Signed out too: sign-in sends a failure here. */}
-          <Stack.Screen name="feedback" />
-        </Stack>
-      )}
+      {drawn && <Screens lockedHere={lockedHere} locked={locked} unlock={unlock} signedIn={signedIn} background={background} />}
+      {/* Kept while locked: the reopening may come from another device. */}
       {signedIn ? (
         <>
-          {/* Kept while locked: the reopening may come from another device. */}
           <SyncRunner userId={userId} />
           <LiveRunner userId={userId} />
-          <ReminderPlanner />
-          <PriceWatcher />
-          {locked || !drawn ? null : (
-            <>
-              <ClipboardLinkOffer />
-              <ReminderTaps />
-            </>
-          )}
-          <PageReaderHost />
-          <PriceReaderHost />
+          <SignedInHosts userId={userId} open={!(locked || lockedHere || !drawn)} />
         </>
       ) : null}
       {operation ? <OperationWait operation={operation} /> : null}
@@ -297,7 +260,30 @@ function Routes({ background, onSettled }: { background: string; onSettled: () =
   );
 }
 
-/** How often an open app looks for the other phone's changes (SPEC 10.2). */
+/** The first screen: the device lock, the frozen account's gate, or the routes. */
+function Screens({ lockedHere, locked, unlock, signedIn, background }: { lockedHere: boolean | null; locked: boolean; unlock: () => Promise<unknown> | void; signedIn: boolean; background: string }) {
+  return lockedHere ? (
+    <LockScreen unlock={unlock} background={background} />
+  ) : locked ? (
+    <FrozenGate />
+  ) : (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }}>
+      <Stack.Protected guard={signedIn}>
+        {SIGNED_IN_ROUTES.map((name) => (
+          <Stack.Screen key={name} name={name} />
+        ))}
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)/sign-in" />
+      </Stack.Protected>
+      <Stack.Screen name="privacy" />
+      {/* Signed out too: sign-in sends a failure here. */}
+      <Stack.Screen name="feedback" />
+    </Stack>
+  );
+}
+
+/** How often an open app looks for the other phone's changes. */
 const SYNC_POLL_MS = 30_000;
 
 /** When to sync (a write schedules its own): on opening, on coming to the front, and every half
@@ -317,69 +303,20 @@ function SyncRunner({ userId }: { userId: string }) {
 }
 
 /**
- * A shared list is live (SPEC 1.3): what someone else changed is pulled
- * within seconds rather than at the next poll, which stays behind it for a
- * nudge the socket lost. A person who shares nothing never loads the socket.
+ * What this person shares with others is live: what someone else changed is
+ * pulled within seconds rather than at the next poll, which stays behind it
+ * for a nudge the socket lost. A person who shares nothing never loads the
+ * socket. What is shared is the app's (`useSharedIds`).
  */
 function LiveRunner({ userId }: { userId: string }) {
-  const lists = useSharedLists(userId).data.join(",");
-  const shared = lists !== "";
+  const ids = useSharedIds(userId).join(",");
+  const shared = ids !== "";
   useEffect(() => {
     const access = shared ? realtimeAccess() : null;
     if (!access) return;
     startLive({ ...access, userId, onMoved: () => scheduleSync(userId) }).catch(() => {});
     return stopLive;
   }, [userId, shared]);
-  useEffect(() => followShared(lists ? lists.split(",") : []), [lists]);
-  return null;
-}
-
-/** Planned at open and on each trip to the background (SPEC 12.1), when the lists are as they will
- *  stay; a failed plan keeps the last. */
-function ReminderPlanner() {
-  useEffect(() => {
-    if (!remindersAvailable) return;
-    const plan = () => void replanReminders().catch(() => {});
-    plan();
-    const subscription = AppState.addEventListener("change", (state) => state === "background" && plan());
-    return () => subscription.remove();
-  }, []);
-  return null;
-}
-
-/** Not while the account is frozen: a tap must not open a screen behind the lock. */
-function ReminderTaps() {
-  useEffect(() => (remindersAvailable ? followReminderTaps((route) => router.push(route)) : undefined), []);
-  return null;
-}
-
-/** A product link on the clipboard, offered once at open (SPEC 2.9), becomes a wish in the first
- *  collection this person can add to, or in a new one. */
-function ClipboardLinkOffer() {
-  useEffect(() => {
-    void (async () => {
-      const offer = await clipboardOffer();
-      if (!offer) return;
-      const token = offer.url ? inviteTokenFrom(offer.url) : null;
-      if (token) {
-        if (await appConfirm(tr.sharing.clipboardTitle, tr.sharing.clipboardMessage, tr.sharing.clipboardOpen)) {
-          router.push({ pathname: "/invite", params: { token } });
-        }
-        return;
-      }
-      const typed = await appPrompt(tr.clipboard.title, offer.url ? tr.clipboard.message : tr.clipboard.pasteMessage, {
-        confirmLabel: tr.clipboard.add,
-        examples: tr.placeholders.link,
-        initialValue: offer.url ?? "",
-        maxLength: LINK_MAX,
-      });
-      if (typed == null || typed.trim() === "") return;
-      const url = linkFrom(typed);
-      if (!url) return appError(tr.wishes.linkInvalid);
-      const collection = (await readCollections()).find((held) => !held.viewer)?.id ?? (await createList(tr.clipboard.collection, "wish"));
-      readLinkPages(await addWish(collection, url));
-      router.push({ pathname: "/collection/[id]", params: { id: collection } });
-    })().catch(() => appError(tr.errors.saveFailed));
-  }, []);
+  useEffect(() => followShared(ids ? ids.split(",") : []), [ids]);
   return null;
 }
