@@ -1,6 +1,6 @@
 {
-  "src": 879757,
-  "srcLines": 22980,
+  "src": 880476,
+  "srcLines": 23002,
   "tests": 506082,
   "testsLines": 11898,
   "raised": [
@@ -57,6 +57,14 @@
       "tests": 506082,
       "testsLines": 11898,
       "reason": "A test for a new row never ticked"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 880476,
+      "srcLines": 23002,
+      "tests": 506082,
+      "testsLines": 11898,
+      "reason": "Kit: the settings page's appearance choices and sync card are shared (ui/settings-blocks)"
     }
   ]
 }
