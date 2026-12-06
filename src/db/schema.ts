@@ -9,8 +9,12 @@
  */
 
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+import { outbox, photos, syncColumns, syncDeadLetters, syncState } from "./sync-tables";
 import { AISLES } from "../domain/catalogue";
 import { UNITS } from "../domain/items";
+
+export { outbox, photos, syncDeadLetters, syncState };
 
 /**
  * A list to shop from, or a wish collection (SPEC 7.4), which the wish list
@@ -19,20 +23,6 @@ import { UNITS } from "../domain/items";
  */
 const LIST_KINDS = ["shop", "wish", "pantry"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
-
-/**
- * The sync columns, without a `user_id`: a row is scoped by its list or by its
- * person, never both, so the scope column belongs to each table.
- */
-const syncColumns = {
-  id: text("id").primaryKey(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-  deletedAt: text("deleted_at"),
-  /** Monotonic delete generation: a device that last saw generation N cannot
-   *  revive a row deleted at N+1, whatever its clock says. */
-  tombstoneVersion: integer("tombstone_version").notNull().default(0),
-};
 
 export const lists = sqliteTable("lists", {
   ...syncColumns,
@@ -238,62 +228,6 @@ export const settings = sqliteTable("settings", {
   ...syncColumns,
   key: text("key").notNull(),
   value: text("value").notNull(),
-});
-
-/**
- * Local only: a photo's bytes, as JPEG data URIs. A row names it by id; the
- * bytes never ride the outbox: they go to Storage, beside the row rather
- * than in it. A photo is never edited — a
- * new one is a new id — so an undo that puts the old id back finds it here.
- */
-export const photos = sqliteTable("photos", {
-  id: text("id").primaryKey(),
-  /** The longest edge at most `PHOTO_EDGE`, for the panel. */
-  data: text("data").notNull(),
-  /** At most `THUMB_EDGE`, for a row's tile, so a list never decodes the full photo. */
-  thumb: text("thumb").notNull(),
-  createdAt: text("created_at").notNull(),
-  /** When Storage took both sizes, or when they came from it; `null` is still to send. */
-  uploadedAt: text("uploaded_at"),
-});
-
-/** Local only: every write waiting to be pushed. Never synced itself. */
-export const outbox = sqliteTable(
-  "outbox",
-  {
-    id: integer("id").primaryKey({ autoIncrement: true }),
-    tableName: text("table_name").notNull(),
-    rowId: text("row_id").notNull(),
-    op: text("op", { enum: ["upsert"] }).notNull().default("upsert"),
-    payload: text("payload").notNull(),
-    idempotencyKey: text("idempotency_key").notNull().unique(),
-    createdAt: text("created_at").notNull(),
-  },
-  (t) => [
-    index("idx_outbox_table_id").on(t.tableName, t.id),
-    index("idx_outbox_table_row_id_id").on(t.tableName, t.rowId, t.id),
-  ],
-);
-
-/**
- * Local only: an outbox event the push would not send, or the server would not
- * take (SPEC 10.3). The row itself stays as it is on the device; this is the
- * clue, kept until a retry sends it or the person dismisses it.
- */
-export const syncDeadLetters = sqliteTable("sync_dead_letters", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  outboxId: integer("outbox_id").notNull().unique(),
-  tableName: text("table_name").notNull(),
-  rowId: text("row_id").notNull(),
-  payload: text("payload").notNull(),
-  reason: text("reason", { enum: ["malformed_payload", "invalid_row", "refused"] }).notNull(),
-  quarantinedAt: text("quarantined_at").notNull(),
-});
-
-/** Local only: how far each table has been pulled, as `"<updated_at>|<id>"`. */
-export const syncState = sqliteTable("sync_state", {
-  tableName: text("table_name").primaryKey(),
-  lastPulledAt: text("last_pulled_at").notNull(),
 });
 
 /**

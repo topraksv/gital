@@ -1,7 +1,7 @@
 {
-  "src": 882914,
-  "srcLines": 23049,
-  "tests": 512798,
+  "src": 883331,
+  "srcLines": 23058,
+  "tests": 512822,
   "testsLines": 12051,
   "raised": [
     {
@@ -89,6 +89,14 @@
       "tests": 512798,
       "testsLines": 12051,
       "reason": "Kit: one empty state, read-failed and missing screen for every member; its skeleton draws either app's row lead"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 883331,
+      "srcLines": 23058,
+      "tests": 512822,
+      "testsLines": 12051,
+      "reason": "Kit: the sync columns and the device's own tables (photos, outbox, dead letters, sync state) are shared in db/sync-tables"
     }
   ]
 }
