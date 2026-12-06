@@ -7,17 +7,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Platform, Text, View } from "react-native";
 import Delete from "lucide-react-native/icons/delete";
 
-import { CALC_START, feedbackOf, formatNumber, keyFrom, press, previewOf, resultOf, shownOf, type Calc, type CalcKey } from "../domain/calculator";
+import { CALC_START, feedbackOf, formatNumber, keyFrom, press, previewOf, resultOf, shownOf, type Calc, type CalcKey } from "../kit/domain/calculator";
 import { formatQuantity, quantityMilliOf, type Unit } from "../domain/items";
 import { formatMinor, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Button } from "./components";
-import { DialogShell } from "./dialog";
-import { errorNotice, selectionTap, successNotice } from "./haptics";
-import { interactionSurface } from "./interaction";
+import { DialogShell } from "../kit/ui/dialog";
+import { errorNotice, selectionTap, successNotice } from "../kit/ui/haptics";
+import { interactionSurface } from "../kit/ui/interaction";
 import { calculatorPad, iconSize, iconStroke, radius, spacing, themeShadow, type, useTheme } from "./theme";
-import { Press } from "./press";
+import { Press } from "../kit/ui/press";
 
 const OPS: readonly CalcKey[] = ["÷", "×", "-", "+", "="];
 const FEEDBACK = { none: () => {}, selection: selectionTap, success: successNotice, error: errorNotice } as const;

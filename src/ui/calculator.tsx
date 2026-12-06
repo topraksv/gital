@@ -14,9 +14,9 @@ import { formatQuantity, type Quantity, type Unit } from "../domain/items";
 import { formatMinorInput, formatPriceInput } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { FieldError, FieldLabel, TextField, fieldAccessoryStyle } from "./components";
-import { appError } from "./dialog";
-import { interactionSurface } from "./interaction";
-import { Press } from "./press";
+import { appError } from "../kit/ui/dialog";
+import { interactionSurface } from "../kit/ui/interaction";
+import { Press } from "../kit/ui/press";
 import { controlSize, font, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme } from "./theme";
 
 type Sheet = typeof import("./calculator-sheet").default;

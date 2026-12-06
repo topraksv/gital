@@ -4,7 +4,7 @@
  * as everywhere (`money.ts`).
  */
 
-import type { ISODate } from "./dates";
+import type { ISODate } from "../kit/domain/dates";
 import { itemNameFrom } from "./items";
 
 /** Low, normal, high: what the wish list sorts by first. */

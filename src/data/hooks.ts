@@ -6,7 +6,7 @@ import { foldName } from "../domain/items";
 import { readBought, readItems, readKnownProducts, readShopItems } from "./items";
 import { readLists } from "./lists";
 import { readFresh, readMembers, readPlaces, readShoppingTicks, readSharedLists } from "./members";
-import { liveStore, type LiveStore } from "./live-query";
+import { liveStore, type LiveStore } from "../kit/data/live-query";
 import { heldPantry, readLasted, readPantry } from "./pantry";
 import { readProducts } from "./products";
 import { readSets } from "./sets";

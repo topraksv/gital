@@ -7,15 +7,15 @@
  */
 
 import { isNull } from "drizzle-orm";
-import { getDb, getSqliteAsync } from "../db/client";
+import { getDb, getSqliteAsync } from "../kit/db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { editRow, findRow, nowIso, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
-import { actingUser } from "../db/write-parts";
-import { settings } from "../db/schema";
+import { editRow, findRow, nowIso, writeRows, type RowSnapshot, type RowWrite } from "../kit/db/mutations";
+import { actingUser } from "../parts/write-parts";
+import { settings } from "../parts/schema";
 import { LIST_ORDER } from "../domain/lists";
-import { LOGIN_KEY_PREFIX, type DeviceLogin } from "../domain/logins";
-import { nameFrom } from "../domain/names";
-import type { LiveResult } from "./live-query";
+import { LOGIN_KEY_PREFIX, type DeviceLogin } from "../kit/domain/logins";
+import { nameFrom } from "../kit/domain/names";
+import type { LiveResult } from "../kit/data/live-query";
 
 const ACCOUNT_FROZEN = "account_frozen";
 const MEMBER_NAME = "member_name";

@@ -6,11 +6,11 @@
 
 import { and, asc, inArray, isNull } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
-import { getDb } from "../db/client";
-import { deleteRows, writeRows, type RowsWritten } from "../db/mutations";
-import { setItems, sets } from "../db/schema";
+import { getDb } from "../kit/db/client";
+import { deleteRows, writeRows, type RowsWritten } from "../kit/db/mutations";
+import { setItems, sets } from "../parts/schema";
 import { foldName, mergeEntry, type ListedEntry } from "../domain/items";
-import { nameFrom } from "../domain/names";
+import { nameFrom } from "../kit/domain/names";
 
 export interface ProductSet {
   id: string;
@@ -62,5 +62,5 @@ export function deleteSet(id: string): Promise<RowsWritten | null> {
   return deleteRows("sets", [id]);
 }
 
-export { undoRows as restoreSet } from "../db/mutations";
+export { undoRows as restoreSet } from "../kit/db/mutations";
 

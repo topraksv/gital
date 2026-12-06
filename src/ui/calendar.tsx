@@ -9,15 +9,15 @@ import CalendarDays from "lucide-react-native/icons/calendar-days";
 import ChevronLeft from "lucide-react-native/icons/chevron-left";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 
-import { addMonthsToKey, monthCells, monthKeyOf, todayISO, type ISODate } from "../domain/dates";
+import { addMonthsToKey, monthCells, monthKeyOf, todayISO, type ISODate } from "../kit/domain/dates";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { IconButton, rowsOf } from "./components";
-import { DialogShell } from "./dialog";
-import { selectionTapIfChanged } from "./haptics";
-import { interactionSurface } from "./interaction";
+import { DialogShell } from "../kit/ui/dialog";
+import { selectionTapIfChanged } from "../kit/ui/haptics";
+import { interactionSurface } from "../kit/ui/interaction";
 import { circle, controlSize, font, iconSize, iconStroke, offset, radius, spacing, type, useTheme } from "./theme";
-import { Press } from "./press";
+import { Press } from "../kit/ui/press";
 
 const WEEK = 7;
 

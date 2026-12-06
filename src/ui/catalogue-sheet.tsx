@@ -15,17 +15,17 @@ import { useKnownProducts, useProducts, useSets } from "../data/hooks";
 import { createSet, deleteSet, restoreSet, type ProductSet } from "../data/sets";
 import { AISLES, CATALOGUE, catalogueProduct, pictureOf, searchCatalogue, type Aisle, type CatalogueProduct } from "../domain/catalogue";
 import { foldName, type ListedEntry } from "../domain/items";
-import { NAME_MAX, nameFrom } from "../domain/names";
+import { NAME_MAX, nameFrom } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Body, Button, CheckMark, IconButton, TextField, Tile, cardEdge, fieldAccessoryStyle, radioChoice, rowsOf } from "./components";
-import { Actions, DialogShell, appError, appPrompt } from "./dialog";
-import { selectionTap } from "./haptics";
-import { showNotice, showUndo } from "./undo";
-import { interactionSurface } from "./interaction";
-import { radioGroupKeys, webKeys } from "./keys";
+import { Actions, DialogShell, appError, appPrompt } from "../kit/ui/dialog";
+import { selectionTap } from "../kit/ui/haptics";
+import { showNotice, showUndo } from "../kit/ui/undo";
+import { interactionSurface } from "../kit/ui/interaction";
+import { radioGroupKeys, webKeys } from "../kit/ui/keys";
 import { borderWidth, catalogueSheet, controlSize, font, iconSize, iconStroke, offset, radius, spacing, themeShadow, type, useTheme } from "./theme";
-import { Press } from "./press";
+import { Press } from "../kit/ui/press";
 
 /** What a tile needs: a product outside the catalogue has its head noun's picture, or none (`pictureOf`). */
 type Shown = Pick<CatalogueProduct, "key" | "name"> & { picture?: CatalogueProduct["picture"] };

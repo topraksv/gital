@@ -13,23 +13,23 @@ import UserRoundPen from "lucide-react-native/icons/user-round-pen";
 
 import { useMemberName } from "../../data/hooks";
 import { setMemberName } from "../../data/settings";
-import { partOfDay } from "../../domain/dates";
-import { NAME_MAX } from "../../domain/names";
+import { partOfDay } from "../../kit/domain/dates";
+import { NAME_MAX } from "../../kit/domain/names";
 import type { ShoppingDay } from "../../domain/reminders";
 import { tr } from "../../i18n/tr";
 import { readReminderPreferences, saveShoppingDay, type ReminderPreferences } from "../../services/reminder-preferences";
 import { disableReminders, enableReminders, remindersAvailable, replanReminders } from "../../services/reminders";
-import { isSupabaseConfigured } from "../../sync/supabase";
+import { isSupabaseConfigured } from "../../kit/sync/supabase";
 import { BrandMark } from "../../ui/brand";
 import { setShoppingNoticesAllowed, useShoppingNoticesAllowed } from "../../ui/members-sheet";
 import { setStayAwakeAllowed, stayAwakeAvailable, useStayAwakeAllowed } from "../../ui/stay-awake";
 import { Body, Card, ChoiceTile, ListRow, Screen, SectionHeader, ToggleRow, rowsOf } from "../../ui/components";
-import { appError, appPrompt } from "../../ui/dialog";
-import { TourModal } from "../../ui/tour";
-import { Appearance, SyncCard } from "../../ui/settings-blocks";
+import { appError, appPrompt } from "../../kit/ui/dialog";
+import { TourModal } from "../../kit/ui/tour";
+import { Appearance, SyncCard } from "../../kit/ui/settings-blocks";
 import { authHero, controlSize, spacing, type, useTheme } from "../../ui/theme";
-import { radioGroupKeys } from "../../ui/keys";
-import { leaveAccount } from "../../ui/operation-wait";
+import { radioGroupKeys } from "../../kit/ui/keys";
+import { leaveAccount } from "../../kit/ui/operation-wait";
 
 /** Cards of rows, each a mark, a name, a line and its control at the trailing edge (`docs/UI.md`
  *  section 1); what changes the account lives a row away, on Hesap Güvenliği. */

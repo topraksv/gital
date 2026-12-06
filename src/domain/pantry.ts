@@ -1,6 +1,6 @@
 /** What the pantry holds of a product (SPEC 12.8): the sum of what arrived and what was used. */
 
-import { daysBetweenISO, type ISODate } from "./dates";
+import { daysBetweenISO, type ISODate } from "../kit/domain/dates";
 import { foldName, stepQuantity, type Unit } from "./items";
 
 export interface Stock {

@@ -4,10 +4,10 @@
  */
 
 import { isNull } from "drizzle-orm";
-import { getDb } from "../db/client";
+import { getDb } from "../kit/db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { editRow, findRow, writeRows } from "../db/mutations";
-import { products } from "../db/schema";
+import { editRow, findRow, writeRows } from "../kit/db/mutations";
+import { products } from "../parts/schema";
 import { AISLES, type Aisle } from "../domain/catalogue";
 import { foldName } from "../domain/items";
 

@@ -2,11 +2,11 @@
 
 import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
-import { getDb, getSqliteAsync } from "../db/client";
+import { getDb, getSqliteAsync } from "../kit/db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { editRow, findRow, fromDbShape, nowIso, readLiveRow, writeRows, writeUndoable, type RowSnapshot, type RowWrite, type RowsWritten } from "../db/mutations";
-import { lists, pantryItems, pantryMoves } from "../db/schema";
-import { isISODate, type ISODate } from "../domain/dates";
+import { editRow, findRow, fromDbShape, nowIso, readLiveRow, writeRows, writeUndoable, type RowSnapshot, type RowWrite, type RowsWritten } from "../kit/db/mutations";
+import { lists, pantryItems, pantryMoves } from "../parts/schema";
+import { isISODate, type ISODate } from "../kit/domain/dates";
 import { foldName, quantityOrOne, type Entry, type Unit } from "../domain/items";
 import { lastedOf, lessOf, stockOf, type Stock } from "../domain/pantry";
 import { entryRows } from "./items";
@@ -320,4 +320,4 @@ export async function removePantryItems(ids: readonly string[]): Promise<RowsWri
   return written.writes.length > 0 ? written : null;
 }
 
-export { undoRows as undoFinish } from "../db/mutations";
+export { undoRows as undoFinish } from "../kit/db/mutations";

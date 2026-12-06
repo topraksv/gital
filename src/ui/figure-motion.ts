@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform } from "react-native";
 
-import { useReducedMotion } from "./motion";
+import { useReducedMotion } from "../kit/ui/motion";
 import { motion } from "./theme";
 
 /**

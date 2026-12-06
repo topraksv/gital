@@ -1,7 +1,7 @@
 /** A list's items, and what the list screen can do to one. */
 
 import { and, asc, count, desc, eq, isNotNull, isNull, max, ne, sql, type SQL } from "drizzle-orm";
-import { getDb, getSqliteAsync } from "../db/client";
+import { getDb, getSqliteAsync } from "../kit/db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
 import {
   editRow,
@@ -15,11 +15,11 @@ import {
   type RowSnapshot,
   type RowWrite,
   type RowsWritten,
-} from "../db/mutations";
-import { items, lists, photos } from "../db/schema";
+} from "../kit/db/mutations";
+import { items, lists, photos } from "../parts/schema";
 import { bareEntry, foldName, mergeEntry, itemNameFrom, knownFrom, noteFrom, type Entry, type ItemChange, type KnownProduct, type ListedEntry } from "../domain/items";
 import { isPrice, type Bought } from "../domain/money";
-import { photoColumn, type PhotoChange } from "./photos";
+import { photoColumn, type PhotoChange } from "../kit/data/photos";
 
 export interface Item extends ItemChange {
   id: string;
@@ -401,5 +401,5 @@ export function deleteItems(ids: readonly string[]): Promise<RowsWritten | null>
   return deleteRows("items", ids);
 }
 
-export { undoRows as restoreItem } from "../db/mutations";
+export { undoRows as restoreItem } from "../kit/db/mutations";
 

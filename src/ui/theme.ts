@@ -8,9 +8,9 @@
 
 import type { ListColor } from "../domain/lists";
 import { createContext, useContext } from "react";
-import { type Palette, type ThemePreference, amberDark, amberLight, controlSize, petrolDark, petrolLight, serviDark, serviLight } from "./kit/theme";
+import { type Palette, type ThemePreference, amberDark, amberLight, controlSize, petrolDark, petrolLight, serviDark, serviLight } from "../kit/ui/theme";
 
-export * from "./kit/theme";
+export * from "../kit/ui/theme";
 
 export type PaletteId = "clay" | "ocean" | "forest";
 

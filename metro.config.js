@@ -13,15 +13,15 @@ config.resolver.assetExts.push("wasm");
  */
 const SERVER_ENVIRONMENTS = new Set(["node", "react-server"]);
 
-const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/db/expo-sqlite.server.js");
+const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/kit/db/expo-sqlite.server.js");
 
 /**
  * Supabase's Realtime transport, as supabase-js imports it: it builds one
  * whether or not anything subscribes, and Metro does not tree-shake. Gital's
- * own live channels (`src/sync/live.ts`) import the real one lazily, into a
+ * own live channels (`src/kit/sync/live.ts`) import the real one lazily, into a
  * chunk the entry does not carry.
  */
-const REALTIME_STUB = path.resolve(__dirname, "src/sync/realtime-absent.js");
+const REALTIME_STUB = path.resolve(__dirname, "src/kit/sync/realtime-absent.js");
 
 /**
  * A server render has no database, so its bundle does not carry the driver.

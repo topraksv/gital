@@ -13,7 +13,7 @@ import { formatMinor, spentByMonth } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { MONTHS, MonthBars } from "./charts";
 import { Button, SuccessPop, announce, cardEdge } from "./components";
-import { selectionTap } from "./haptics";
+import { selectionTap } from "../kit/ui/haptics";
 import { useCountUp } from "./figure-motion";
 import { celebration, circle, iconSize, iconStroke, radius, spacing, type, useTheme } from "./theme";
 

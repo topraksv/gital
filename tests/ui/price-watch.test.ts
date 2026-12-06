@@ -26,15 +26,15 @@ vi.mock("react-native-webview", () => ({ WebView: "WebView" }));
 for (const icon of ["check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "external-link", "plus", "refresh-cw", "search"]) {
   vi.doMock(`lucide-react-native/icons/${icon}`, () => ({ default: "Icon" }));
 }
-vi.mock("../../src/ui/accessibility", () => ({}));
+vi.mock("../../src/kit/ui/accessibility", () => ({}));
 vi.mock("../../src/ui/components", () => ({}));
-vi.mock("../../src/ui/dialog", () => ({}));
-vi.mock("../../src/ui/interaction", () => ({}));
-vi.mock("../../src/ui/keys", () => ({}));
-vi.mock("../../src/ui/press", () => ({}));
+vi.mock("../../src/kit/ui/dialog", () => ({}));
+vi.mock("../../src/kit/ui/interaction", () => ({}));
+vi.mock("../../src/kit/ui/keys", () => ({}));
+vi.mock("../../src/kit/ui/press", () => ({}));
 vi.mock("../../src/ui/theme", () => ({ pageReader: { size: 1 } }));
 const stored = vi.hoisted(() => new Map<string, string>());
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: { get: async (key: string) => stored.get(key) ?? null, set: async (key: string, value: string) => void stored.set(key, value) },
 }));
 const reminders = vi.hoisted(() => ({ notifyPriceDrops: vi.fn(async () => {}), remindersAllowed: async () => true }));

@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { LocalDatabase } from "../../src/sync/kit/engine";
-import { CONTAINER, pulledRows } from "../../src/sync/sync-parts";
+import type { LocalDatabase } from "../../src/kit/sync/engine";
+import { CONTAINER, pulledRows } from "../../src/parts/sync-parts";
 
 function recorder() {
   const ran: { sql: string; params: unknown[] }[] = [];

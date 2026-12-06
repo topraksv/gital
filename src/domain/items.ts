@@ -1,6 +1,6 @@
 /** What a typed entry means as items, and how an item's quantity reads and steps. */
 
-import { initialOf, nameFrom } from "./names";
+import { initialOf, nameFrom } from "../kit/domain/names";
 
 /** Read by the schema too, so the column and the parser know the same six. */
 export const UNITS = ["adet", "kg", "g", "lt", "ml", "paket"] as const;

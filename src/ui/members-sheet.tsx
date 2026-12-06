@@ -16,26 +16,26 @@ import Users from "lucide-react-native/icons/users";
 
 import { useHeldPantry, useMembers, useSettings, useShoppingTicks } from "../data/hooks";
 import { leaveList, removeMember, roleOf, setMemberRole, type Member } from "../data/members";
-import type { MemberRole } from "../db/schema";
+import type { MemberRole } from "../parts/schema";
 import { memberNameOf, setMemberName } from "../data/settings";
-import { NAME_MAX } from "../domain/names";
+import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { announce, nextExpiry, shoppersNow } from "../domain/shopping";
-import { kv, kvSwitch } from "../services/kv";
-import { shareText } from "../services/share";
+import { kv, kvSwitch } from "../kit/services/kv";
+import { shareText } from "../kit/services/share";
 import { syncNow } from "../sync/engine";
 import { inviteLink, inviteToList, type InviteRole } from "../sync/sharing";
-import { useSession } from "../auth/session";
-import { useModalAccessibility } from "./accessibility";
+import { useSession } from "../kit/auth/session";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Body, Button, ChoiceTile, IconButton, Notice, SectionHeader, TextField, Tile } from "./components";
-import { radioGroupKeys } from "./keys";
-import { Actions, DialogShell, appConfirm, appError } from "./dialog";
-import { selectionTap } from "./haptics";
-import { navigateBack } from "./navigation";
-import { Press } from "./press";
-import { interactionSurface } from "./interaction";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { Actions, DialogShell, appConfirm, appError } from "../kit/ui/dialog";
+import { selectionTap } from "../kit/ui/haptics";
+import { navigateBack } from "../kit/ui/navigation";
+import { Press } from "../kit/ui/press";
+import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, iconStroke, itemRow, radius, spacing, type, useTheme } from "./theme";
-import { clearUndo, showNotice } from "./undo";
+import { clearUndo, showNotice } from "../kit/ui/undo";
 
 /**
  * From where a record's header holds the word "Davet et" beside the invite

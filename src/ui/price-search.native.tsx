@@ -30,15 +30,15 @@ import { runSearch, SOURCE_INFO, type PageRead, type SearchPorts, type SearchReq
 import { READERS } from "../engine/readers";
 import { prices } from "../i18n/prices";
 import { tr } from "../i18n/tr";
-import { kv } from "../services/kv";
+import { kv } from "../kit/services/kv";
 import { notifyPriceDrops, remindersAllowed } from "../services/reminders";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { announce, Body, Button, cardEdge, ChoiceTile, IconButton, ProgressBar, Tile } from "./components";
-import { Actions, DialogShell } from "./dialog";
-import { interactionSurface } from "./interaction";
-import { radioGroupKeys } from "./keys";
+import { Actions, DialogShell } from "../kit/ui/dialog";
+import { interactionSurface } from "../kit/ui/interaction";
+import { radioGroupKeys } from "../kit/ui/keys";
 import type { PriceSearchProps } from "./price-search";
-import { Press } from "./press";
+import { Press } from "../kit/ui/press";
 import { controlSize, font, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme } from "./theme";
 
 

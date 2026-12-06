@@ -17,7 +17,7 @@ import Svg, { Circle, Polyline } from "react-native-svg";
 import { formatMinor, formatMinorShort } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { useArrivesMoving } from "./components";
-import { useSpringTo } from "./motion";
+import { useSpringTo } from "../kit/ui/motion";
 import { borderWidth, chart, circle, font, radius, spacing, type, useTheme } from "./theme";
 
 type Month = { start: string; spentMinor: number | null };

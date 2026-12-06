@@ -14,19 +14,19 @@ import { LINK_MAX, WISH_ORDERS, leadOf, shopOf, sortWishes, type Wish, type Wish
 import { formatMinor } from "../../domain/money";
 import { tr } from "../../i18n/tr";
 import { ArrivalScope, Body, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, EntryRow, Tile, cardEdge, RowOpen, RowTick } from "../../ui/components";
-import { appError } from "../../ui/dialog";
-import { selectionTap } from "../../ui/haptics";
-import type { MemberRole } from "../../db/schema";
+import { appError } from "../../kit/ui/dialog";
+import { selectionTap } from "../../kit/ui/haptics";
+import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, emptyHintFor, useShare } from "../../ui/members-sheet";
-import { RowMotion } from "../../ui/layout-motion";
+import { RowMotion } from "../../kit/ui/layout-motion";
 import { RowSwipe } from "../../ui/list-motion";
 import { useCountUp } from "../../ui/figure-motion";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
 import { density, font, itemRow, motion, offset, spacing, type, useTheme } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";
 import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
-import { useSelection } from "../../ui/selection";
+import { useSelection } from "../../kit/ui/selection";
 import { WishSheet, WishView } from "../../ui/wish-sheet";
 
 /** One wish collection (SPEC 7): what is wished, the most wanted first, and what it comes to. */

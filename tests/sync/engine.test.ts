@@ -15,15 +15,15 @@ import { FakeCloud } from "./fake-cloud";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null, cloud: null as unknown as { client(): unknown }, version: "1.4.1", kv: new Map<string, string>(), update: "SELECT 1" }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
 vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 // The update's own migration is the test's; what `migrateDb` does after any is the code's.
 vi.mock("../../src/db/migrations/migrations", () => ({ default: { journal: { entries: [{ idx: 0, when: 1, tag: "update" }] }, migrations: { get m0000() { return harness.update; } } } }));
-vi.mock("../../src/sync/supabase", () => ({ getSupabase: () => harness.cloud.client() }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/sync/supabase", () => ({ getSupabase: () => harness.cloud.client() }));
+vi.mock("../../src/kit/services/kv", () => ({
   kv: {
     get: async (key: string) => harness.kv.get(key) ?? null,
     set: async (key: string, value: string) => void harness.kv.set(key, value),
@@ -45,13 +45,13 @@ const { readPantry, stockPantry } = await import("../../src/data/pantry");
 const { parseEntry } = await import("../../src/domain/items");
 const { addWish, readCollections, readWishes, saveWish } = await import("../../src/data/wishes");
 const { finishShop, readPurchases, readShops, reopenShop, setShopReceipt, setShopTotal } = await import("../../src/data/shops");
-const { countDataReset, resetData } = await import("../../src/data/reset");
+const { countDataReset, resetData } = await import("../../src/kit/data/reset");
 /** Whoever this device acts for at the moment, as the reset screen passes its signed-in person. */
 const acting = () => actingUser() ?? "";
-const { readPhoto } = await import("../../src/data/photos");
+const { readPhoto } = await import("../../src/kit/data/photos");
 const { RESTOCK_ASIDE_MAX, isFrozen, keepMemberName, memberNameOf, putRestockAside, readSettings, restockAsideOf, setAccountFrozen, setListOrder, setMemberName } = await import("../../src/data/settings");
-const { fromDbShape, pendingOutboxCount, writeRows } = await import("../../src/db/mutations");
-const { actingUser } = await import("../../src/db/write-parts");
+const { fromDbShape, pendingOutboxCount, writeRows } = await import("../../src/kit/db/mutations");
+const { actingUser } = await import("../../src/parts/write-parts");
 const { leaveList, markSeen, readFresh, readMembers, readPlaces, readSharedLists, readShoppingTicks, removeMember, roleOf, rowPeople, setMemberRole } = await import(
   "../../src/data/members"
 );
@@ -65,13 +65,13 @@ const {
   useOffers,
 } = await import("../../src/sync/sharing");
 const { flushOutbox, pantryToBring, scheduleSync, startSyncSession, stopSyncSession, syncNow } = await import("../../src/sync/engine");
-const { dismissDeadLetter, readDeadLetters, retryDeadLetter } = await import("../../src/sync/dead-letters");
-const { purgeOwnPhotos, unsentPhotoCount } = await import("../../src/sync/photos");
-const { pulledOnce, useSyncStatus } = await import("../../src/sync/status");
+const { dismissDeadLetter, readDeadLetters, retryDeadLetter } = await import("../../src/kit/sync/dead-letters");
+const { purgeOwnPhotos, unsentPhotoCount } = await import("../../src/kit/sync/photos");
+const { pulledOnce, useSyncStatus } = await import("../../src/kit/sync/status");
 const { tr } = await import("../../src/i18n/tr");
 const { migratedDatabase } = await import("../helpers");
 const { change } = await import("../item-helpers");
-const { migrateDb } = await import("../../src/db/migrate");
+const { migrateDb } = await import("../../src/kit/db/migrate");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 
 const USER = "11111111-1111-4111-8111-111111111111";

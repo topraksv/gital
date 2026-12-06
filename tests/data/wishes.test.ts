@@ -10,16 +10,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
 
 const { addWish, deleteWishes, fillFromPage, readWatchedLinks, unpricedLinksOf, readCollections, readDueWishes, readKnownWishes, readWishes, restoreWish, saveWish, toggleWishBought } = await import("../../src/data/wishes");
 const { createList, deleteLists, readLists } = await import("../../src/data/lists");
-const { readPhoto } = await import("../../src/data/photos");
-const { writeRows } = await import("../../src/db/mutations");
-const { setActor } = await import("../../src/db/write-parts");
+const { readPhoto } = await import("../../src/kit/data/photos");
+const { writeRows } = await import("../../src/kit/db/mutations");
+const { setActor } = await import("../../src/parts/write-parts");
 const { migratedDatabase } = await import("../helpers");
 
 const T0 = new Date("2026-09-26T10:00:00.000Z");

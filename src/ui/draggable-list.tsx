@@ -19,10 +19,10 @@ import GripVertical from "lucide-react-native/icons/grip-vertical";
 import type { Section } from "../domain/catalogue";
 import { tr } from "../i18n/tr";
 import { AisleHeader, IconButton } from "./components";
-import { appError } from "./dialog";
-import { errorNotice, mediumTap, selectionTap } from "./haptics";
-import { webKeys } from "./keys";
-import { useReducedMotion } from "./motion";
+import { appError } from "../kit/ui/dialog";
+import { errorNotice, mediumTap, selectionTap } from "../kit/ui/haptics";
+import { webKeys } from "../kit/ui/keys";
+import { useReducedMotion } from "../kit/ui/motion";
 import { follow } from "./reorder";
 import { controlSize, density, drag, iconSize, motion, useTheme } from "./theme";
 

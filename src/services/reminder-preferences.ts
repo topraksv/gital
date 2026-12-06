@@ -5,7 +5,7 @@
  */
 
 import type { ShoppingDay } from "../domain/reminders";
-import { kv } from "./kv";
+import { kv } from "../kit/services/kv";
 
 const KEYS = { on: "gital.reminders.on", day: "gital.reminders.day" } as const;
 

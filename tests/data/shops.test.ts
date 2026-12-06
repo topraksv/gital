@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -20,7 +20,7 @@ vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 const { addEntries, deleteItems, readItems, readShopItems, toggleChecked, updateItem } = await import("../../src/data/items");
 const { parseEntry } = await import("../../src/domain/items");
 const { finishShop, readPricedSince, readPurchases, readShops, reopenShop, setShopReceipt, setShopTotal } = await import("../../src/data/shops");
-const { readPhoto } = await import("../../src/data/photos");
+const { readPhoto } = await import("../../src/kit/data/photos");
 const { createList, deleteLists, readLists } = await import("../../src/data/lists");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 const { migratedDatabase } = await import("../helpers");

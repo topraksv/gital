@@ -5,16 +5,16 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
-import { useSession } from "../../auth/session";
+import { useSession } from "../../kit/auth/session";
 import { useCollections, useHeldPantry, useLists, useMemberName, usePlaces } from "../../data/hooks";
 import { removeMember, setMemberRole, type Member } from "../../data/members";
 import { tr } from "../../i18n/tr";
 import { syncNow } from "../../sync/engine";
 import { listOffers, offerList, type InviteRole, type ListOffer } from "../../sync/sharing";
 import { Body, Card, ChoiceTile, Divider, ListRow, Notice, Screen, SectionHeader } from "../../ui/components";
-import { appConfirm, appError } from "../../ui/dialog";
-import { selectionTap } from "../../ui/haptics";
-import { radioGroupKeys } from "../../ui/keys";
+import { appConfirm, appError } from "../../kit/ui/dialog";
+import { selectionTap } from "../../kit/ui/haptics";
+import { radioGroupKeys } from "../../kit/ui/keys";
 import { controlSize, spacing } from "../../ui/theme";
 
 type Access = InviteRole | "none";

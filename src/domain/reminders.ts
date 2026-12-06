@@ -6,7 +6,7 @@
  * service's; this says what and when.
  */
 
-import { addDaysISO, todayISO, type ISODate } from "./dates";
+import { addDaysISO, todayISO, type ISODate } from "../kit/domain/dates";
 import { restockDue, type Purchase } from "./restock";
 
 /** A pantry date or a restock is said in the morning, before a shop. */

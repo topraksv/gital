@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -21,9 +21,9 @@ const { deleteItems, toggleChecked } = await import("../../src/data/items");
 const { createList, deleteLists, editList, readLists, restoreList } = await import("../../src/data/lists");
 /** The list panel saved with only its name changed. */
 const rename = (id: string, name: string) => editList(id, { name, color: null, icon: null });
-const { withTransaction } = await import("../../src/db/client");
-const { writeRows } = await import("../../src/db/mutations");
-const { setActor } = await import("../../src/db/write-parts");
+const { withTransaction } = await import("../../src/kit/db/client");
+const { writeRows } = await import("../../src/kit/db/mutations");
+const { setActor } = await import("../../src/parts/write-parts");
 
 /** Let every started read reach the transaction queue. Only `Date` is faked here. */
 const nextTask = () => new Promise((settle) => setTimeout(settle, 0));

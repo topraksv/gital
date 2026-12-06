@@ -12,24 +12,24 @@ import Plus from "lucide-react-native/icons/plus";
 import Trash from "lucide-react-native/icons/trash";
 import X from "lucide-react-native/icons/x";
 
-import type { PhotoChange } from "../data/photos";
+import type { PhotoChange } from "../kit/data/photos";
 import type { WishChange } from "../data/wishes";
 import { NOTE_MAX } from "../domain/items";
 import { formatMinor, formatMinorInput, readPrice } from "../domain/money";
-import { NAME_MAX } from "../domain/names";
+import { NAME_MAX } from "../kit/domain/names";
 import { LINK_MAX, PRIORITIES, leadOf, linkFrom, shopOf, type Priority, type Wish } from "../domain/wishes";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { DateField } from "./calendar";
 import { PriceField } from "./calculator";
 import { Body, Button, ChoiceTile, IconButton, TextField, cardEdge } from "./components";
-import { Actions, DialogShell } from "./dialog";
-import { confirmDiscard, useDraftDirty } from "./dirty-exit";
-import { selectionTap } from "./haptics";
-import { PhotoField } from "./photo-field";
+import { Actions, DialogShell } from "../kit/ui/dialog";
+import { confirmDiscard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { selectionTap } from "../kit/ui/haptics";
+import { PhotoField } from "../kit/ui/photo-field";
 import { PriceSearch } from "./price-search";
 import { controlSize, font, spacing, type, useTheme } from "./theme";
-import { radioGroupKeys } from "./keys";
+import { radioGroupKeys } from "../kit/ui/keys";
 
 type LinkDraft = { key: string; id?: string; url: string; price: string };
 

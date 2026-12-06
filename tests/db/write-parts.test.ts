@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-const { setActor, shapeWrite, unmade, asStored } = await import("../../src/db/write-parts");
+const { setActor, shapeWrite, unmade, asStored } = await import("../../src/parts/write-parts");
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";

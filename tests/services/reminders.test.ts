@@ -41,7 +41,7 @@ vi.mock("expo-notifications", () => ({
     else sent.push(request);
   },
 }));
-vi.mock("../../src/services/kv", () => ({
+vi.mock("../../src/kit/services/kv", () => ({
   kv: { get: async (key: string) => phone.stored.get(key) ?? null, set: async (key: string, value: string) => void phone.stored.set(key, value) },
 }));
 vi.mock("../../src/data/lists", () => ({
@@ -58,7 +58,7 @@ vi.mock("../../src/data/wishes", () => ({ readDueWishes: async () => phone.wishe
 
 const { cancelReminders, disableReminders, enableReminders, followReminderTaps, notifyPriceDrops, remindersAllowed, replanReminders } = await import("../../src/services/reminders.native");
 const { saveShoppingDay } = await import("../../src/services/reminder-preferences");
-const { addDaysISO, todayISO } = await import("../../src/domain/dates");
+const { addDaysISO, todayISO } = await import("../../src/kit/domain/dates");
 
 beforeEach(() => {
   calls.length = 0;

@@ -4,7 +4,7 @@
  * code leaves the phone (`docs/PRIVACY.md`).
  */
 
-import type { NewPhoto } from "../data/photos";
+import type { NewPhoto } from "../kit/data/photos";
 import { NOTE_MAX } from "../domain/items";
 
 export interface ScannedProduct {

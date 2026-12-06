@@ -2,16 +2,16 @@
 
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
-import { getDb, getSqliteAsync } from "../db/client";
-import { deleteRows, editRow, findLiveRow, fromDbShape, nowIso, readLiveRow, writeRows, type RowSnapshot, type RowWrite, type RowsWritten } from "../db/mutations";
-import { lists, photos, wishLinks, wishes } from "../db/schema";
-import { isISODate, type ISODate } from "../domain/dates";
+import { getDb, getSqliteAsync } from "../kit/db/client";
+import { deleteRows, editRow, findLiveRow, fromDbShape, nowIso, readLiveRow, writeRows, type RowSnapshot, type RowWrite, type RowsWritten } from "../kit/db/mutations";
+import { lists, photos, wishLinks, wishes } from "../parts/schema";
+import { isISODate, type ISODate } from "../kit/domain/dates";
 import { itemNameFrom, knownFrom, noteFrom, type KnownProduct } from "../domain/items";
 import { lookOf, type ListLook } from "../domain/lists";
 import type { WatchedLink } from "../domain/price-watch";
 import { isPrice } from "../domain/money";
 import { owning, viewing } from "./lists";
-import { photoColumn, type NewPhoto, type PhotoChange } from "./photos";
+import { photoColumn, type NewPhoto, type PhotoChange } from "../kit/data/photos";
 import { PRIORITIES, isNamedByLink, namedShop, linkFrom, linkIn, openTotal, shopOf, sortWishes, type Priority, type Wish } from "../domain/wishes";
 
 export interface Collection extends ListLook {
@@ -251,5 +251,5 @@ export function deleteWishes(ids: readonly string[]): Promise<RowsWritten | null
   return deleteRows("wishes", ids);
 }
 
-export { undoRows as restoreWish } from "../db/mutations";
+export { undoRows as restoreWish } from "../kit/db/mutations";
 

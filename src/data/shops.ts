@@ -5,18 +5,18 @@
  */
 
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, sum } from "drizzle-orm";
-import { getDb, getSqliteAsync } from "../db/client";
+import { getDb, getSqliteAsync } from "../kit/db/client";
 import { deterministicId, naturalKeys } from "../db/ids";
-import { editRow, fromDbShape, nowIso, readLiveRow, writeRows, type RowSnapshot, type RowWrite } from "../db/mutations";
-import { actingUser } from "../db/write-parts";
-import { items, lists, photos, shops } from "../db/schema";
+import { editRow, fromDbShape, nowIso, readLiveRow, writeRows, type RowSnapshot, type RowWrite } from "../kit/db/mutations";
+import { actingUser } from "../parts/write-parts";
+import { items, lists, photos, shops } from "../parts/schema";
 import { foldName } from "../domain/items";
 import { isPrice, spentOn } from "../domain/money";
 import { lookOf, type ListLook } from "../domain/lists";
 import type { Purchase } from "../domain/restock";
 import { openItemId } from "./items";
 import { arrivalRows, arrivalsOf, boughtEntry } from "./pantry";
-import { photoColumn, type NewPhoto } from "./photos";
+import { photoColumn, type NewPhoto } from "../kit/data/photos";
 
 /** A shop wears its list's colour and picture (SPEC 1.8). */
 export interface Shop extends Omit<ListLook, "name"> {

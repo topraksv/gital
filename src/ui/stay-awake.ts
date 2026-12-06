@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { kvSwitch } from "../services/kv";
+import { kvSwitch } from "../kit/services/kv";
 import { stayAwake } from "./screen-hold";
 
 export const stayAwakeAvailable = Platform.OS !== "web";

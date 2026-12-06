@@ -70,7 +70,7 @@ export class FakeCloud {
 
   /**
    * Migration 14: shops and items are keyed by their list too. Written again
-   * rather than imported from `src/sync/rows.ts`, so a key the client gets
+   * rather than imported from `src/kit/sync/rows.ts`, so a key the client gets
    * wrong is one this server does not have.
    */
   private keyColumns(table: string): string[] {

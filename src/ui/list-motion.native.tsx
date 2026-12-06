@@ -20,7 +20,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { SwipeSides, type RowAction } from "./components";
-import { selectionTap } from "./haptics";
+import { selectionTap } from "../kit/ui/haptics";
 import type { RowSwipeProps } from "./list-motion";
 import { iconSize, iconStroke, itemRow, motion, radius, useTheme } from "./theme";
 

@@ -2,7 +2,7 @@
 
 import { formatQuantity, type Unit } from "../domain/items";
 import { formatMinor } from "../domain/money";
-import { dateTimeLabel, shared } from "./shared";
+import { dateTimeLabel, shared } from "../kit/i18n/shared";
 
 const DATE = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 
@@ -28,7 +28,7 @@ export const tr = {
   /** The browser tab, the search result and a shared link's headline: what Gital is for, not its name alone. */
   meta: { title: "Gital · Ne eksik?", social: "Evin alışveriş listesi, hafızası ve istekleri tek yerde." },
   /**
-   * Rotating examples (`src/ui/placeholders.ts`): each pool is written
+   * Rotating examples (`src/kit/ui/placeholders.ts`): each pool is written
    * WITHOUT a prefix, and `example` adds the one "Ör." the app uses, so no
    * field says it twice.
    */

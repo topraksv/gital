@@ -6,7 +6,7 @@ import Mail from "lucide-react-native/icons/mail";
 import Plus from "lucide-react-native/icons/plus";
 import ShoppingBasket from "lucide-react-native/icons/shopping-basket";
 
-import { useSession } from "../../auth/session";
+import { useSession } from "../../kit/auth/session";
 import { useFresh, useLists } from "../../data/hooks";
 import { deleteLists, restoreList, type ListSummary } from "../../data/lists";
 import { setListOrder } from "../../data/settings";
@@ -18,8 +18,8 @@ import { DraggableList, ReorderGrip, SortToggle } from "../../ui/draggable-list"
 import { createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
 import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
-import { useSelection } from "../../ui/selection";
-import { FirstRunTour } from "../../ui/tour";
+import { useSelection } from "../../kit/ui/selection";
+import { FirstRunTour } from "../../kit/ui/tour";
 import { density, font, listCard, motion, spacing, type, useTheme } from "../../ui/theme";
 
 /** Offers waiting on this person (SPEC 1.4); each opens the invitation screen, where it is joined or declined. */

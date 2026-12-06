@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -25,8 +25,8 @@ const { readProducts, setStarred } = await import("../../src/data/products");
 const { createSet, readSets } = await import("../../src/data/sets");
 const { readPantry } = await import("../../src/data/pantry");
 const { isFrozen, readSettings, setAccountFrozen } = await import("../../src/data/settings");
-const { countDataReset, resetData } = await import("../../src/data/reset");
-const { HELD_HINT, heldScopes } = await import("../../src/data/reset-parts");
+const { countDataReset, resetData } = await import("../../src/kit/data/reset");
+const { HELD_HINT, heldScopes } = await import("../../src/parts/reset-parts");
 const { tr } = await import("../../src/i18n/tr");
 const { migratedDatabase } = await import("../helpers");
 

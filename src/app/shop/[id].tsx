@@ -11,9 +11,9 @@ import { formatMinorInput, readPrice } from "../../domain/money";
 import { tr } from "../../i18n/tr";
 import { ArrivalScope, CheckMark, IconButton, ItemLabel, Missing, ReadFailed, Screen, SlideUp, cardEdge, type ShownItem } from "../../ui/components";
 import { PriceField } from "../../ui/calculator";
-import { PhotoField } from "../../ui/photo-field";
-import { appError } from "../../ui/dialog";
-import { selectionTap } from "../../ui/haptics";
+import { PhotoField } from "../../kit/ui/photo-field";
+import { appError } from "../../kit/ui/dialog";
+import { selectionTap } from "../../kit/ui/haptics";
 import { useShare } from "../../ui/members-sheet";
 import { controlSize, density, motion, spacing, type, useTheme } from "../../ui/theme";
 

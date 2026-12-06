@@ -2,12 +2,12 @@
 
 import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
-import { getDb } from "../db/client";
-import { deleteRows, editRow, readLiveRow, writeRows, type RowsWritten } from "../db/mutations";
-import { actingUser } from "../db/write-parts";
-import { items, lists, settings, type ListKind } from "../db/schema";
+import { getDb } from "../kit/db/client";
+import { deleteRows, editRow, readLiveRow, writeRows, type RowsWritten } from "../kit/db/mutations";
+import { actingUser } from "../parts/write-parts";
+import { items, lists, settings, type ListKind } from "../parts/schema";
 import { LIST_COLORS, LIST_ICONS, LIST_ORDER, iconForName, inOwnOrder, knownOf, lookOf, type ListLook } from "../domain/lists";
-import { nameFrom } from "../domain/names";
+import { nameFrom } from "../kit/domain/names";
 
 export interface ListSummary extends ListLook {
   id: string;
@@ -83,5 +83,5 @@ export function deleteLists(ids: readonly string[]): Promise<RowsWritten | null>
   return deleteRows("lists", ids);
 }
 
-export { undoRows as restoreList } from "../db/mutations";
+export { undoRows as restoreList } from "../kit/db/mutations";
 

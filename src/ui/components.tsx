@@ -5,21 +5,21 @@ import type { LucideIcon } from "lucide-react-native";
 import { alpha, circle, controlSize, density, font, iconSize, iconStroke, illustrationShare, itemRow, LIST_HUES, listCard, motion, offset, radius, spacing, strike, tileRadius, type, useTheme } from "./theme";
 import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { Press } from "./press";
+import { Press } from "../kit/ui/press";
 import { tr } from "../i18n/tr";
-import { interactionBleed, interactionSurface } from "./interaction";
+import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
 import type { ListColor, ListIcon } from "../domain/lists";
 import { type Aisle, pictureOf, type ProductPicture } from "../domain/catalogue";
-import { initialOf, tileTone } from "../domain/names";
+import { initialOf, tileTone } from "../kit/domain/names";
 import { LIST_PICTURES } from "./list-look";
 import { PRODUCT_IMAGES } from "./product-pictures";
 import { foldName, formatQuantity, type ItemChange } from "../domain/items";
 import { formatMinor } from "../domain/money";
-import { useReducedMotion } from "./motion";
-import { webKeys } from "./keys";
-import { CheckMark, ScopePainted, SectionHeader, TextField, Toggle, cardEdge } from "./kit/components";
+import { useReducedMotion } from "../kit/ui/motion";
+import { webKeys } from "../kit/ui/keys";
+import { CheckMark, ScopePainted, SectionHeader, TextField, Toggle, cardEdge } from "../kit/ui/components";
 
-export * from "./kit/components";
+export * from "../kit/ui/components";
 
 /**
  * Where things arrive. An entrance mounted with the scope came with the screen
@@ -364,7 +364,7 @@ function useRowPress(onLongPress: (() => void) | undefined): object {
 /**
  * A row card's leading half: its tile and text, opening the thing's panel. A
  * plain Pressable, since shrinking half a card opens a gap at its edge
- * (`src/ui/press.tsx`); it takes the card's left corners, so a press fill and
+ * (`src/kit/ui/press.tsx`); it takes the card's left corners, so a press fill and
  * the focus ring follow them rather than being cut.
  */
 // `disabled` is a viewer's row on a shared list (SPEC 1.4): read, never changed.

@@ -7,10 +7,10 @@
 
 import { and, asc, count, desc, eq, gt, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { getDb } from "../db/client";
-import { editRow, nowIso, readLiveRow, writeRows } from "../db/mutations";
-import { items, listMembers, type MemberRole } from "../db/schema";
-import { initialOf } from "../domain/names";
+import { getDb } from "../kit/db/client";
+import { editRow, nowIso, readLiveRow, writeRows } from "../kit/db/mutations";
+import { items, listMembers, type MemberRole } from "../parts/schema";
+import { initialOf } from "../kit/domain/names";
 
 export interface Member {
   id: string;

@@ -3,21 +3,21 @@ import { Platform, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import LogIn from "lucide-react-native/icons/log-in";
 
-import { useSession } from "../auth/session";
+import { useSession } from "../kit/auth/session";
 import { useCollections, useLists, useMemberName, usePantry } from "../data/hooks";
 import type { PantryItem } from "../data/pantry";
 import { setMemberName } from "../data/settings";
-import { NAME_MAX } from "../domain/names";
+import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { pantryToBring, syncNow } from "../sync/engine";
 import { acceptInvite, answerOffer, inviteFromPage, inviteTokenFrom, peekInvite, useOffers, type InvitePeek, type ListOffer } from "../sync/sharing";
 import { Body, Button, ChoiceTile, Notice, Screen, TextField } from "../ui/components";
-import { appError } from "../ui/dialog";
-import { successNotice } from "../ui/haptics";
-import { radioGroupKeys } from "../ui/keys";
-import { navigateBack } from "../ui/navigation";
+import { appError } from "../kit/ui/dialog";
+import { successNotice } from "../kit/ui/haptics";
+import { radioGroupKeys } from "../kit/ui/keys";
+import { navigateBack } from "../kit/ui/navigation";
 import { controlSize, spacing } from "../ui/theme";
-import { showNotice } from "../ui/undo";
+import { showNotice } from "../kit/ui/undo";
 
 type Joined = { id: string; kind: InvitePeek["kind"] };
 type Peeked = Awaited<ReturnType<typeof peekInvite>>;

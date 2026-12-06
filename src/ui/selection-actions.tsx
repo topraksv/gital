@@ -15,13 +15,13 @@ import X from "lucide-react-native/icons/x";
 import { deleteLists, restoreList } from "../data/lists";
 import { tr } from "../i18n/tr";
 import { IconButton, LinkCard, SlideUp } from "./components";
-import { appError } from "./dialog";
-import { mediumTap } from "./haptics";
-import { RowMotion } from "./layout-motion";
+import { appError } from "../kit/ui/dialog";
+import { mediumTap } from "../kit/ui/haptics";
+import { RowMotion } from "../kit/ui/layout-motion";
 import { RowSwipe } from "./list-motion";
-import { navigateBack } from "./navigation";
-import type { Selection } from "./selection";
-import { showUndo } from "./undo";
+import { navigateBack } from "../kit/ui/navigation";
+import type { Selection } from "../kit/ui/selection";
+import { showUndo } from "../kit/ui/undo";
 import { motion, spacing } from "./theme";
 
 /** The header a selection takes over: the count, and select all, delete and cancel as icon buttons, so a narrow header keeps the count its room. */

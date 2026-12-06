@@ -12,7 +12,7 @@ import { productFromPage, type PageProduct } from "../domain/product-page";
 // The extension's product reader, as the price search injects it: one reader for every page (SPEC 7.2, 7.9).
 import { readerScript } from "./price-search.native";
 import { isUnread, linkFrom, type Wish } from "../domain/wishes";
-import { photoFromWeb } from "./photo-take";
+import { photoFromWeb } from "../kit/ui/photo-take";
 import { pageReader } from "./theme";
 
 interface Job {

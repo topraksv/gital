@@ -7,16 +7,16 @@ import Pencil from "lucide-react-native/icons/pencil";
 
 import { createList, editList } from "../data/lists";
 import { LIST_COLORS, LIST_ICONS, type ListColor, type ListIcon, type ListLook } from "../domain/lists";
-import { NAME_MAX } from "../domain/names";
+import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "./accessibility";
+import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Body, Button, IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf } from "./components";
-import { Actions, DialogShell, appError, appPrompt } from "./dialog";
-import { selectionTap } from "./haptics";
+import { Actions, DialogShell, appError, appPrompt } from "../kit/ui/dialog";
+import { selectionTap } from "../kit/ui/haptics";
 import { borderWidth, circle, iconSize, iconStroke, listSheet, spacing, tileRadius, useTheme } from "./theme";
-import { Press } from "./press";
-import { confirmDiscard, useDraftDirty } from "./dirty-exit";
-import { radioGroupKeys } from "./keys";
+import { Press } from "../kit/ui/press";
+import { confirmDiscard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { radioGroupKeys } from "../kit/ui/keys";
 
 // The ring and a gap as wide as it, inside the cell.
 const TILE = listSheet.cell - 4 * borderWidth.selected;

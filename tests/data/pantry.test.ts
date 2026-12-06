@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
 
-vi.mock("../../src/db/client", async () => {
+vi.mock("../../src/kit/db/client", async () => {
   const { sqliteClientMock } = await import("../helpers");
   return sqliteClientMock(() => harness.db!);
 });
@@ -21,7 +21,7 @@ const { finishShop, reopenShop } = await import("../../src/data/shops");
 const { createList, deleteLists, editList } = await import("../../src/data/lists");
 const { finishPantryItem, readLasted, readPantry, removePantryItems, reorderPantry, setExpiry, setStock, stockPantry, takeSome, undoFinish } = await import("../../src/data/pantry");
 const { parseEntry } = await import("../../src/domain/items");
-const { setActor } = await import("../../src/db/write-parts");
+const { setActor } = await import("../../src/parts/write-parts");
 const { migratedDatabase } = await import("../helpers");
 
 const T0 = new Date("2026-09-26T10:00:00.000Z");

@@ -15,7 +15,7 @@ import { Platform } from "react-native";
 import { getStringAsync, hasUrlAsync } from "expo-clipboard";
 
 import { linkIn } from "../domain/wishes";
-import { kv } from "./kv";
+import { kv } from "../kit/services/kv";
 
 /** What to offer: the link when the phone let it be read, `null` when it is for the person to paste. */
 export interface ClipboardOffer {
