@@ -26,7 +26,7 @@ import { confirmDiscard, useDraftDirty } from "./dirty-exit";
 import { selectionTap } from "./haptics";
 import { controlSize, itemPanel, spacing, type, useTheme } from "./theme";
 import { radioGroupKeys } from "./keys";
-import { PanelPart } from "./list-motion";
+import { PanelPart } from "./layout-motion";
 import { PhotoField } from "./photo-field";
 
 type ListChoice = { id: string; name: string };

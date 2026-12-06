@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { APP, NAME } from "../../src/identity";
 import { appStoreMajor, appVersionOf, entryOf, greenRun, mutationProven, openRuns, otaRecord, titleOf } from "../../scripts/check-published.mjs";
 
 const root = join(import.meta.dirname, "../..");
@@ -38,7 +39,7 @@ describe("check-published", () => {
   });
 
   it("reads the entry bundle a shell under the site's base references", () => {
-    const html = '<script src="/gital/_expo/static/js/web/entry-4daa5bb8e8ad49f6911813b0513df45f.js" defer></script>';
+    const html = `<script src="/${APP}/_expo/static/js/web/entry-4daa5bb8e8ad49f6911813b0513df45f.js" defer></script>`;
     expect(entryOf(html)).toBe("/_expo/static/js/web/entry-4daa5bb8e8ad49f6911813b0513df45f.js");
     expect(entryOf("<html></html>")).toBeNull();
   });
@@ -46,8 +47,8 @@ describe("check-published", () => {
   // The browser shows the first <title>; Expo Router's head writes an empty
   // one before the shell's unless a screen gives it one.
   it("reads the title a browser shows, the first in the document", () => {
-    expect(titleOf('<title data-rh="true">Gital · Ne eksik?</title><title>Gital</title>')).toBe("Gital · Ne eksik?");
-    expect(titleOf('<title data-rh="true"></title><title>Gital</title>')).toBe("");
+    expect(titleOf(`<title data-rh="true">${NAME} · Ne eksik?</title><title>${NAME}</title>`)).toBe(`${NAME} · Ne eksik?`);
+    expect(titleOf(`<title data-rh="true"></title><title>${NAME}</title>`)).toBe("");
     expect(titleOf("<html></html>")).toBeNull();
   });
 
@@ -102,9 +103,9 @@ describe("check-published", () => {
   // Expo embeds the app config as an escaped JSON string, beside libraries
   // that declare versions of their own.
   it("reads the version of the object that carries the app's slug", () => {
-    const bundle = String.raw`x={\"name\":\"lib\",\"version\":\"9.9.9\"};y="{\"name\":\"Gital\",\"slug\":\"gital\",\"version\":\"1.2.0\"}"`;
-    expect(appVersionOf(bundle, "gital")).toBe("1.2.0");
-    expect(appVersionOf("{}", "gital")).toBeNull();
+    const bundle = String.raw`x={\"name\":\"lib\",\"version\":\"9.9.9\"};y="{\"name\":\"${NAME}\",\"slug\":\"${APP}\",\"version\":\"1.2.0\"}"`;
+    expect(appVersionOf(bundle, APP)).toBe("1.2.0");
+    expect(appVersionOf("{}", APP)).toBeNull();
     expect(() => appVersionOf(bundle, "gi.tal")).toThrow();
   });
 });
@@ -113,7 +114,7 @@ const budgetRoots: string[] = [];
 const budgetScript = join(root, "scripts/check-web-budget.mjs");
 
 function fixture(bundle = "console.log('ok');") {
-  const root = mkdtempSync(join(tmpdir(), "gital-web-budget-"));
+  const root = mkdtempSync(join(tmpdir(), `${APP}-web-budget-`));
   budgetRoots.push(root);
   const js = join(root, "_expo", "static", "js", "web");
   mkdirSync(js, { recursive: true });

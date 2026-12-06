@@ -1,6 +1,6 @@
 /**
- * A photo is taken from the camera or the library and stored shrunk (SPEC
- * 8.2): its longest edge at most PHOTO_EDGE, a thumbnail beside it, both as
+ * A photo is taken from the camera or the library and stored shrunk: its
+ * longest edge at most PHOTO_EDGE, a thumbnail beside it, both as
  * the JPEG data URIs `src/data/photos.ts` accepts.
  */
 

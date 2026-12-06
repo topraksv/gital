@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { APP } from "../../src/identity";
+
 const harness = vi.hoisted(() => {
   const callbacks: ((event: string, session: unknown) => void)[] = [];
   const client = {
@@ -79,21 +81,21 @@ describe("the Supabase clients", () => {
     expect(seen).toEqual([["SIGNED_IN", session]]);
   });
 
-  it("gives live lists the project and the session's current token, or none signed out", async () => {
+  it("gives the live socket the project, its key and the session's token, and nothing without a project", async () => {
     const { realtimeAccess } = await load();
-    const access = realtimeAccess();
-    expect(access).toMatchObject({ url: "https://example.supabase.co", apiKey: "publishable-test-key" });
-    await expect(access!.accessToken()).resolves.toBeNull();
-    harness.client.auth.getSession.mockResolvedValueOnce({ data: { session: { access_token: "token-a" } } });
-    await expect(access!.accessToken()).resolves.toBe("token-a");
+    const access = realtimeAccess()!;
+    expect([access.url, access.apiKey]).toEqual(["https://example.supabase.co", "publishable-test-key"]);
+    expect(await access.accessToken(), "signed out").toBeNull();
+    harness.client.auth.getSession.mockResolvedValueOnce({ data: { session: { access_token: "jwt" } } });
+    expect(await access.accessToken()).toBe("jwt");
+    expect((await load({})).realtimeAccess()).toBeNull();
   });
 
   it("offers no client when the project is not configured", async () => {
     for (const env of [{}, { url: "https://example.supabase.co" }, { key: "publishable-test-key" }]) {
-      const { createClient, createRecoveryClient, getSupabase, isSupabaseConfigured, realtimeAccess } = await load(env);
+      const { createClient, createRecoveryClient, getSupabase, isSupabaseConfigured } = await load(env);
       expect(isSupabaseConfigured, JSON.stringify(env)).toBe(false);
       expect(getSupabase()).toBeNull();
-      expect(realtimeAccess()).toBeNull();
       expect(createRecoveryClient()).toBeNull();
       expect(createClient).not.toHaveBeenCalled();
     }
@@ -103,13 +105,13 @@ describe("the Supabase clients", () => {
    * supabase-js mirrors a persisted session to every tab over a
    * BroadcastChannel named after its storage key, and opens that channel only
    * for a persisted session — so this keeps the account a reset code belongs
-   * to out of the tab already running Gital.
+   * to out of the tab already running the app.
    */
   it("redeems reset codes on a client whose session never leaves the tab", async () => {
     const { createClient, createRecoveryClient } = await load();
     expect(createRecoveryClient()).toBe(harness.client);
     expect(createClient).toHaveBeenCalledWith("https://example.supabase.co", "publishable-test-key", {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit", storageKey: "gital-password-recovery" },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit", storageKey: `${APP}-password-recovery` },
     });
   });
 });

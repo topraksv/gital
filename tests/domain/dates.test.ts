@@ -14,6 +14,14 @@ describe("dates", () => {
     expect(isISODate(null)).toBe(false);
   });
 
+  it("holds every edge of a day: the first year, month and day, the last month, and nothing around the date", () => {
+    expect(["0001-01-01", "2026-12-31", "2026-01-31"].map(isISODate)).toEqual([true, true, true]);
+    expect(["0000-01-01", "2026-00-10", "2026-01-00", "2026-04-31", "x2026-01-01", "12026-01-01", "2026-01-011", "2026-01-01 ", "2026-1-01"].map(isISODate)).toEqual(
+      Array(9).fill(false),
+    );
+    expect(isISODate({ toString: () => "2026-01-01" })).toBe(false);
+  });
+
   it("takes today on the device's own calendar", () => {
     expect(todayISO(new Date(2026, 8, 26, 23, 59))).toBe("2026-09-26");
   });

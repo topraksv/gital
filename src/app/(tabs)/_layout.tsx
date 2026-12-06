@@ -1,23 +1,13 @@
 import { Tabs } from "expo-router/js-tabs";
-import Heart from "lucide-react-native/icons/heart";
-import ListChecks from "lucide-react-native/icons/list-checks";
-import ReceiptTurkishLira from "lucide-react-native/icons/receipt-turkish-lira";
-import Refrigerator from "lucide-react-native/icons/refrigerator";
 import Settings from "lucide-react-native/icons/settings";
-import type { LucideIcon } from "lucide-react-native";
 
 import { tr } from "../../i18n/tr";
 import { selectionTapIfChanged } from "../../ui/haptics";
+import { TABS } from "../../ui/screen-parts";
 import { TabBar } from "../../ui/tab-bar";
 import { useTheme } from "../../ui/theme";
 
-const TABS: readonly { name: string; title: string; Icon: LucideIcon }[] = [
-  { name: "index", title: tr.tabs.lists, Icon: ListChecks },
-  { name: "pantry", title: tr.tabs.pantry, Icon: Refrigerator },
-  { name: "wishes", title: tr.tabs.wishes, Icon: Heart },
-  { name: "history", title: tr.tabs.history, Icon: ReceiptTurkishLira },
-  { name: "settings", title: tr.tabs.settings, Icon: Settings },
-];
+const ALL_TABS = [...TABS, { name: "settings", title: tr.tabs.settings, Icon: Settings }];
 
 export default function TabsLayout() {
   const { palette } = useTheme();
@@ -38,7 +28,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: palette.background },
       }}
     >
-      {TABS.map(({ name, title, Icon }) => (
+      {ALL_TABS.map(({ name, title, Icon }) => (
         <Tabs.Screen
           key={name}
           name={name}

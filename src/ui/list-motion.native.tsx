@@ -1,8 +1,5 @@
 /**
- * A row that makes room and closes its own gap.
- * `LinearTransition` animates the positions the layout pass computes anyway,
- * so a tick carries the row down to the basket and a delete shows which gap
- * closed, for the cost of a worklet rather than a re-render.
+ * A row that swipes, and the root gesture-handler reads touches under.
  *
  * `ReduceMotion.System` is not optional: a Reanimated animation does not ask
  * `useReducedMotion`, so without it this would be the one motion that ignores
@@ -13,10 +10,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
-  FadeIn,
-  FadeOut,
-  LayoutAnimationConfig,
-  LinearTransition,
   ReduceMotion,
   useAnimatedReaction,
   useAnimatedStyle,
@@ -30,43 +23,6 @@ import { SwipeSides, type RowAction } from "./components";
 import { selectionTap } from "./haptics";
 import type { RowSwipeProps } from "./list-motion";
 import { iconSize, iconStroke, itemRow, motion, radius, useTheme } from "./theme";
-
-export function RowMotion({ children }: { children: ReactNode }) {
-  return (
-    <Animated.View
-      layout={LinearTransition.duration(motion.standard).reduceMotion(ReduceMotion.System)}
-      exiting={FadeOut.duration(motion.feedback).reduceMotion(ReduceMotion.System)}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-/**
- * A panel that changes size as a row inside it comes or goes: it slides to
- * its new height rather than jumping, and nothing inside fades in on the
- * first draw, only when it arrives later.
- */
-export function PanelMotion({ children }: { children: ReactNode }) {
-  return (
-    <LayoutAnimationConfig skipEntering>
-      <Animated.View layout={LinearTransition.duration(motion.standard).reduceMotion(ReduceMotion.System)}>{children}</Animated.View>
-    </LayoutAnimationConfig>
-  );
-}
-
-/** A part of a panel: one that `appears` fades in and out, and every part slides to make room. */
-export function PanelPart({ children, appears = false }: { children: ReactNode; appears?: boolean }) {
-  return (
-    <Animated.View
-      layout={LinearTransition.duration(motion.standard).reduceMotion(ReduceMotion.System)}
-      entering={appears ? FadeIn.duration(motion.standard).reduceMotion(ReduceMotion.System) : undefined}
-      exiting={appears ? FadeOut.duration(motion.feedback).reduceMotion(ReduceMotion.System) : undefined}
-    >
-      {children}
-    </Animated.View>
-  );
-}
 
 /** Gesture-handler reads touches only under this root; mounted once, above the router. */
 export function GestureRoot({ children }: { children: ReactNode }) {

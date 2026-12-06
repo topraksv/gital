@@ -33,10 +33,23 @@ import { Actions, DialogShell, appConfirm, appError } from "./dialog";
 import { selectionTap } from "./haptics";
 import { navigateBack } from "./navigation";
 import { Press } from "./press";
-import { inviteWordFits } from "./responsive";
 import { interactionSurface } from "./interaction";
 import { controlSize, iconSize, iconStroke, itemRow, radius, spacing, type, useTheme } from "./theme";
 import { clearUndo, showNotice } from "./undo";
+
+/**
+ * From where a record's header holds the word "Davet et" beside the invite
+ * mark (about 50 px more), measured in the browser on 2026-10-02: a list's six
+ * controls leave 0 px free at 360, 20 at 390 and 60 at 430; a collection's
+ * four, its order labelled, leave about 75 at 390. Kiler's has room at 360.
+ * Measured at the system's text size: a larger one grows the words and not the
+ * marks, so the width is read in its units, which errs toward the mark alone.
+ */
+const INVITE_WORD_WIDTH = { list: 430, collection: 390, household: 360 } as const;
+
+function inviteWordFits(viewport: { width: number; fontScale: number }, header: keyof typeof INVITE_WORD_WIDTH): boolean {
+  return viewport.width / Math.max(1, viewport.fontScale) >= INVITE_WORD_WIDTH[header];
+}
 
 /** This person's part in a list: a viewer reads it and changes nothing (SPEC 1.4). */
 export function useShare(listId: string) {

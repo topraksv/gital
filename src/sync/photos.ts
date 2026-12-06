@@ -1,13 +1,15 @@
 /**
- * Photos beside the rows (SPEC 8.2): each is two JPEGs
- * in the private `photos` bucket, `<photo id>/full.jpg` and `…/thumb.jpg`,
- * which whoever can read a row naming it may read. A photo is never edited —
- * a new one is a new id — so each is sent once and fetched once.
+ * Photos beside the rows (`docs/ARCHITECTURE.md` "A photo is two shrunk
+ * copies in a local table, mirrored to Storage"): each is two JPEGs in
+ * the private `photos` bucket, `<photo id>/full.jpg` and `…/thumb.jpg`, which
+ * whoever can read a row naming it may read. A photo is never edited — a new
+ * one is a new id — so each is sent once and fetched once.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getTableColumns } from "drizzle-orm";
 import { getSqliteAsync } from "../db/client";
-import type { SyncedTableName } from "../db/schema";
+import { FILE_TABLES, SYNCED_TABLES, type SyncedTableName } from "../db/schema";
 import { nowIso } from "../db/mutations";
 import { isUuidShaped } from "./merge-policy";
 import { SessionEpochCancelledError } from "./session-epoch";
@@ -19,36 +21,115 @@ const SIZES = [
   ["thumb", "thumb"],
 ] as const;
 
-/** The tables whose rows name a photo: an item, a wish, a shop's receipt. */
-export const PHOTO_TABLES: ReadonlySet<SyncedTableName> = new Set(["items", "wishes", "shops"]);
+const columnsOf = (table: SyncedTableName) => new Set(Object.values(getTableColumns(SYNCED_TABLES[table])).map((column) => column.name));
+
+/** The tables whose rows name a photo: those with a `photo_id`, read from the schema rather than listed again. */
+export const PHOTO_TABLES: ReadonlySet<SyncedTableName> = new Set((Object.keys(SYNCED_TABLES) as SyncedTableName[]).filter((table) => columnsOf(table).has("photo_id")));
 
 /** The photos a live row of those tables names. */
 const NAMED = [...PHOTO_TABLES].map((table) => `SELECT photo_id FROM ${table} WHERE deleted_at IS NULL`).join(" UNION ");
 
 /** Photos Storage answered for with no file, not asked again until the next launch. */
 const unavailable = new Set<string>();
+/**
+ * Photos and document files Storage refused for good, by id, while this
+ * launch runs. The row's screen says so; "Bekleyen Kayıtlar" keeps
+ * the clue across launches (`setAside`).
+ */
+const refused = new Set<string>();
+const heard = new Set<() => void>();
+
+export function refuse(id: string): void {
+  refused.add(id);
+  for (const listener of heard) listener();
+}
+
+function unrefuse(id: string): void {
+  refused.delete(id);
+  for (const listener of heard) listener();
+}
+
+/** The local tables holding a file's bytes (`FILE_TABLES`); a refused one's clue names its table. */
+export type FileTable = (typeof FILE_TABLES)[number];
 
 /**
- * A photo Storage refused for good waits aside as a refused row does, under
- * "Bekleyen Kayıtlar": counted there and not here, never offered again until
- * that screen retries it, and given up there. Its clue's `outbox_id` is below
- * zero, since no outbox event made it, and unique as the column asks.
+ * A file Storage refused for good waits aside as a refused row does, under
+ * "Bekleyen Kayıtlar": counted there and not as unsent, never offered again
+ * until that screen retries it, and given up there. Its clue's `outbox_id` is
+ * below zero, since no outbox event made it, and unique as the column asks.
  */
-const ASIDE = "SELECT row_id FROM sync_dead_letters WHERE table_name = 'photos'";
+export const aside = (table: FileTable) => `SELECT row_id FROM sync_dead_letters WHERE table_name = '${table}'`;
 
-function bytesOf(dataUri: string): Uint8Array {
+export async function setAside(table: FileTable, id: string, subject: string | null): Promise<void> {
+  refuse(id);
+  const sqlite = await getSqliteAsync();
+  await sqlite.runAsync(
+    `INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at)
+     SELECT * FROM (SELECT MIN(0, COALESCE(MIN(outbox_id), 0)) - 1, ?, ?, ?, 'refused', ? FROM sync_dead_letters)
+      WHERE NOT EXISTS (SELECT 1 FROM sync_dead_letters WHERE table_name = ? AND row_id = ?)`,
+    [table, id, JSON.stringify(subject == null ? {} : { name: subject }), nowIso(), table, id],
+  );
+}
+
+/**
+ * A clue whose file no live row names, or that Storage holds after all, asks
+ * the person about nothing, yet would keep sign-out waiting on it. `named` is
+ * the ids a live row names.
+ */
+export async function forgetStaleClues(table: FileTable, named: string): Promise<void> {
+  const sqlite = await getSqliteAsync();
+  await sqlite.runAsync(
+    `DELETE FROM sync_dead_letters WHERE table_name = ?
+       AND row_id NOT IN (SELECT id FROM ${table} WHERE uploaded_at IS NULL AND id IN (${named}))`,
+    [table],
+  );
+}
+
+/** A relaunch empties `refused`; the clues still waiting say which rows to mark again. */
+export async function rememberRefused(): Promise<void> {
+  const sqlite = await getSqliteAsync();
+  const letters = await sqlite.getAllAsync<{ row_id: string }>(
+    `SELECT row_id FROM sync_dead_letters WHERE table_name IN (${FILE_TABLES.map((table) => `'${table}'`).join(", ")})`,
+  );
+  for (const { row_id } of letters) refuse(row_id);
+}
+
+/** Retried from "Bekleyen Kayıtlar": false when the device no longer holds it. The next sync offers it again. */
+export async function offerAgain(table: FileTable, id: string): Promise<boolean> {
+  const sqlite = await getSqliteAsync();
+  if (!(await sqlite.getFirstAsync(`SELECT 1 FROM ${table} WHERE id = ?`, [id]))) return false;
+  unrefuse(id);
+  return true;
+}
+
+/** Given up from "Bekleyen Kayıtlar": kept on this device and never offered again, as a dismissed row is never resent. */
+export async function giveUp(table: FileTable, id: string): Promise<void> {
+  const sqlite = await getSqliteAsync();
+  await sqlite.runAsync(`UPDATE ${table} SET uploaded_at = ? WHERE id = ? AND uploaded_at IS NULL`, [nowIso(), id]);
+}
+
+export const refusedFiles = {
+  has: (id: string) => refused.has(id),
+  subscribe(listener: () => void): () => void {
+    heard.add(listener);
+    return () => heard.delete(listener);
+  },
+};
+
+/** A data URI's bytes, or bare base64's. */
+export function bytesOf(dataUri: string): Uint8Array {
   const binary = atob(dataUri.slice(dataUri.indexOf(",") + 1));
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-function base64Of(bytes: Uint8Array): string {
+export function base64Of(bytes: Uint8Array): string {
   let binary = "";
   for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
   return btoa(binary);
 }
 
 /** React Native's Blob has no `arrayBuffer`; its FileReader does the same work natively. */
-function base64OfBlob(blob: Blob): Promise<string> {
+export function base64OfBlob(blob: Blob): Promise<string> {
   if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer().then((buffer) => base64Of(new Uint8Array(buffer)));
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -59,14 +140,14 @@ function base64OfBlob(blob: Blob): Promise<string> {
 
 /**
  * A row's photo is drawn as an image source, and the file came from whoever
- * shared the list: only a JPEG — FF D8 FF, `/9j/` in base64 — becomes one.
+ * wrote the row: only a JPEG — FF D8 FF, `/9j/` in base64 — becomes one.
  * Both readers above give base64 alone, so the prefix is the whole check.
  */
 function jpegDataUri(base64: string): string | null {
   return base64.startsWith("/9j/") ? `data:image/jpeg;base64,${base64}` : null;
 }
 
-function checkActive(signal: AbortSignal): void {
+export function checkActive(signal: AbortSignal): void {
   if (signal.aborted) throw new SessionEpochCancelledError();
 }
 
@@ -103,48 +184,30 @@ async function sendPhoto(supabase: SupabaseClient, photo: { id: string; data: st
  */
 export async function sendPendingPhotos(supabase: SupabaseClient, signal: AbortSignal): Promise<void> {
   const sqlite = await getSqliteAsync();
-  // A clue whose photo no live row names, or that Storage holds after all,
-  // asks the person about nothing, yet would keep sign-out waiting on it.
-  await sqlite.runAsync(
-    `DELETE FROM sync_dead_letters WHERE table_name = 'photos'
-       AND row_id NOT IN (SELECT id FROM photos WHERE uploaded_at IS NULL AND id IN (${NAMED}))`,
-  );
+  await forgetStaleClues("photos", NAMED);
   const pending = await sqlite.getAllAsync<{ id: string; data: string; thumb: string }>(
-    `SELECT id, data, thumb FROM photos WHERE uploaded_at IS NULL AND id IN (${NAMED}) AND id NOT IN (${ASIDE})`,
+    `SELECT id, data, thumb FROM photos WHERE uploaded_at IS NULL AND id IN (${NAMED}) AND id NOT IN (${aside("photos")})`,
   );
   // Every id here is the device's own, or one a fetch below checked.
   for (const photo of pending) {
     if (await sendPhoto(supabase, photo, signal)) await sqlite.runAsync("UPDATE photos SET uploaded_at = ? WHERE id = ?", [nowIso(), photo.id]);
-    else await setAside(photo.id);
+    else {
+      const named = SUBJECT ? await sqlite.getFirstAsync<{ name: string }>(SUBJECT, SUBJECT_TABLES.map(() => photo.id)) : null;
+      await setAside("photos", photo.id, named?.name ?? null);
+    }
   }
 }
 
-/** The name of a live item or wish showing the photo, so the screen can say whose it is; a receipt has none. */
-const SUBJECT = "SELECT name FROM items WHERE photo_id = ? AND deleted_at IS NULL UNION ALL SELECT name FROM wishes WHERE photo_id = ? AND deleted_at IS NULL";
-
-async function setAside(id: string): Promise<void> {
-  const sqlite = await getSqliteAsync();
-  const named = await sqlite.getFirstAsync<{ name: string }>(SUBJECT, [id, id]);
-  await sqlite.runAsync(
-    `INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at)
-     SELECT * FROM (SELECT MIN(0, COALESCE(MIN(outbox_id), 0)) - 1, 'photos', ?, ?, 'refused', ? FROM sync_dead_letters)
-      WHERE NOT EXISTS (SELECT 1 FROM sync_dead_letters WHERE table_name = 'photos' AND row_id = ?)`,
-    [id, JSON.stringify(named ? { name: named.name } : {}), nowIso(), id],
-  );
-}
+/** The name of a live row showing the photo, so the screen can say whose it is: from each photo table with a `name`. */
+const SUBJECT_TABLES = [...PHOTO_TABLES].filter((table) => columnsOf(table).has("name"));
+const SUBJECT = SUBJECT_TABLES.map((table) => `SELECT name FROM ${table} WHERE photo_id = ? AND deleted_at IS NULL`).join(" UNION ALL ");
 
 /** Photos a live row names that Storage does not have, and none waits aside: this device holds the only copy. */
 export async function unsentPhotoCount(): Promise<number> {
   const sqlite = await getSqliteAsync();
   return (await sqlite.getFirstAsync<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM photos WHERE uploaded_at IS NULL AND id IN (${NAMED}) AND id NOT IN (${ASIDE})`,
+    `SELECT COUNT(*) AS n FROM photos WHERE uploaded_at IS NULL AND id IN (${NAMED}) AND id NOT IN (${aside("photos")})`,
   ))!.n;
-}
-
-/** Given up from "Bekleyen Kayıtlar": kept on this device and never offered again, as a dismissed row is never resent. */
-export async function giveUpPhoto(id: string): Promise<void> {
-  const sqlite = await getSqliteAsync();
-  await sqlite.runAsync("UPDATE photos SET uploaded_at = ? WHERE id = ? AND uploaded_at IS NULL", [nowIso(), id]);
 }
 
 async function download(supabase: SupabaseClient, path: string): Promise<string | null> {
@@ -152,7 +215,7 @@ async function download(supabase: SupabaseClient, path: string): Promise<string 
   if (error) {
     // A 4xx is Storage answering: not there, or not this person's to read. A
     // network failure carries the field too, left undefined.
-    if (error.status != null && error.status < 500) return null;
+    if ((error.status ?? 500) < 500) return null;
     throw new Error(`photo download: ${error.message}`);
   }
   return jpegDataUri(await base64OfBlob(data));
@@ -178,7 +241,7 @@ export async function fetchMissingPhotos(supabase: SupabaseClient, signal: Abort
   }
 }
 
-/** How long a photo no row names is kept: a device may hold the row naming it unsent (migration 17). */
+/** How long a photo no row names is kept: a device may hold the row naming it unsent. */
 const UNNAMED_KEPT_MS = 30 * 86_400_000;
 const swept = new WeakSet<AbortSignal>();
 

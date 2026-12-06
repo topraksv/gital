@@ -1,7 +1,7 @@
 /**
- * Taking a photo for an item or a wish (SPEC 8.2), and shrinking it before it
- * is stored. Its own chunk on the web, as the calculator's pad is
- * (`./photo-field.tsx` loads it), so the entry carries neither library.
+ * Taking a photo, or choosing a screenshot for feedback, and shrinking it
+ * before it is stored. Its own chunk on the web (`./photo-field.tsx` and
+ * `src/app/feedback.tsx` load it), so the entry carries neither library.
  */
 
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from "expo-image-picker";
@@ -34,7 +34,7 @@ async function photoOf(uri: string, width: number, height: number, edge: number)
   return { data, thumb };
 }
 
-/** `edge` is larger for a screenshot, whose print must read in a report (SPEC 13.1). */
+/** `edge` is larger for a screenshot, whose print must read in a report. */
 export default async function takePhoto(from: "camera" | "library", edge = PHOTO_EDGE): Promise<Taken> {
   if (from === "camera" && !(await requestCameraPermissionsAsync()).granted) return "denied";
   // The library needs no permission: the system's own picker hands over only what was chosen.
@@ -49,8 +49,8 @@ export default async function takePhoto(from: "camera" | "library", edge = PHOTO
 const PICTURE_MAX_BYTES = 8_000_000;
 
 /**
- * A shop's product picture (SPEC 7.2), fetched by the phone and shrunk as a
- * taken photo is. It travels as a data URI, which the manipulator reads
+ * A picture from the web, such as a shop's product picture, fetched by the
+ * phone and shrunk as a taken photo is. It travels as a data URI, which the manipulator reads
  * without a file system package; a remote address it is not documented to.
  */
 export async function photoFromWeb(url: string): Promise<NewPhoto> {

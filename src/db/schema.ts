@@ -307,3 +307,30 @@ export const UNPULLED = "unpulled:";
 export const SYNCED_TABLES = { lists, list_members: listMembers, shops, items, wishes, wish_links: wishLinks, products, sets, set_items: setItems, pantry_items: pantryItems, pantry_moves: pantryMoves, settings } as const;
 
 export type SyncedTableName = keyof typeof SYNCED_TABLES;
+
+/** The local tables holding a file's bytes, sent to Storage beside the rows that name them (`src/sync/photos.ts`). */
+export const FILE_TABLES = ["photos"] as const;
+
+/** What a person shares with others — a list, and what is on it — by its table, the column its rows name it by, and its live channel's topic (`src/sync/live.ts`). */
+export const SHARED = { table: "lists", column: "list_id", topic: "list" } as const;
+
+/**
+ * The columns a row's key is made of on the server (`src/sync/rows.ts`). A personal row is keyed by its owner as well
+ * (`00000000000003_sync.sql`): the person, or for a pantry row the Kiler it is in (migration 12). A shop's or item's id
+ * is a hash of its list's id, so anyone who knows the list could mint it elsewhere; keyed by the list too (migration
+ * 14), that copy is another row.
+ */
+export const SERVER_KEYS: Record<SyncedTableName, readonly string[]> = {
+  lists: ["id"],
+  list_members: ["id"],
+  shops: ["list_id", "id"],
+  items: ["list_id", "id"],
+  wishes: ["id"],
+  wish_links: ["id"],
+  products: ["user_id", "id"],
+  sets: ["user_id", "id"],
+  set_items: ["user_id", "id"],
+  pantry_items: ["user_id", "id"],
+  pantry_moves: ["user_id", "id"],
+  settings: ["user_id", "id"],
+};

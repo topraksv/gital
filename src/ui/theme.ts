@@ -149,9 +149,6 @@ export const brandMark = {
   weave: "#C98D4C",
   weaveShade: "#B87C40",
   leafInk: "#8B9583",
-  /** What a mask shows through, and what it hides: luminance, never opacity, which a native mask may not read. */
-  reveal: "#FFFFFF",
-  conceal: "#000000",
 } as const;
 
 /**

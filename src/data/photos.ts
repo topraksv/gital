@@ -1,13 +1,13 @@
 /**
- * A photo on an item or a wish (SPEC 7.1, 8.2), kept on the device beside the
- * row that names it (`src/db/schema.ts` `photos`).
+ * A photo on a row, kept on the device beside the row that names it
+ * (`src/db/schema.ts` `photos`).
  */
 
 import { uuidv7 } from "uuidv7";
 import { getSqliteAsync } from "../db/client";
 import { nowIso } from "../db/mutations";
 
-/** A photo the app took and shrank (`src/ui/photo-picker.ts`), both sizes as JPEG data URIs. */
+/** A photo the app took and shrank (`src/ui/photo-take.ts`), both sizes as JPEG data URIs. */
 export interface NewPhoto {
   data: string;
   thumb: string;

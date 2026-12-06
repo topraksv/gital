@@ -78,6 +78,15 @@ vi.mock("../../src/services/kv", () => {
   };
 });
 vi.mock("../../src/services/reminders", () => ({ cancelReminders: async () => void device.cancelled++ }));
+// The app's own parts, recorded: Gital has none, so the shared session's hooks are driven through stand-ins.
+const parts = vi.hoisted(() => ({ unsent: 0, calls: [] as string[] }));
+vi.mock("../../src/session-parts", () => ({
+  SESSION_PARTS: {
+    unsent: [async () => parts.unsent],
+    purge: [async () => void parts.calls.push("purge")],
+    forget: [async () => void parts.calls.push("forget")],
+  },
+}));
 const sync = vi.hoisted(() => ({
   calls: [] as string[],
   flushSends: false,
@@ -204,7 +213,7 @@ vi.mock("../../src/sync/supabase", () => {
   };
 });
 
-const { LOCAL_USER_ID, SIGN_OUT_PENDING_CHANGES, useSession } = await import("../../src/auth/session");
+const { isValidNewPassword, LOCAL_USER_ID, SIGN_OUT_PENDING_CHANGES, useSession } = await import("../../src/auth/session");
 const { VERIFY_COOLDOWN_MS, VERIFY_MAX_FAILURES } = await import("../../src/auth/verification-brake");
 const { addScanned } = await import("../../src/data/items");
 const { createList, readLists } = await import("../../src/data/lists");
@@ -240,6 +249,7 @@ beforeEach(() => {
   Object.assign(cloud, { configured: true, users: [A, B], session: null, sessionError: null, rpcError: null, updateError: null, signUpError: null, resetError: null, verifyError: null, signUpSession: true, savedPassword: null, emailChange: null, throws: false, calls: [] });
   Object.assign(sync, { calls: [], flushSends: false, purgeFails: false, sent: [], onFlush: null });
   useSession.setState({ userId: null, email: null, ready: false, previousLoginAt: null });
+  Object.assign(parts, { unsent: 0, calls: [] });
 });
 
 describe("whose lists the device holds", () => {
@@ -412,6 +422,7 @@ describe("opening the app", () => {
       session().verifyPassword(A.password),
       session().changeEmail(A.email),
       session().changePassword(A.password, "yeni-parola1"),
+      session().signOutOthers(),
     ]) {
       expect(await refused).toBe(tr.auth.errNotConfigured);
     }
@@ -444,6 +455,45 @@ describe("opening the app", () => {
     await vi.waitFor(() => expect(count("lists")).toBe(0));
     expect(session().userId).toBeNull();
     for (const key of [OWNER, LAST_USER, LAST_EMAIL]) expect(device.stored.has(key)).toBe(false);
+  });
+});
+
+describe("the app's own parts", () => {
+  it("counts what else only this device holds before letting another account in, and forgets the first's preferences", async () => {
+    await session().signIn(A.email, A.password);
+    sent();
+    parts.unsent = 1;
+    useSession.setState({ userId: null });
+    expect(await session().signIn(B.email, B.password)).toBe(tr.auth.errOtherAccountPending);
+    expect(parts.calls).toEqual([]);
+    parts.unsent = 0;
+    expect(await session().signIn(B.email, B.password)).toBeNull();
+    expect(parts.calls).toEqual(["forget"]);
+  });
+
+  it("forgets the preferences at sign-out too", async () => {
+    await session().signIn(A.email, A.password);
+    sent();
+    expect(await session().signOut()).toBeNull();
+    expect(parts.calls).toEqual(["forget"]);
+  });
+
+  it("takes the account's own files down with its photos, before the account", async () => {
+    await session().signIn(A.email, A.password);
+    expect(await session().deleteAccount()).toBeNull();
+    expect(parts.calls).toEqual(["purge"]);
+  });
+});
+
+describe("ending the other sessions", () => {
+  it("ends the account's other sessions and keeps this one, with its data", async () => {
+    await session().signIn(A.email, A.password);
+    await createList("Market");
+    cloud.calls.length = 0;
+    expect(await session().signOutOthers()).toBeNull();
+    expect(cloud.calls).toEqual(["signOut:others"]);
+    expect(session().userId).toBe(A.id);
+    expect(count("lists")).toBe(1);
   });
 });
 
@@ -921,3 +971,10 @@ describe("a forgotten password", () => {
   });
 });
 
+
+describe("a new password", () => {
+  it("takes eight characters, counting a Turkish letter or an emoji as one, and refuses seven", () => {
+    expect(["12345678", "şifreğüç", "parola😀1"].map(isValidNewPassword)).toEqual([true, true, true]);
+    expect(["1234567", "şifreğü", ""].map(isValidNewPassword)).toEqual([false, false, false]);
+  });
+});

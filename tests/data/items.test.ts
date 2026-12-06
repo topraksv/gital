@@ -26,7 +26,8 @@ const { createList, deleteLists } = await import("../../src/data/lists");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 const { readPhoto } = await import("../../src/data/photos");
 const { setActor } = await import("../../src/db/mutations");
-const { addItems, change, itemRow, migratedDatabase } = await import("../helpers");
+const { migratedDatabase } = await import("../helpers");
+const { addItems, change, itemRow } = await import("../item-helpers");
 
 function outboxCount(): number {
   return Number((harness.db!.prepare("SELECT COUNT(*) AS n FROM outbox WHERE table_name = 'items'").get() as { n: number }).n);

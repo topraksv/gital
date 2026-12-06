@@ -7,23 +7,15 @@
  */
 
 import { getTableColumns } from "drizzle-orm";
-import { SYNCED_TABLES, type SyncedTableName } from "../db/schema";
+import { SERVER_KEYS, SYNCED_TABLES, type SyncedTableName } from "../db/schema";
 import { isUuidShaped } from "./merge-policy";
 
-/**
- * Keyed by an owner as well as the id on the server (`00000000000003_sync.sql`):
- * the person, or for a pantry row the Kiler it is in (migration 12).
- */
-const PERSONAL_TABLES: ReadonlySet<SyncedTableName> = new Set(["products", "sets", "set_items", "pantry_items", "pantry_moves", "settings"]);
+/** A personal row is keyed by its person as well, carries no `user_id` on the device, which holds one account's rows, and gets it here. */
+const isPersonal = (table: SyncedTableName) => SERVER_KEYS[table].includes("user_id");
 
-/**
- * The columns a row's server key is made of. A shop's or item's id is a hash
- * of its list's id, so anyone who knows the list could mint it elsewhere;
- * keyed by the list too (migration 14), that copy is another row.
- */
+/** The columns a row's server key is made of: the schema's `SERVER_KEYS`. */
 export function keyColumns(table: SyncedTableName): readonly string[] {
-  if (PERSONAL_TABLES.has(table)) return ["user_id", "id"];
-  return table === "shops" || table === "items" ? ["list_id", "id"] : ["id"];
+  return SERVER_KEYS[table];
 }
 
 interface Column {
@@ -94,7 +86,7 @@ export function toServerRow(
     out[name] = sent;
   }
   if (Number(out.tombstone_version) < 0) return null;
-  if (PERSONAL_TABLES.has(table)) out.user_id = owner;
+  if (isPersonal(table)) out.user_id = owner;
   return out;
 }
 
@@ -109,11 +101,11 @@ function canonicalTimestamp(value: unknown): unknown {
 /**
  * A pulled or acknowledged row in the shape SQLite stores, or a throw that
  * keeps the whole page from landing. A column the device does not have — the
- * list's owner, the person's id, one a newer server added — is dropped; the
+ * person's id, one a newer server added — is dropped; the
  * id becomes the pull's keyset cursor, so its shape is checked.
  */
 export function toLocalRow(table: SyncedTableName, raw: Record<string, unknown>, owner: string): Record<string, unknown> {
-  if (PERSONAL_TABLES.has(table) && raw.user_id !== owner) throw new Error(`pull ${table}: another owner's row`);
+  if (isPersonal(table) && raw.user_id !== owner) throw new Error(`pull ${table}: another owner's row`);
   if (!isUuidShaped(raw.id) || typeof raw.updated_at !== "string") throw new Error(`pull ${table}: invalid server row`);
   const out: Record<string, unknown> = {};
   for (const [name, column] of COLUMNS.get(table)!) {

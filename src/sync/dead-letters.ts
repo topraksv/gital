@@ -1,23 +1,23 @@
 /**
- * What sync set aside (SPEC 10.3), for the screen that shows it: each is a
+ * What sync set aside, for the screen that shows it: each is a
  * clue that a row stays on this device alone, never the row itself.
  */
 
 import { asc, eq } from "drizzle-orm";
-import { getDb, getSqliteAsync } from "../db/client";
+import { getDb } from "../db/client";
 import { findRow, fromDbShape, writeRows } from "../db/mutations";
-import { SYNCED_TABLES, syncDeadLetters, type SyncedTableName } from "../db/schema";
-import { giveUpPhoto } from "./photos";
+import { FILE_TABLES, SYNCED_TABLES, syncDeadLetters, type SyncedTableName } from "../db/schema";
+import { giveUp, offerAgain, type FileTable } from "./photos";
 
 export type DeadLetter = Pick<typeof syncDeadLetters.$inferSelect, "id" | "tableName" | "rowId" | "reason" | "quarantinedAt"> & {
-  /** The row as the person would know it — a name, or a link — when it has one. */
+  /** The row as the person would know it — a name, a setting's key, or a link — when it has one. */
   subject: string | null;
 };
 
 function subjectOf(payload: string): string | null {
   try {
     const row = JSON.parse(payload) as Record<string, unknown>;
-    const subject = row.name ?? row.url;
+    const subject = row.name ?? row.key ?? row.url;
     return typeof subject === "string" ? subject : null;
   } catch {
     return null;
@@ -37,8 +37,8 @@ export async function readDeadLetters(): Promise<DeadLetter[]> {
  */
 export async function retryDeadLetter(id: number): Promise<"requeued" | "missing"> {
   const [letter] = await getDb().select().from(syncDeadLetters).where(eq(syncDeadLetters.id, id));
-  // A photo is offered again by the next sync once its clue is gone.
-  if (letter?.tableName === "photos" && (await hasPhoto(letter.rowId))) {
+  if (letter && isFileTable(letter.tableName)) {
+    if (!(await offerAgain(letter.tableName, letter.rowId))) return "missing";
     await getDb().delete(syncDeadLetters).where(eq(syncDeadLetters.id, id));
     return "requeued";
   }
@@ -51,14 +51,11 @@ export async function retryDeadLetter(id: number): Promise<"requeued" | "missing
   return "requeued";
 }
 
-/** Forget the clue; the row it names stays on the device as it is, and a photo is never offered again. */
+/** Forget the clue; the row it names stays on the device as it is, and a file is never offered again. */
 export async function dismissDeadLetter(id: number): Promise<void> {
   const [letter] = await getDb().select().from(syncDeadLetters).where(eq(syncDeadLetters.id, id));
-  if (letter?.tableName === "photos") await giveUpPhoto(letter.rowId);
+  if (letter && isFileTable(letter.tableName)) await giveUp(letter.tableName, letter.rowId);
   await getDb().delete(syncDeadLetters).where(eq(syncDeadLetters.id, id));
 }
 
-async function hasPhoto(id: string): Promise<boolean> {
-  const sqlite = await getSqliteAsync();
-  return (await sqlite.getFirstAsync("SELECT 1 FROM photos WHERE id = ?", [id])) != null;
-}
+const isFileTable = (table: string): table is FileTable => (FILE_TABLES as readonly string[]).includes(table);

@@ -1,10 +1,11 @@
 /**
- * What a feedback report is allowed to be (SPEC 13.1): the
+ * What a feedback report is allowed to be: the
  * form, the service that posts and the function that mails each check them,
  * and none can see the others, so they are asserted once here.
  */
 
 import { describe, expect, it } from "vitest";
+import { NAME } from "../../src/identity";
 import { feedbackSubject } from "../../supabase/functions/send-feedback/subject";
 import {
   FEEDBACK_CATEGORIES,
@@ -36,19 +37,19 @@ describe("a feedback report", () => {
 
 describe("the subject a report arrives under", () => {
   it("names the app and the category, and keeps a short message whole", () => {
-    expect(feedbackSubject("visual", "   Kısa mesaj   ")).toBe("[Gital/visual] Kısa mesaj");
+    expect(feedbackSubject("visual", "   Kısa mesaj   ")).toBe(`[${NAME}/visual] Kısa mesaj`);
   });
 
   it("collapses whitespace, so no newline reaches a header", () => {
-    expect(feedbackSubject("data", "İki\r\n\nsatır")).toBe("[Gital/data] İki satır");
+    expect(feedbackSubject("data", "İki\r\n\nsatır")).toBe(`[${NAME}/data] İki satır`);
   });
 
   it("keeps exactly the limit whole, and shortens past it on a word boundary", () => {
     const exact = "a".repeat(60);
-    expect(feedbackSubject("other", exact)).toBe(`[Gital/other] ${exact}`);
+    expect(feedbackSubject("other", exact)).toBe(`[${NAME}/other] ${exact}`);
     const long = "Kiler ekranında sütün miktarını değiştirdiğimde liste tamamen boş kalıyor";
     const subject = feedbackSubject("functional", long);
-    const body = subject.slice("[Gital/functional] ".length, -1);
+    const body = subject.slice(`[${NAME}/functional] `.length, -1);
     expect(subject.endsWith("…")).toBe(true);
     expect(long.startsWith(body)).toBe(true);
     expect(long[body.length]).toBe(" ");
@@ -56,6 +57,6 @@ describe("the subject a report arrives under", () => {
 
   it("cuts hard when stepping back would leave almost nothing", () => {
     const subject = feedbackSubject("other", `ab ${"c".repeat(80)}`);
-    expect(subject).toBe(`[Gital/other] ab ${"c".repeat(57)}…`);
+    expect(subject).toBe(`[${NAME}/other] ab ${"c".repeat(57)}…`);
   });
 });

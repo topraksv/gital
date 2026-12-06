@@ -1,5 +1,5 @@
 /**
- * The phone's own barcode scanner (SPEC 2.8): Google's code scanner on
+ * The phone's own code scanner: Google's code scanner on
  * Android, VisionKit's on iOS 16 and later, each a system screen over the
  * app. It says when a code is read and never when it was closed, so a scan is
  * a launch plus a listener the screen holds, and closing it is nothing.
@@ -8,8 +8,7 @@
 import { Platform } from "react-native";
 import { Camera, CameraView, type BarcodeType } from "expo-camera";
 
-// The codes on what a grocery sells, and nothing else: any other square on a packet is an advert.
-const PRODUCT_CODES: BarcodeType[] = ["ean13", "ean8", "upc_a", "upc_e"];
+import { SCAN_CODES } from "../identity";
 
 /** Without Google Play services, or before iOS 16, there is no scanner and no button. */
 export const canScan = CameraView.isModernBarcodeScannerAvailable;
@@ -27,6 +26,6 @@ export function onScanned(read: (code: string) => void): () => void {
 /** `false` when the camera was refused. Google's scanner needs no permission; VisionKit's does. */
 export async function launchScanner(): Promise<boolean> {
   if (Platform.OS === "ios" && !(await Camera.requestCameraPermissionsAsync()).granted) return false;
-  await CameraView.launchScanner({ barcodeTypes: PRODUCT_CODES });
+  await CameraView.launchScanner({ barcodeTypes: [...SCAN_CODES] satisfies BarcodeType[] });
   return true;
 }

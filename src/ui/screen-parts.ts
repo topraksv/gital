@@ -1,0 +1,26 @@
+/** What the family's shared screens draw that is this app's own: a value changes here, never in a kit file. */
+
+import ClipboardList from "lucide-react-native/icons/clipboard-list";
+import Heart from "lucide-react-native/icons/heart";
+import ListChecks from "lucide-react-native/icons/list-checks";
+import ReceiptTurkishLira from "lucide-react-native/icons/receipt-turkish-lira";
+import Refrigerator from "lucide-react-native/icons/refrigerator";
+import ShoppingCart from "lucide-react-native/icons/shopping-cart";
+import type { LucideIcon } from "lucide-react-native";
+
+import { tr } from "../i18n/tr";
+
+/** The tabs before Settings, which every app ends on. */
+export const TABS: readonly { name: string; title: string; Icon: LucideIcon }[] = [
+  { name: "index", title: tr.tabs.lists, Icon: ListChecks },
+  { name: "pantry", title: tr.tabs.pantry, Icon: Refrigerator },
+  { name: "wishes", title: tr.tabs.wishes, Icon: Heart },
+  { name: "history", title: tr.tabs.history, Icon: ReceiptTurkishLira },
+];
+
+/** The picture under the sign-in greeting: three steps of a household's shopping, the first one lit. */
+export const JOURNEY: readonly { Icon: LucideIcon; label: string }[] = [
+  { Icon: ClipboardList, label: tr.auth.journeyWrite },
+  { Icon: ShoppingCart, label: tr.auth.journeyShop },
+  { Icon: Refrigerator, label: tr.auth.journeyRemember },
+];

@@ -15,7 +15,8 @@ vi.mock("../../src/db/client", async () => {
 });
 vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 
-const { addItems, migratedDatabase } = await import("../helpers");
+const { migratedDatabase } = await import("../helpers");
+const { addItems } = await import("../item-helpers");
 const { deleteItems, toggleChecked } = await import("../../src/data/items");
 const { createList, deleteLists, editList, readLists, restoreList } = await import("../../src/data/lists");
 /** The list panel saved with only its name changed. */

@@ -1,11 +1,10 @@
-/** What a list's or an item's name and face are, and an item's note, apart from where they are stored or drawn. */
+/** What a typed name, a tile's face and an address are, apart from where they are stored or drawn. */
 
 /** Long enough for "Haftalık market — Kadıköy", short enough to stay on a card or a row. */
 export const NAME_MAX = 60;
 
 /**
- * What a typed list or item name, or an item's note at its own `limit`, is
- * stored as: whitespace runs folded to one space, ends
+ * What a typed name, or a note at its own `limit`, is stored as: whitespace runs folded to one space, ends
  * trimmed, cut at the limit by character rather than by UTF-16 unit, so an
  * emoji at the edge is kept or dropped whole. Half an emoji is dropped: the
  * field's own limit counts UTF-16 units, and a paste cut there can leave one.
@@ -27,8 +26,7 @@ export function initialOf(name: string): string {
 
 /**
  * Which of `count` tones a tile wears, from its record's id, so it holds on
- * every device and every launch until a list is given a colour of its own
- * (`docs/SPEC.md` 1.8) and an item an aisle.
+ * every device and every launch until its record is given a colour of its own.
  */
 export function tileTone(id: string, count: number): number {
   let sum = 0;

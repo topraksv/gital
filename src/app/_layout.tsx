@@ -20,7 +20,7 @@ import { LINK_MAX, linkFrom } from "../domain/wishes";
 import { clipboardOffer } from "../services/clipboard-link";
 import { followReminderTaps, remindersAvailable, replanReminders } from "../services/reminders";
 import { scheduleSync, syncNow } from "../sync/engine";
-import { followLists, startLive, stopLive } from "../sync/live";
+import { followShared, startLive, stopLive } from "../sync/live";
 import { heldInvite, holdInvite, inviteFromPage, inviteTokenFrom } from "../sync/sharing";
 import { realtimeAccess } from "../sync/supabase";
 import { Button, EmptyState } from "../ui/components";
@@ -330,7 +330,7 @@ function LiveRunner({ userId }: { userId: string }) {
     startLive({ ...access, userId, onMoved: () => scheduleSync(userId) }).catch(() => {});
     return stopLive;
   }, [userId, shared]);
-  useEffect(() => followLists(lists ? lists.split(",") : []), [lists]);
+  useEffect(() => followShared(lists ? lists.split(",") : []), [lists]);
   return null;
 }
 

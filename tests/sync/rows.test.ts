@@ -47,12 +47,18 @@ describe("a row crossing to the server and back", () => {
   it("refuses a server row that is not this person's, or not well formed", () => {
     const product = { user_id: USER, id: ID, created_at: STAMP, updated_at: STAMP, deleted_at: null, tombstone_version: 0, name: "süt", starred: false, aisle: null };
     expect(toLocalRow("products", product, USER)).toMatchObject({ starred: 0 });
-    expect(() => toLocalRow("products", { ...product, user_id: "22222222-2222-4222-8222-222222222222" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, id: "x),list_id.eq.y" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, updated_at: "not a date" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, checked_at: "not a date" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, tombstone_version: "1" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, urgent: "yes" }, USER)).toThrow();
-    expect(() => toLocalRow("items", { ...item, name: null }, USER)).toThrow();
+    // An item as the server sends it, so each line below fails on its own field alone.
+    const served = { ...item, urgent: false, not_found: false };
+    expect(toLocalRow("items", served, USER)).toMatchObject({ urgent: 0 });
+    expect(() => toLocalRow("products", { ...product, user_id: "22222222-2222-4222-8222-222222222222" }, USER)).toThrow("pull products: another owner's row");
+    expect(() => toLocalRow("items", { ...served, id: "x),list_id.eq.y" }, USER)).toThrow("pull items: invalid server row");
+    expect(() => toLocalRow("items", { ...served, updated_at: 1 }, USER)).toThrow("pull items: invalid server row");
+    expect(() => toLocalRow("items", { ...served, updated_at: "not a date" }, USER)).toThrow("invalid server timestamp");
+    expect(() => toLocalRow("items", { ...served, checked_at: "not a date" }, USER)).toThrow("invalid server timestamp");
+    expect(() => toLocalRow("items", { ...served, tombstone_version: "1" }, USER)).toThrow("pull items: invalid tombstone_version");
+    expect(() => toLocalRow("items", { ...served, tombstone_version: -1 }, USER)).toThrow("pull items: invalid tombstone_version");
+    expect(() => toLocalRow("items", { ...served, urgent: "yes" }, USER)).toThrow("pull items: invalid urgent");
+    expect(() => toLocalRow("items", { ...served, urgent: 1 }, USER)).toThrow("pull items: invalid urgent");
+    expect(() => toLocalRow("items", { ...served, name: null }, USER)).toThrow("pull items: invalid name");
   });
 });

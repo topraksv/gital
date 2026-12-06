@@ -66,7 +66,8 @@ const { dismissDeadLetter, readDeadLetters, retryDeadLetter } = await import("..
 const { purgeOwnPhotos, unsentPhotoCount } = await import("../../src/sync/photos");
 const { pulledOnce, useSyncStatus } = await import("../../src/sync/status");
 const { tr } = await import("../../src/i18n/tr");
-const { change, migratedDatabase } = await import("../helpers");
+const { migratedDatabase } = await import("../helpers");
+const { change } = await import("../item-helpers");
 const { migrateDb } = await import("../../src/db/migrate");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
 

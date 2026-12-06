@@ -23,7 +23,8 @@ const { finishShop, readPricedSince, readPurchases, readShops, reopenShop, setSh
 const { readPhoto } = await import("../../src/data/photos");
 const { createList, deleteLists, readLists } = await import("../../src/data/lists");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");
-const { addItems, change, itemRow, migratedDatabase } = await import("../helpers");
+const { migratedDatabase } = await import("../helpers");
+const { addItems, change, itemRow } = await import("../item-helpers");
 
 const T0 = new Date("2026-09-24T10:00:00.000Z");
 const later = (ms: number) => vi.setSystemTime(new Date(T0.getTime() + ms));

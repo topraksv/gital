@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("liveStore", () => {
   it("has not answered until the query has, and then holds its rows", async () => {
-    const store = liveStore(async () => ["Market"], ["lists"]);
+    const store = liveStore(async () => ["Market"], ["settings"]);
     store.subscribe(() => {});
     expect(store.getSnapshot()).toMatchObject({ status: "loading", data: [], updatedAt: undefined });
     await flush();
@@ -41,7 +41,7 @@ describe("liveStore", () => {
 
   it("runs one query for every screen that watches it", async () => {
     const query = vi.fn(async () => []);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     store.subscribe(() => {});
     await flush();
@@ -49,7 +49,7 @@ describe("liveStore", () => {
   });
 
   it("tells every subscriber when the answer moves", async () => {
-    const store = liveStore(async () => [], ["lists"]);
+    const store = liveStore(async () => [], ["settings"]);
     const first = vi.fn();
     const second = vi.fn();
     store.subscribe(first);
@@ -62,12 +62,12 @@ describe("liveStore", () => {
   it("re-runs once for a burst of changes to a table it reads, keeping its rows meanwhile", async () => {
     let answer = ["Market"];
     const query = vi.fn(async () => answer);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     await flush();
     answer = ["Market", "Pazar"];
-    change("lists");
-    change("lists");
+    change("settings");
+    change("settings");
     await vi.advanceTimersByTimeAsync(59);
     expect(query).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -76,12 +76,12 @@ describe("liveStore", () => {
   });
 
   it("tells nobody when a re-run answers what it answered before", async () => {
-    const store = liveStore(async () => [{ name: "Market" }], ["lists"]);
+    const store = liveStore(async () => [{ name: "Market" }], ["settings"]);
     let told = 0;
     store.subscribe(() => (told += 1));
     await flush();
     const before = told;
-    change("lists");
+    change("settings");
     await vi.advanceTimersByTimeAsync(60);
     await flush();
     expect(told - before).toBe(0);
@@ -89,18 +89,18 @@ describe("liveStore", () => {
 
   it("keeps saying ready, not loading, while an answered query re-runs", async () => {
     let resolve!: (rows: string[]) => void;
-    const store = liveStore(() => new Promise<string[]>((done) => (resolve = done)), ["lists"]);
+    const store = liveStore(() => new Promise<string[]>((done) => (resolve = done)), ["settings"]);
     store.subscribe(() => {});
     resolve(["Market"]);
     await flush();
-    change("lists");
+    change("settings");
     await vi.advanceTimersByTimeAsync(60);
     expect(store.getSnapshot()).toMatchObject({ status: "ready", data: ["Market"] });
   });
 
   it("ignores a change to a table it does not read, and re-runs on one that is not named", async () => {
     const query = vi.fn(async () => []);
-    liveStore(query, ["lists"]).subscribe(() => {});
+    liveStore(query, ["settings"]).subscribe(() => {});
     await flush();
     change("outbox");
     await vi.advanceTimersByTimeAsync(100);
@@ -112,7 +112,7 @@ describe("liveStore", () => {
 
   it("reports an error when it never answered, and keeps trying until it does", async () => {
     const query = vi.fn().mockRejectedValueOnce(new Error("busy")).mockResolvedValue(["Market"]);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     await flush();
     expect(store.getSnapshot()).toMatchObject({ status: "error", data: [], error: { attempt: 1 } });
@@ -122,17 +122,17 @@ describe("liveStore", () => {
 
   it("goes stale rather than empty when a re-run fails", async () => {
     const query = vi.fn().mockResolvedValueOnce(["Market"]).mockRejectedValue(new Error("busy"));
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     await flush();
-    change("lists");
+    change("settings");
     await vi.advanceTimersByTimeAsync(60);
     expect(store.getSnapshot()).toMatchObject({ status: "stale", data: ["Market"], error: { attempt: 1 } });
   });
 
   it("retries at once when asked, instead of waiting out the backoff", async () => {
     const query = vi.fn().mockRejectedValueOnce(new Error("busy")).mockResolvedValue([]);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     await flush();
     store.getSnapshot().retry();
@@ -144,7 +144,7 @@ describe("liveStore", () => {
 
   it("re-runs when asked with nothing pending, for a manual refresh", async () => {
     const query = vi.fn(async () => []);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
     await flush();
     store.getSnapshot().retry();
@@ -155,9 +155,9 @@ describe("liveStore", () => {
   it("reads once at a time, and once more for a change that arrived meanwhile", async () => {
     const answers: ((rows: string[]) => void)[] = [];
     const query = vi.fn(() => new Promise<string[]>((done) => answers.push(done)));
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     store.subscribe(() => {});
-    change("lists");
+    change("settings");
     await vi.advanceTimersByTimeAsync(60);
     expect(query).toHaveBeenCalledTimes(1);
     answers[0]!(["Market"]);
@@ -171,8 +171,8 @@ describe("liveStore", () => {
   it("leaves no retry running once stopped, however the failures overlapped", async () => {
     const failures: ((error: Error) => void)[] = [];
     const query = vi.fn(() => new Promise<string[]>((_, fail) => failures.push(fail)));
-    const unsubscribe = liveStore(query, ["lists"]).subscribe(() => {});
-    change("lists");
+    const unsubscribe = liveStore(query, ["settings"]).subscribe(() => {});
+    change("settings");
     await vi.advanceTimersByTimeAsync(60);
     failures[0]!(new Error("busy"));
     await flush();
@@ -183,7 +183,7 @@ describe("liveStore", () => {
 
   it("drops a pending retry with its last subscriber", async () => {
     const query = vi.fn().mockRejectedValue(new Error("busy"));
-    const unsubscribe = liveStore(query, ["lists"]).subscribe(() => {});
+    const unsubscribe = liveStore(query, ["settings"]).subscribe(() => {});
     await flush();
     unsubscribe();
     await vi.advanceTimersByTimeAsync(retryDelayMs(1));
@@ -192,7 +192,7 @@ describe("liveStore", () => {
 
   it("stops with its last subscriber and starts afresh with the next", async () => {
     const query = vi.fn(async () => ["Market"]);
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     const first = store.subscribe(() => {});
     const second = store.subscribe(() => {});
     await flush();
@@ -202,7 +202,7 @@ describe("liveStore", () => {
     expect(sqlite.listeners.size).toBe(0);
     // What a screen mounting next reads in its first render, before it subscribes.
     expect(store.getSnapshot()).toMatchObject({ status: "loading", data: [], updatedAt: undefined });
-    change("lists");
+    change("settings");
     await vi.advanceTimersByTimeAsync(100);
     expect(query).toHaveBeenCalledTimes(1);
     store.subscribe(() => {});
@@ -216,7 +216,7 @@ describe("liveStore", () => {
       .fn()
       .mockImplementationOnce(() => new Promise<string[]>((done) => (resolve = done)))
       .mockImplementationOnce(() => new Promise<string[]>((_, fail) => (reject = fail)));
-    const store = liveStore(query, ["lists"]);
+    const store = liveStore(query, ["settings"]);
     const notify = vi.fn();
     store.subscribe(notify)();
     resolve(["Market"]);
