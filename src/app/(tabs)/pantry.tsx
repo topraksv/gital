@@ -40,7 +40,8 @@ import { flightTo, landTab, tabCentre } from "../../ui/tab-landing";
 import { ProductSuggestions } from "../../ui/suggestions";
 import { RowMotion } from "../../ui/layout-motion";
 import { RowSwipe } from "../../ui/list-motion";
-import { deleteWithUndo, selectionHeader, useSelection } from "../../ui/selection";
+import { deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
+import { useSelection } from "../../ui/selection";
 import { showNotice, showUndo } from "../../ui/undo";
 import { density, itemRow, motion, spacing, type, useTheme } from "../../ui/theme";
 

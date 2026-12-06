@@ -17,7 +17,8 @@ import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, R
 import { DraggableList, ReorderGrip, SortToggle } from "../../ui/draggable-list";
 import { createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
-import { OwnedCard, deleteWithUndo, selectionHeader, useSelection } from "../../ui/selection";
+import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
+import { useSelection } from "../../ui/selection";
 import { FirstRunTour } from "../../ui/tour";
 import { density, font, listCard, motion, spacing, type, useTheme } from "../../ui/theme";
 

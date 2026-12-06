@@ -25,7 +25,8 @@ import { useCountUp } from "../../ui/figure-motion";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
 import { density, font, itemRow, motion, offset, spacing, type, useTheme } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";
-import { deleteWithUndo, selectionHeader, useLeaveDeleted, useSelection } from "../../ui/selection";
+import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
+import { useSelection } from "../../ui/selection";
 import { WishSheet, WishView } from "../../ui/wish-sheet";
 
 /** One wish collection (SPEC 7): what is wished, the most wanted first, and what it comes to. */

@@ -9,7 +9,8 @@ import { deleteLists, restoreList } from "../../data/lists";
 import { tr } from "../../i18n/tr";
 import { ArrivalScope, Button, EmptyState, IconButton, ReadFailed, Screen } from "../../ui/components";
 import { createNamedList } from "../../ui/list-sheet";
-import { OwnedCard, deleteWithUndo, selectionHeader, useSelection } from "../../ui/selection";
+import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
+import { useSelection } from "../../ui/selection";
 import { density, listCard } from "../../ui/theme";
 
 /** İstekler (SPEC 7): the wish collections, drawn as Listeler draws its lists. */

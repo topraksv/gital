@@ -26,7 +26,8 @@ const { createSet, readSets } = await import("../../src/data/sets");
 const { readPantry } = await import("../../src/data/pantry");
 const { isFrozen, readSettings, setAccountFrozen } = await import("../../src/data/settings");
 const { countDataReset, resetData } = await import("../../src/data/reset");
-const { heldScopes } = await import("../../src/data/reset-parts");
+const { HELD_HINT, heldScopes } = await import("../../src/data/reset-parts");
+const { tr } = await import("../../src/i18n/tr");
 const { migratedDatabase } = await import("../helpers");
 
 /** No one acting: every list is the device's own, and no Kiler is a household's. */
@@ -118,6 +119,7 @@ describe("resetting the data", () => {
     expect(await heldScopes(SIGNED_OUT), "signed out, a Kiler left from the last session is nobody's household").toEqual([]);
     expect(await heldScopes("22222222-2222-4222-8222-222222222222")).toEqual(["pantry"]);
     expect(await heldScopes("11111111-1111-4111-8111-111111111111")).toEqual([]);
+    expect(HELD_HINT, "and says why on the toggle").toEqual({ pantry: tr.dataReset.pantryHousehold });
   });
 
   it("takes a registry's own parts, and nothing for a part it does not name", async () => {

@@ -43,7 +43,8 @@ import { RowMotion } from "../../ui/layout-motion";
 import { RowSwipe } from "../../ui/list-motion";
 import { useCountUp, useValueFlash } from "../../ui/figure-motion";
 import { density, motion, spacing, themeShadow, type, useTheme } from "../../ui/theme";
-import { deleteWithUndo, selectionHeader, useLeaveDeleted, useSelection } from "../../ui/selection";
+import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
+import { useSelection } from "../../ui/selection";
 import { showNotice, showUndo } from "../../ui/undo";
 import { ProductSuggestions } from "../../ui/suggestions";
 

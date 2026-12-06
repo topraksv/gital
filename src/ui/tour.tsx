@@ -1,38 +1,35 @@
 /**
- * The first-open tour (`docs/SPEC.md` 13.2), one short
- * slide per thing Gital does, each over a drawing of the screen it names. It
- * opens once, the first time Listeler is shown on this device, and Ayarlar
- * plays it again. Back, skip and next, because a tour with
- * no way back makes a skimmed slide cost the whole tour.
+ * The first-open tour: one short slide per thing the app does, each over a
+ * drawing of the screen it names (`tour-art.tsx`, the app's), with back, skip
+ * and next, because a tour with no way back makes a skimmed slide cost the
+ * whole tour. It opens once, the first time the first tab is shown on this
+ * device, and Ayarlar plays it again.
  *
- * It opens for a new account only (`isNewSignup`): a second device, or
- * a cleared browser, of an account that already holds lists must not be
- * introduced to Gital again. The sign-up's own session is never
- * seen here, since sign-up waits for the e-mail's confirmation; so
- * the account is new when its first sync here brings no list, read from the
- * database once that sync has finished rather than from a screen's query,
- * which may not have caught up. A build with no cloud has only this device.
- * It waits for the launch screen to leave, or it opens over the mark drawing.
+ * It opens for a new account only: a second device, or a cleared browser, of
+ * an account that already holds data must not be introduced to the app again.
+ * Sign-up waits for the e-mail's code, so the account is new when its first
+ * sync here brings nothing (`holdsData`), read from the database once that
+ * sync has finished rather than from a screen's query, which may be behind
+ * it. It waits for the launch screen to leave, or it opens over the mark drawing.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Text, View, type DimensionValue } from "react-native";
-import Check from "lucide-react-native/icons/check";
-import Plus from "lucide-react-native/icons/plus";
+import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
 
 import { tr } from "../i18n/tr";
-import { readLists } from "../data/lists";
+import { APP } from "../identity";
 import { kv } from "../services/kv";
 import { useModalAccessibility } from "./accessibility";
 import { Button, SlideUp, usePulledOnce } from "./components";
 import { Actions, DialogShell } from "./dialog";
 import { useLaunched } from "./launch";
-import { circle, font, iconSize, iconStroke, motion, radius, spacing, tour, type, useTheme, type Palette } from "./theme";
+import { circle, font, motion, spacing, tour, type, useTheme } from "./theme";
+import { Artwork, holdsData } from "./tour-art";
 
-const SEEN_KEY = "gital.tour.seen";
+const SEEN_KEY = `${APP}.tour.seen`;
 const SLIDES = tr.tour.slides;
 
-/** Mounted on Listeler: the one screen every first open reaches. */
+/** Mounted on the first tab: the one screen every first open reaches. */
 export function FirstRunTour() {
   const launched = useLaunched();
   const settled = usePulledOnce() && launched;
@@ -41,8 +38,8 @@ export function FirstRunTour() {
     if (!settled) return;
     void (async () => {
       if ((await kv.get(SEEN_KEY)) === "true") return;
-      // Remembered, so emptying the lists later does not make the account new.
-      if ((await readLists()).length > 0) return void kv.set(SEEN_KEY, "true");
+      // Remembered, so emptying it later does not make the account new.
+      if (await holdsData()) return void kv.set(SEEN_KEY, "true");
       setOpen(true);
     })().catch(() => {});
   }, [settled]);
@@ -99,138 +96,5 @@ export function TourModal({ onClose }: { onClose: () => void }) {
         <Button label={last ? tr.tour.start : tr.tour.next} size="sm" onPress={() => (last ? onClose() : setStep(step + 1))} />
       </Actions>
     </DialogShell>
-  );
-}
-
-/** A skeleton line of text: a width, and the ink it stands for. */
-function Line({ width, color }: { width: DimensionValue; color: string }) {
-  return <View style={{ width, height: tour.line, borderRadius: circle(tour.line), backgroundColor: color }} />;
-}
-
-/** A row as the list draws it: its picture, its name, and its circle ticked or not. */
-function Row({ palette, ticked = false, width }: { palette: Palette; ticked?: boolean; width: DimensionValue }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.xs, borderRadius: radius.sm, backgroundColor: palette.surface }}>
-      <View style={{ width: tour.block, height: tour.block, borderRadius: radius.sm, backgroundColor: palette.primarySoft }} />
-      <View style={{ flex: 1 }}>
-        <Line width={width} color={ticked ? palette.textMuted : palette.textSecondary} />
-      </View>
-      <Mark palette={palette} ticked={ticked} size={tour.block} />
-    </View>
-  );
-}
-
-function Mark({ palette, ticked, size }: { palette: Palette; ticked: boolean; size: number }) {
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: circle(size),
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: ticked ? 0 : tour.line / 2,
-        borderColor: palette.border,
-        backgroundColor: ticked ? palette.secondary : undefined,
-      }}
-    >
-      {ticked ? <Check accessible={false} size={iconSize.compact} color={palette.onSecondary} strokeWidth={iconStroke.mark} /> : null}
-    </View>
-  );
-}
-
-function Frame({ palette, children }: { palette: Palette; children: ReactNode }) {
-  return (
-    <View
-      accessible={false}
-      style={{
-        height: tour.art,
-        overflow: "hidden",
-        borderRadius: radius.lg,
-        backgroundColor: palette.surfaceAlt,
-        padding: spacing.md,
-        justifyContent: "center",
-        gap: spacing.xs,
-        marginBottom: spacing.lg,
-      }}
-    >
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: tour.line, backgroundColor: palette.primary }} />
-      {children}
-    </View>
-  );
-}
-
-function Artwork({ step, palette }: { step: number; palette: Palette }) {
-  if (step === 0) {
-    // Lists: cards in their own colours.
-    const tones = [palette.primarySoft, palette.secondarySoft, palette.tertiarySoft];
-    return (
-      <Frame palette={palette}>
-        <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          {tones.map((tone, at) => (
-            <View key={at} style={{ flex: 1, gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: palette.surface }}>
-              <View style={{ width: tour.mark, height: tour.mark, borderRadius: radius.sm, backgroundColor: tone }} />
-              <Line width="80%" color={palette.textStrong} />
-              <Line width="50%" color={palette.textSecondary} />
-            </View>
-          ))}
-        </View>
-      </Frame>
-    );
-  }
-  if (step === 1) {
-    // The one field, and what it made.
-    return (
-      <Frame palette={palette}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <View style={{ flex: 1, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: palette.surface }}>
-            <Line width="70%" color={palette.textSecondary} />
-          </View>
-          <View style={{ width: tour.mark, height: tour.mark, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", backgroundColor: palette.primary }}>
-            <Plus accessible={false} size={iconSize.control} color={palette.onPrimary} strokeWidth={iconStroke.mark} />
-          </View>
-        </View>
-        <Row palette={palette} width="45%" />
-        <Row palette={palette} width="30%" />
-      </Frame>
-    );
-  }
-  if (step === 2) {
-    // The aisle: what is taken is ticked, what is left is not.
-    return (
-      <Frame palette={palette}>
-        <Row palette={palette} width="40%" />
-        <Row palette={palette} ticked width="55%" />
-        <Row palette={palette} ticked width="35%" />
-      </Frame>
-    );
-  }
-  if (step === 3) {
-    // The finish: the card that celebrates it.
-    return (
-      <Frame palette={palette}>
-        <View style={{ alignSelf: "center", alignItems: "center", gap: spacing.xs, padding: spacing.sm, width: "60%", borderRadius: radius.md, backgroundColor: palette.surface }}>
-          <Mark palette={{ ...palette, secondary: palette.success }} ticked size={tour.mark} />
-          <Line width="70%" color={palette.textStrong} />
-          <Line width="45%" color={palette.textSecondary} />
-        </View>
-      </Frame>
-    );
-  }
-  // What it remembers: a price's history and the offers under the field.
-  return (
-    <Frame palette={palette}>
-      <View style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: palette.surface }}>
-        <Line width="60%" color={palette.textSecondary} />
-        <Line width="40%" color={palette.warning} />
-      </View>
-      <View style={{ flexDirection: "row", gap: spacing.xs }}>
-        {["30%", "25%", "20%"].map((width) => (
-          <View key={width} style={{ width: width as DimensionValue, padding: spacing.sm, borderRadius: radius.full, backgroundColor: palette.primarySoft }}>
-            <Line width="80%" color={palette.primaryText} />
-          </View>
-        ))}
-      </View>
-    </Frame>
   );
 }
