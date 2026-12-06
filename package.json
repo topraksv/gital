@@ -91,7 +91,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "overrides": {
-    "node-forge": "1.4.3",
+    "node-forge": "1.4.4",
     "xcode": {
       "uuid": "^11.1.1"
     },
