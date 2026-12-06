@@ -12,8 +12,7 @@ import { foldName, quantityOrOne, type Quantity, type Unit } from "./items";
  */
 export const MAX_PRICE_MINOR = 100_000_000_000;
 /** What the calculator takes: a price, and as many whole digits as a price field. */
-export const CALC_LIMIT_MINOR = MAX_PRICE_MINOR;
-export const CALC_WHOLE_DIGITS = 12;
+export const CALCULATOR = { limitMinor: MAX_PRICE_MINOR, wholeDigits: 12 } as const;
 
 export function isPrice(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0 && value <= MAX_PRICE_MINOR;
