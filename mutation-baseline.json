@@ -122,13 +122,13 @@
     },
     "src/data/reset.ts": {
       "score": 100,
-      "killed": 87,
+      "killed": 21,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 3066,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 516,
+      "measuredOn": "75360f810a8e19a91bad683f6c89062184bb82d3",
+      "measuredDate": "2026-12-06"
     },
     "src/data/sets.ts": {
       "score": 93.02,
@@ -201,14 +201,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/db/mutations.ts": {
-      "score": 84.21,
-      "killed": 157,
+      "score": 93.49,
+      "killed": 155,
       "timeout": 3,
-      "survived": 27,
-      "noCoverage": 3,
-      "cost": 13771,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "survived": 11,
+      "noCoverage": 0,
+      "cost": 10922,
+      "measuredOn": "75360f810a8e19a91bad683f6c89062184bb82d3",
+      "measuredDate": "2026-12-06"
     },
     "src/db/write-parts.ts": {
       "score": 100,
