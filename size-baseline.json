@@ -1,5 +1,5 @@
 {
-  "src": 882860,
+  "src": 882914,
   "srcLines": 23049,
   "tests": 512798,
   "testsLines": 12051,
@@ -81,6 +81,14 @@
       "tests": 512798,
       "testsLines": 12051,
       "reason": "Kit: the write layer's own test is shared, so every member proves it over its settings table"
+    },
+    {
+      "on": "2026-12-06",
+      "src": 882914,
+      "srcLines": 23049,
+      "tests": 512798,
+      "testsLines": 12051,
+      "reason": "Kit: one empty state, read-failed and missing screen for every member; its skeleton draws either app's row lead"
     }
   ]
 }
