@@ -8,6 +8,12 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
+## 1.9.1
+
+### Patch Changes
+
+- Açılışta G harfi çizilirken görülen kesintiler giderildi; harf baştan sona tek akışla çiziliyor.
+
 ## 1.9.0
 
 ### Minor Changes
