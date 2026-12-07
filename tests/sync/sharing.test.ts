@@ -21,6 +21,8 @@ describe("an invitation's link", () => {
     expect(inviteTokenFrom(token)).toBe(token);
     expect(inviteTokenFrom("https://example.com/gital/invite#" + token)).toBeNull();
     expect(inviteTokenFrom("a".repeat(63))).toBeNull();
+    expect(inviteTokenFrom("a".repeat(65))).toBeNull();
+    expect(inviteLink(token)).toBe(`https://topraksv.github.io/gital/invite#${token}`);
   });
 
   it("keeps the token a web invitation opened with, and only on its page", () => {
@@ -28,21 +30,30 @@ describe("an invitation's link", () => {
     expect(inviteFromPage({ pathname: "/gital/invite", hash: `#${token}` })).toBe(token);
     expect(inviteFromPage({ pathname: "/gital/invite/", hash: `#${token}` })).toBe(token);
     expect(inviteFromPage({ pathname: "/gital/", hash: `#${token}` })).toBeNull();
+    expect(inviteFromPage({ pathname: "/gital/invite/x", hash: `#${token}` })).toBeNull();
     expect(inviteFromPage({ pathname: "/gital/invite", hash: "#nope" })).toBeNull();
     expect(inviteFromPage(undefined)).toBeNull();
   });
   it("holds a web invitation for the first sign-in, through a reload, for the link's own seven days", async () => {
     const token = "c".repeat(64);
     const stored = (at: number) => kv.set("gital.invite", JSON.stringify({ token, at }));
+    vi.useFakeTimers({ toFake: ["Date"] });
     await holdInvite(token);
+    expect(JSON.parse(kv.get("gital.invite")!)).toEqual({ token, at: Date.now() });
+    kv.delete("gital.invite");
     expect(await heldInvite(), "the sign-in screen only looks").toBe(token);
     expect(await heldInvite({ take: true })).toBe(token);
     expect(await heldInvite(), "the next account on this browser is not sent into it").toBeNull();
     stored(Date.now());
     expect(await heldInvite(), "a reload, or the confirmation's tab, finds it").toBe(token);
-    stored(Date.now() - 8 * 24 * 60 * 60 * 1000);
+    stored(Date.now() - 7 * 24 * 60 * 60 * 1000 + 1);
+    expect(await heldInvite()).toBe(token);
+    stored(Date.now() - 7 * 24 * 60 * 60 * 1000);
     expect(await heldInvite()).toBeNull();
-    kv.set("gital.invite", "{");
-    expect(await heldInvite()).toBeNull();
+    for (const held of ["{", JSON.stringify({ token }), JSON.stringify({ token: 7, at: Date.now() })]) {
+      kv.set("gital.invite", held);
+      expect(await heldInvite()).toBeNull();
+    }
+    vi.useRealTimers();
   });
 });

@@ -21,14 +21,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/data/members.ts": {
-      "score": 85.37,
-      "killed": 70,
+      "score": 98.78,
+      "killed": 81,
       "timeout": 0,
-      "survived": 12,
+      "survived": 1,
       "noCoverage": 0,
-      "cost": 2891,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 2086,
+      "measuredOn": "3c17436a5e147368c69487c1dc3bf5cb87d1052b",
+      "measuredDate": "2026-12-07"
     },
     "src/data/pantry.ts": {
       "score": 89.24,
@@ -621,24 +621,24 @@
       "measuredDate": "2026-10-19"
     },
     "src/sync/engine.ts": {
-      "score": 79.52,
-      "killed": 264,
+      "score": 80.72,
+      "killed": 268,
       "timeout": 0,
-      "survived": 66,
+      "survived": 62,
       "noCoverage": 2,
-      "cost": 17072,
-      "measuredOn": "438a3f3adbd10b81a4ed1942cac05a54fccf3af3",
-      "measuredDate": "2026-12-06"
+      "cost": 17219,
+      "measuredOn": "3c17436a5e147368c69487c1dc3bf5cb87d1052b",
+      "measuredDate": "2026-12-07"
     },
     "src/sync/sharing.ts": {
-      "score": 84.96,
-      "killed": 113,
+      "score": 91.73,
+      "killed": 122,
       "timeout": 0,
-      "survived": 20,
+      "survived": 11,
       "noCoverage": 0,
-      "cost": 11898,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 3470,
+      "measuredOn": "3c17436a5e147368c69487c1dc3bf5cb87d1052b",
+      "measuredDate": "2026-12-07"
     }
   }
 }

@@ -1,8 +1,8 @@
 {
-  "src": 887640,
+  "src": 887632,
   "srcLines": 23081,
-  "tests": 522165,
-  "testsLines": 12228,
+  "tests": 524253,
+  "testsLines": 12271,
   "raised": [
     {
       "on": "2026-11-30",
@@ -161,6 +161,14 @@
       "tests": 522165,
       "testsLines": 12228,
       "reason": "barcode lookup: a body stalled after its headers no longer holds every later scan; services' mutation floors raised (reminders, reminder preferences, barcode)"
+    },
+    {
+      "on": "2026-12-07",
+      "src": 887632,
+      "srcLines": 23081,
+      "tests": 524253,
+      "testsLines": 12271,
+      "reason": "mutation floors raised: sync retry backoff, held web invitation expiry, rowPeople's rule"
     }
   ]
 }

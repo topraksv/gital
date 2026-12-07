@@ -787,6 +787,18 @@ describe("two people sharing a list", () => {
     });
   });
 
+  it("tells who added and ticked a row, and what is new since a look, by the rule alone", () => {
+    const look = "2026-01-02T00:00:00.000Z";
+    const members = [
+      { id: "m1", userId: "me", role: "owner", name: "Ömer", seenAt: look },
+      { id: "m2", userId: "you", role: "editor", name: "Deniz", seenAt: null },
+    ] as const;
+    const row = (addedBy: string | null, createdAt = "2026-01-03", checkedBy: string | null = null) => ({ addedBy, checkedBy, createdAt });
+    expect(rowPeople(row("you", undefined, "me"), members, "me")).toEqual({ fresh: true, added: "D", checked: "Ö" });
+    for (const [item, who] of [[row("you", look), "me"], [row("me"), "me"], [row(null), "me"]] as const) expect(rowPeople(item, members, who).fresh).toBe(false);
+    for (const [people, who] of [[members, "stranger"], [members.slice(1), "you"]] as const) expect(rowPeople(row("you"), people, who)).toEqual({ fresh: false, added: null, checked: null });
+  });
+
   it("remembers the name the other members see, on every device", async () => {
     await on("A", async () => {
       expect(memberNameOf(await readSettings())).toBeNull();
@@ -1440,6 +1452,28 @@ describe("the session", () => {
         expect(await sync()).toBe(false);
         expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errNetwork });
         await vi.advanceTimersByTimeAsync(5000);
+        await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe("idle"));
+        expect(await pendingOutboxCount()).toBe(0);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits twice as long after each failure, five minutes at most", async () => {
+    // Written before the clock is held, so its own sync, soon after, is not one of the tries.
+    await on("A", () => createList("Market"));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await on("A", async () => {
+        for (let n = 0; n < 7; n++) cloud.failures.push({ message: "Failed to fetch" });
+        expect(await sync()).toBe(false);
+        // Each try spends one failure; the next is due only once its wait has passed.
+        for (const [at, wait] of [5000, 10_000, 20_000, 40_000, 80_000, 160_000, 300_000].entries()) {
+          await vi.advanceTimersByTimeAsync(wait - 1);
+          expect(cloud.failures).toHaveLength(6 - at);
+          await vi.advanceTimersByTimeAsync(1);
+        }
         await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe("idle"));
         expect(await pendingOutboxCount()).toBe(0);
       });
