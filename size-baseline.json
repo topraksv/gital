@@ -1,6 +1,6 @@
 {
-  "src": 887723,
-  "srcLines": 23081,
+  "src": 887902,
+  "srcLines": 23083,
   "tests": 524253,
   "testsLines": 12271,
   "raised": [
@@ -177,6 +177,14 @@
       "tests": 524253,
       "testsLines": 12271,
       "reason": "the kit's photo query stays valid SQL with no photo table (the empty kit app)"
+    },
+    {
+      "on": "2026-12-07",
+      "src": 887902,
+      "srcLines": 23083,
+      "tests": 524253,
+      "testsLines": 12271,
+      "reason": "one Storage removal in the kit, shared by the photo sweep, the account purge and Fiala's documents"
     }
   ]
 }
