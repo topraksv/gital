@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as string[]);
 const taps = vi.hoisted(() => ({ last: null as unknown, cleared: 0, listener: null as ((response: unknown) => void) | null, removed: 0 }));
-const phone = vi.hoisted(() => ({ granted: true, stored: new Map<string, string>(), readFails: false, wishes: [] as { name: string; dueOn: string; boughtAt: null }[] }));
+const phone = vi.hoisted(() => ({ ios: 0, channels: [] as unknown[], scheduled: [] as unknown[], handler: null as null | { handleNotification: () => Promise<unknown> }, granted: true, stored: new Map<string, string>(), readFails: false, wishes: [] as { name: string; dueOn: string; boughtAt: null }[] }));
 
 const platform = vi.hoisted(() => ({ OS: "android" }));
 const sent = vi.hoisted(() => [] as unknown[]);
@@ -17,10 +17,10 @@ vi.mock("react-native", () => ({ Platform: platform }));
 vi.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DATE: "date" },
   AndroidImportance: { DEFAULT: 3 },
-  IosAuthorizationStatus: {},
-  setNotificationHandler: () => {},
-  setNotificationChannelAsync: async () => {},
-  getPermissionsAsync: async () => ({ granted: phone.granted }),
+  IosAuthorizationStatus: { DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
+  setNotificationHandler: (handler: typeof phone.handler) => void (phone.handler = handler),
+  setNotificationChannelAsync: async (...channel: unknown[]) => void phone.channels.push(channel),
+  getPermissionsAsync: async () => ({ granted: phone.granted, ios: { status: phone.ios } }),
   requestPermissionsAsync: async () => {
     calls.push("ask");
     return { granted: phone.granted };
@@ -37,7 +37,7 @@ vi.mock("expo-notifications", () => ({
     return { remove: () => void taps.removed++ };
   },
   scheduleNotificationAsync: async (request: { content: { title: string; body: string }; trigger: { type?: string } | null }) => {
-    if (request.trigger?.type) calls.push(`${request.trigger.type}: ${request.content.title} — ${request.content.body}`);
+    if (request.trigger?.type) phone.scheduled.push(request), calls.push(`${request.trigger.type}: ${request.content.title} — ${request.content.body}`);
     else sent.push(request);
   },
 }));
@@ -56,8 +56,8 @@ vi.mock("../../src/data/items", () => ({ readItems: async () => [] }));
 vi.mock("../../src/data/settings", () => ({ readSettings: async () => [], restockAsideOf: () => new Map() }));
 vi.mock("../../src/data/wishes", () => ({ readDueWishes: async () => phone.wishes }));
 
-const { cancelReminders, disableReminders, enableReminders, followReminderTaps, notifyPriceDrops, remindersAllowed, replanReminders } = await import("../../src/services/reminders.native");
-const { saveShoppingDay } = await import("../../src/services/reminder-preferences");
+const { remindersAvailable, cancelReminders, disableReminders, enableReminders, followReminderTaps, notifyPriceDrops, remindersAllowed, replanReminders } = await import("../../src/services/reminders.native");
+const { readReminderPreferences, saveRemindersOn, saveShoppingDay } = await import("../../src/services/reminder-preferences");
 const { addDaysISO, todayISO } = await import("../../src/kit/domain/dates");
 
 beforeEach(() => {
@@ -68,9 +68,25 @@ beforeEach(() => {
   phone.readFails = false;
   phone.wishes = [];
   phone.stored.clear();
+  phone.channels.length = 0;
+  phone.scheduled.length = 0;
 });
 
 describe("reminders on the phone", () => {
+  it("read back a shopping day only whole and in range", async () => {
+    await saveRemindersOn(true);
+    for (const [weekday, hour, minute] of [[0, 0, 0], [6, 23, 59]] as const) {
+      await saveShoppingDay({ weekday, hour, minute });
+      expect(await readReminderPreferences()).toEqual({ on: true, day: { weekday, hour, minute } });
+    }
+    for (const stored of ["{", "", ...[[-1, 0, 0], [7, 0, 0], [0, -1, 0], [0, 24, 0], [0, 0, -1], [0, 0, 60], [0.5, 0, 0], [0, 23]].map(([weekday, hour, minute]) => JSON.stringify({ weekday, hour, minute }))]) {
+      phone.stored.set("gital.reminders.day", stored);
+      expect((await readReminderPreferences()).day).toBeNull();
+    }
+    await saveShoppingDay(null);
+    expect(phone.stored.get("gital.reminders.day")).toBe("");
+  });
+
   it("schedule nothing, and clear what was, while switched off", async () => {
     await saveShoppingDay({ weekday: 6, hour: 10, minute: 0 });
     await replanReminders();
@@ -87,6 +103,26 @@ describe("reminders on the phone", () => {
     expect(await enableReminders()).toBe(true);
     expect(calls[0]).toBe("cancel");
     expect(calls[1]).toBe("date: Bugün alışveriş günü — Market: 2 ürün");
+    expect(phone.scheduled[0]).toMatchObject({ content: { data: { route: { pathname: "/" } } }, trigger: { channelId: "gital-reminders" } });
+    expect(phone.channels[0]).toEqual(["gital-reminders", { name: "Hatırlatıcılar", importance: 3 }]);
+    expect(remindersAvailable).toBe(true);
+    // In the foreground too, on screen and silent.
+    expect(await phone.handler!.handleNotification()).toEqual({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false });
+  });
+
+  it("on iOS, take a provisional or passing answer as allowed, keep the trigger off a channel, and make none", async () => {
+    platform.OS = "ios";
+    await saveShoppingDay({ weekday: 6, hour: 10, minute: 0 });
+    await saveRemindersOn(true);
+    for (const [ios, allowed] of [[2, true], [3, true], [4, true], [1, false], [0, false]] as const) {
+      phone.ios = ios;
+      phone.granted = !allowed;
+      expect(await remindersAllowed()).toBe(allowed);
+    }
+    phone.ios = 2;
+    await replanReminders();
+    expect(phone.scheduled[0]).not.toHaveProperty("trigger.channelId");
+    expect(phone.channels).toEqual([]);
     expect(calls.slice(2).every((call) => call === "date: Bugün alışveriş günü — Listelerine bir göz at.")).toBe(true);
   });
 
@@ -112,6 +148,7 @@ describe("reminders on the phone", () => {
     calls.length = 0;
     await disableReminders();
     expect(calls).toEqual(["cancel"]);
+    expect(phone.stored.get("gital.reminders.on")).toBe("false");
     await replanReminders();
     expect(calls).toEqual(["cancel", "cancel"]);
   });
@@ -151,7 +188,9 @@ describe("a price drop", () => {
     await notifyPriceDrops([drop]);
     expect(await remindersAllowed()).toBe(false);
     await enableReminders();
+    phone.channels.length = 0;
     await notifyPriceDrops([]);
+    expect(phone.channels).toEqual([]);
     phone.granted = false;
     expect(await remindersAllowed()).toBe(false);
     await notifyPriceDrops([drop]);

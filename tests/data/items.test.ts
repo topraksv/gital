@@ -20,7 +20,6 @@ vi.mock("expo-crypto", async () => (await import("../helpers")).expoCryptoMock);
 const { addEntries, addScanned, carryNotFound, deleteItems, importEntries, openItemId, readItems, readBought, readKnownProducts, readShopItems, reorderItems, restoreItem, toggleChecked, undoSave, updateItem } = await import("../../src/data/items");
 const { NOTE_MAX, parseEntry, parseList } = await import("../../src/domain/items");
 type ItemChange = import("../../src/domain/items").ItemChange;
-/** The quick-add field's Enter. */
 const { finishShop, readShops } = await import("../../src/data/shops");
 const { createList, deleteLists } = await import("../../src/data/lists");
 const { deterministicId, naturalKeys } = await import("../../src/db/ids");

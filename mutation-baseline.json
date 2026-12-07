@@ -591,24 +591,24 @@
       "measuredDate": "2026-10-19"
     },
     "src/services/reminder-preferences.ts": {
-      "score": 56.25,
-      "killed": 18,
+      "score": 100,
+      "killed": 32,
       "timeout": 0,
-      "survived": 12,
-      "noCoverage": 2,
-      "cost": 141,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 33,
+      "measuredOn": "8c3c813e7113bf2fc82181abe414bc785b0f6fb5",
+      "measuredDate": "2026-12-07"
     },
     "src/services/reminders.native.ts": {
-      "score": 58.65,
-      "killed": 61,
+      "score": 94.35,
+      "killed": 117,
       "timeout": 0,
-      "survived": 21,
-      "noCoverage": 22,
-      "cost": 4123,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "survived": 2,
+      "noCoverage": 5,
+      "cost": 672,
+      "measuredOn": "8c3c813e7113bf2fc82181abe414bc785b0f6fb5",
+      "measuredDate": "2026-12-07"
     },
     "src/services/reminders.ts": {
       "score": 100,
