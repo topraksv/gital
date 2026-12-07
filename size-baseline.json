@@ -1,5 +1,5 @@
 {
-  "src": 887632,
+  "src": 887723,
   "srcLines": 23081,
   "tests": 524253,
   "testsLines": 12271,
@@ -169,6 +169,14 @@
       "tests": 524253,
       "testsLines": 12271,
       "reason": "mutation floors raised: sync retry backoff, held web invitation expiry, rowPeople's rule"
+    },
+    {
+      "on": "2026-12-07",
+      "src": 887723,
+      "srcLines": 23081,
+      "tests": 524253,
+      "testsLines": 12271,
+      "reason": "the kit's photo query stays valid SQL with no photo table (the empty kit app)"
     }
   ]
 }
