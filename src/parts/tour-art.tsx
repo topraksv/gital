@@ -8,7 +8,7 @@ import { readLists } from "../data/lists";
 import { circle, iconSize, iconStroke, radius, spacing, tour, type Palette } from "../ui/theme";
 import { Frame, Line } from "../kit/ui/tour-frame";
 
-/** An account that already holds a list is not new (`docs/SPEC.md` 13.2, `isNewSignup`). */
+/** An account that already holds a list is not new (`docs/SPEC.md` 13.2). */
 export async function holdsData(): Promise<boolean> {
   return (await readLists()).length > 0;
 }
