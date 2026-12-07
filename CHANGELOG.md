@@ -13,6 +13,7 @@ bölümü olmayan sürüm yayımlanamaz.
 ### Patch Changes
 
 - Açılışta G harfi çizilirken görülen kesintiler giderildi; harf baştan sona tek akışla çiziliyor.
+- Barkod tarandıktan sonra zayıf bağlantıda yanıt yarıda kalırsa uygulama beklemede takılmıyor: birkaç saniye sonra bağlantı sorunu söyleniyor ve yeni barkod taranabiliyor.
 
 ## 1.9.0
 

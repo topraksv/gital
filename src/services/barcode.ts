@@ -19,16 +19,16 @@ const API = "https://world.openfoodfacts.org/api/v2/product/";
 // anyone who edits it, and the phone must not be sent to any address in it.
 const PICTURES = "https://images.openfoodfacts.org/";
 const FIELDS = "product_name,product_name_tr,brands,image_front_small_url";
-// A shop's aisle has poor signal; past this the person types the name.
+// A shop's aisle has poor signal; past this, body included, the person types the name.
 const WAIT_MS = 8000;
 // EAN-8 to GTIN-14, digits only, which is also what makes the URL safe to build.
 const PRODUCT_CODE = /^\d{8,14}$/;
 
-async function fetchFor(url: string): Promise<Response> {
+async function fetchFor<T>(url: string, read: (response: Response) => Promise<T>): Promise<T> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), WAIT_MS);
   try {
-    return await fetch(url, { signal: abort.signal });
+    return await read(await fetch(url, { signal: abort.signal }));
   } finally {
     clearTimeout(timer);
   }
@@ -41,10 +41,9 @@ async function fetchFor(url: string): Promise<Response> {
 async function pictureOf(url: unknown): Promise<NewPhoto | null> {
   if (typeof url !== "string" || !url.startsWith(PICTURES)) return null;
   try {
-    const response = await fetchFor(url);
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const bytes = await fetchFor(url, async (response) => (response.ok ? new Uint8Array(await response.arrayBuffer()) : null));
     // The bytes are checked, not the header: a JPEG begins FF D8 FF.
-    if (!response.ok || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
+    if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return null;
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
     const data = `data:image/jpeg;base64,${btoa(binary)}`;
@@ -63,10 +62,12 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
  */
 export async function lookUpBarcode(code: string): Promise<ScannedProduct | null> {
   if (!PRODUCT_CODE.test(code)) return null;
-  const response = await fetchFor(`${API}${code}.json?fields=${FIELDS}`);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Open Food Facts answered ${response.status}`);
-  const product = ((await response.json()) as { product?: Record<string, unknown> }).product ?? {};
+  const product = await fetchFor(`${API}${code}.json?fields=${FIELDS}`, async (response) => {
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Open Food Facts answered ${response.status}`);
+    return ((await response.json()) as { product?: Record<string, unknown> }).product ?? {};
+  });
+  if (!product) return null;
   const name = text(product.product_name_tr) || text(product.product_name);
   if (!name) return null;
   const brand = text(product.brands).split(",")[0]!.trim().slice(0, NOTE_MAX) || null;

@@ -25,31 +25,32 @@ function serve(routes: Record<string, () => Response>) {
 const product = (fields: Record<string, unknown>, status = 200) => () => new Response(JSON.stringify({ status: 1, product: fields }), { status });
 const API = "https://world.openfoodfacts.org/api/v2/product/8690000000001.json";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
 describe("lookUpBarcode", () => {
   it("names the product in Turkish where it can, with its first brand and its picture", async () => {
     const asked = serve({
-      [API]: product({ product_name: "Milk", product_name_tr: " Süt ", brands: "Pınar, Yörsan", image_front_small_url: PICTURE }),
+      [API]: product({ product_name: "Milk", product_name_tr: " Süt ", brands: "Pınar , Yörsan", image_front_small_url: PICTURE }),
       [PICTURE]: () => new Response(JPEG),
     });
     const found = await lookUpBarcode("8690000000001");
     const data = `data:image/jpeg;base64,${Buffer.from(JPEG).toString("base64")}`;
     expect(found).toEqual({ name: "Süt", brand: "Pınar", photo: { data, thumb: data } });
-    expect(asked[0]).toContain("fields=");
+    expect(asked).toEqual([`${API}?fields=product_name,product_name_tr,brands,image_front_small_url`, PICTURE]);
   });
 
   it("takes the other name, and goes without a picture it cannot use", async () => {
-    for (const picture of [
-      { image_front_small_url: "https://evil.example/x.jpg" },
-      { image_front_small_url: PICTURE, png: true },
-      {},
-    ]) {
-      serve({
-        [API]: product({ product_name: "Ayran", ...picture }),
-        [PICTURE]: () => new Response(picture.png ? Uint8Array.from([0x89, 0x50, 0x4e, 0x47]) : JPEG),
-      });
+    for (const [url, bytes, status] of [
+      ["https://evil.example/x.jpg", JPEG],
+      [undefined, JPEG],
+      [PICTURE, [0x89, 0xd8, 0xff]],
+      [PICTURE, [0xff, 0x50, 0xff]],
+      [PICTURE, [0xff, 0xd8, 0x4e]],
+      [PICTURE, JPEG, 404],
+    ] as const) {
+      const asked = serve({ [API]: product({ product_name: "Ayran", image_front_small_url: url }), [PICTURE]: () => new Response(Uint8Array.from(bytes), { status }) });
       expect(await lookUpBarcode("8690000000001")).toEqual({ name: "Ayran", brand: null, photo: null });
+      expect(asked).toHaveLength(url === PICTURE ? 2 : 1);
     }
     serve({ [API]: product({ product_name: "Ayran", image_front_small_url: PICTURE }) });
     expect(await lookUpBarcode("8690000000001")).toMatchObject({ photo: null });
@@ -61,14 +62,28 @@ describe("lookUpBarcode", () => {
     serve({ [API]: product({ product_name: "  ", brands: "Pınar" }) });
     expect(await lookUpBarcode("8690000000001")).toBeNull();
     const asked = serve({});
-    for (const code of ["", "12345", "https://a.com", "../../x"]) expect(await lookUpBarcode(code)).toBeNull();
+    for (const code of ["", "12345", "a12345678", "123456789012345", "https://a.com", "../../x"]) expect(await lookUpBarcode(code)).toBeNull();
     expect(asked).toEqual([]);
   });
 
   it("fails where it could not ask, so the person hears it was the connection", async () => {
     serve({});
     await expect(lookUpBarcode("8690000000001")).rejects.toThrow();
-    serve({ [API]: () => new Response("", { status: 503 }) });
-    await expect(lookUpBarcode("8690000000001")).rejects.toThrow();
+    serve({ [API]: product({ product_name: "Ayran" }, 503) });
+    await expect(lookUpBarcode("8690000000001")).rejects.toThrow("503");
+  });
+
+  it("gives up on a body that stalls after its headers, which would hold every later scan", async () => {
+    vi.useFakeTimers();
+    // A body that never ends, cut as fetch cuts one, by the request's signal.
+    const stalled = (signal?: AbortSignal | null) => new Response(new ReadableStream({ start: (body) => signal?.addEventListener("abort", () => body.error()) }));
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (url.startsWith(API) ? product({ product_name: "Ayran", image_front_small_url: PICTURE })() : stalled(init?.signal)));
+    const found = lookUpBarcode("8690000000001");
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await found).toEqual({ name: "Ayran", brand: null, photo: null });
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => stalled(init?.signal));
+    const lost = expect(lookUpBarcode("8690000000001")).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(8000);
+    await lost;
   });
 });
