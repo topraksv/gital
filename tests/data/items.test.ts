@@ -284,8 +284,8 @@ describe("updateItem", () => {
 
   it("merges into the product it is renamed to, when that is already on the list", async () => {
     const [sut, ayran] = await addItems(listId, "2 süt, ayran");
-    await updateItem(sut!, as("ayran", 2000, "adet"));
-    expect(await readItems(listId)).toMatchObject([{ id: ayran, name: "Ayran", quantityMilli: 2000 }]);
+    await updateItem(sut!, { ...as("ayran", 2000, "adet"), priceMinor: 1500 });
+    expect(await readItems(listId)).toMatchObject([{ id: ayran, name: "Ayran", quantityMilli: 2000, priceMinor: 1500 }]);
   });
 
   it("writes nothing when nothing has changed", async () => {

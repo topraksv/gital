@@ -1,8 +1,8 @@
 {
-  "src": 887208,
+  "src": 887186,
   "srcLines": 23057,
-  "tests": 522879,
-  "testsLines": 12264,
+  "tests": 524806,
+  "testsLines": 12298,
   "raised": [
     {
       "on": "2026-11-30",
@@ -185,6 +185,14 @@
       "tests": 524253,
       "testsLines": 12271,
       "reason": "one Storage removal in the kit, shared by the photo sweep, the account purge and Fiala's documents"
+    },
+    {
+      "on": "2026-12-08",
+      "src": 887186,
+      "srcLines": 23057,
+      "tests": 524806,
+      "testsLines": 12298,
+      "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): branches no test reached"
     }
   ]
 }

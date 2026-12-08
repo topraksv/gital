@@ -195,6 +195,9 @@ describe("a wish's date", () => {
     await saveWish(kettle, change({ name: "Kettle" }));
     expect(await readDueWishes()).toEqual([]);
     await saveWish(kettle, change({ name: "Kettle", dueOn: "2026-10-15" }));
+    // As another version may have synced it: a priority this one does not know reads as the usual, a date that is no day rings never.
+    harness.db!.prepare("UPDATE wishes SET priority = 7, due_on = '15.10.2026' WHERE id = ?").run(kettle);
+    expect([(await readWishes(collection))[0]!.priority, await readDueWishes()]).toEqual([1, []]);
     await deleteLists([collection]);
     expect(await readDueWishes()).toEqual([]);
   });

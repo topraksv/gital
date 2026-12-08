@@ -88,7 +88,7 @@ export async function readCollections(): Promise<Collection[]> {
     .orderBy(asc(lists.createdAt), asc(lists.id));
   const all = await readAll(rows.map((row) => row.id));
   return rows.map((row) => {
-    const held = all.get(row.id) ?? [];
+    const held = all.get(row.id)!;
     return { ...lookOf(row), id: row.id, open: held.filter((wish) => wish.boughtAt == null).length, openTotalMinor: openTotal(held) };
   });
 }
@@ -119,7 +119,7 @@ export async function readKnownWishes(): Promise<KnownProduct[]> {
 }
 
 export async function readWishes(listId: string): Promise<Wish[]> {
-  return sortWishes((await readAll([listId])).get(listId) ?? []);
+  return sortWishes((await readAll([listId])).get(listId)!);
 }
 
 /** A live wish collection, or a refusal: a wish never lands on a shopping list or a deleted one. */
