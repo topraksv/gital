@@ -231,14 +231,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/auth/login-history.ts": {
-      "score": 85.71,
-      "killed": 12,
+      "score": 100,
+      "killed": 13,
       "timeout": 0,
-      "survived": 2,
+      "survived": 0,
       "noCoverage": 0,
-      "cost": 713,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 264,
+      "measuredOn": "d7a9b78fbddc6b10463b4c5c06069b836e5f1227",
+      "measuredDate": "2026-12-08"
     },
     "src/kit/auth/session.ts": {
       "score": 89.98,
@@ -290,6 +290,16 @@
       "measuredOn": "75360f810a8e19a91bad683f6c89062184bb82d3",
       "measuredDate": "2026-12-06"
     },
+    "src/kit/data/settings.ts": {
+      "score": 100,
+      "killed": 37,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 897,
+      "measuredOn": "d7a9b78fbddc6b10463b4c5c06069b836e5f1227",
+      "measuredDate": "2026-12-08"
+    },
     "src/kit/db/client.ts": {
       "score": 92.79,
       "killed": 103,
@@ -299,6 +309,16 @@
       "cost": 895,
       "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
       "measuredDate": "2026-10-19"
+    },
+    "src/kit/db/ids.ts": {
+      "score": 100,
+      "killed": 10,
+      "timeout": 0,
+      "survived": 0,
+      "noCoverage": 0,
+      "cost": 354,
+      "measuredOn": "d7a9b78fbddc6b10463b4c5c06069b836e5f1227",
+      "measuredDate": "2026-12-08"
     },
     "src/kit/db/migrate.ts": {
       "score": 75.93,

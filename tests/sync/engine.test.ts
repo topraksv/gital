@@ -98,6 +98,7 @@ let signedIn = USER;
 const sync = () => syncNow(signedIn);
 const add = async (listId: string, ...names: string[]) => (await addEntries(listId, names.map((name) => ({ name, quantityMilli: null, unit: null })))).ids;
 const names = async (listId: string) => (await readItems(listId)).map((item) => item.name).sort();
+const lists = async () => (await readLists()).map((list) => list.name);
 const serverRow = (table: string, id: string) => cloud.rows(table).find((row) => row.id === id);
 /** A JPEG as far as its first bytes go, which is as far as anything here reads. */
 const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64")}`;
@@ -153,7 +154,7 @@ describe("two devices of one person", () => {
 
     await on("B", async () => {
       expect(await sync()).toBe(true);
-      expect((await readLists()).map((list) => list.name)).toEqual(["Market"]);
+      expect(await lists()).toEqual(["Market"]);
       expect(await names(listId)).toEqual(["elma", "süt"]);
       expect(await readProducts()).toMatchObject([{ name: "süt", starred: true }]);
       expect(useSyncStatus.getState()).toMatchObject({ state: "idle", error: null });
@@ -326,7 +327,7 @@ describe("two devices of one person", () => {
     });
     await on("B", async () => {
       await sync();
-      expect((await readLists()).map((list) => list.name).sort()).toEqual(["Geç", "Pazar"]);
+      expect((await lists()).sort()).toEqual(["Geç", "Pazar"]);
     });
   });
 
@@ -405,7 +406,7 @@ describe("two people sharing a list", () => {
   it("brings a shared list, and everything already on it, to the person who joins", async () => {
     const listId = await sharedMarket();
     await on("C", async () => {
-      expect((await readLists()).map((list) => list.name).sort()).toEqual(["Kendi", "Market"]);
+      expect((await lists()).sort()).toEqual(["Kendi", "Market"]);
       expect(await names(listId)).toEqual(["elma", "süt"]);
       expect((await readMembers(listId)).map((member) => [member.name, member.role])).toEqual([["Ömer", "owner"], ["Deniz", "editor"]]);
     });
@@ -450,7 +451,7 @@ describe("two people sharing a list", () => {
     await on("C", async () => {
       await add(listId, "yağ");
       await sync();
-      expect((await readLists()).map((list) => list.name)).toEqual(["Kendi"]);
+      expect(await lists()).toEqual(["Kendi"]);
       expect(await readItems(listId)).toEqual([]);
       expect(await pendingOutboxCount()).toBe(0);
       expect(await readDeadLetters(), "a list it cannot reach leaves nothing to retry").toEqual([]);
@@ -462,7 +463,7 @@ describe("two people sharing a list", () => {
     await on("C", async () => {
       await leaveList(listId, OTHER);
       await sync();
-      expect((await readLists()).map((list) => list.name)).toEqual(["Kendi"]);
+      expect(await lists()).toEqual(["Kendi"]);
     });
     await on("A", async () => {
       await sync();
@@ -489,7 +490,7 @@ describe("two people sharing a list", () => {
     });
     await on("D", async () => {
       await sync();
-      expect((await readLists()).map((list) => list.name).sort()).toEqual(["Ev", "Market"]);
+      expect((await lists()).sort()).toEqual(["Ev", "Market"]);
       expect(await names(listId)).toEqual(["elma", "süt"]);
     });
   });
@@ -687,7 +688,7 @@ describe("two people sharing a list", () => {
       expect(await countDataReset(["lists", "history"], acting())).toBe(1);
       await resetData(["lists", "history"], acting());
       await sync();
-      expect((await readLists()).map((list) => list.name)).toEqual(["Market"]);
+      expect(await lists()).toEqual(["Market"]);
       expect(await readDeadLetters()).toEqual([]);
     });
     await on("A", async () => {
@@ -965,7 +966,7 @@ describe("an offer in the app (SPEC 1.4)", () => {
       expect(received(), "gone at once, not at the next sync").toEqual([]);
       await sync();
       expect(received()).toEqual([]);
-      expect((await readLists()).map((list) => list.name).sort()).toEqual(["Ev", "Kendi", "Market"]);
+      expect((await lists()).sort()).toEqual(["Ev", "Kendi", "Market"]);
       expect((await readMembers(home)).map((member) => [member.name, member.role])).toEqual([["Ömer", "owner"], ["Deniz", "viewer"]]);
     });
     await on("A", async () => {
@@ -1287,7 +1288,7 @@ describe("what the server will not take", () => {
       expect(await sync()).toBe(false);
       expect(await readLists()).toEqual([]);
       expect(await sync()).toBe(true);
-      expect((await readLists()).map((list) => list.name)).toEqual(["Market"]);
+      expect(await lists()).toEqual(["Market"]);
     });
   });
 
@@ -1995,34 +1996,36 @@ describe("what one copy must not do to another's", () => {
       expect(pulledOnce(useSyncStatus.getState()), "an empty copy before the pull is not an empty account").toBe(false);
       await sync();
       expect(pulledOnce(useSyncStatus.getState())).toBe(true);
-      expect((await readLists()).map((list) => list.name)).toEqual(["Market"]);
+      expect(await lists()).toEqual(["Market"]);
     });
     useSyncStatus.getState().set({ state: "error", error: "offline", lastSyncAt: null });
     expect(pulledOnce(useSyncStatus.getState()), "a pull that failed says what the device holds").toBe(true);
   });
 
-  it("drops a shared list whose owner deleted their account", async () => {
+  it("drops a membership the server no longer holds: the list from its member's device, the member from the owner's sheet", async () => {
     const listId = await sharedMarket();
-    // `delete_own_account`'s cascade: hard deletes, which no pull sees as a change.
-    for (const table of ["lists", "items", "list_members"]) {
-      for (const [key, row] of cloud.tables.get(table)!) if (row.list_id === listId || row.id === listId || row.user_id === USER) cloud.tables.get(table)!.delete(key);
-    }
+    const names = async () => (await readMembers(listId)).map((member) => member.name);
+    await on("A", async () => {
+      await sync();
+      expect(await names()).toEqual(["Ömer", "Deniz"]);
+    });
+    // `delete_own_account` hard-deletes, which no pull sees. A full page proves nothing gone; rows older than the cursor reach no pull.
+    const page = cloud.tables.get("list_members")!;
+    for (const [key, row] of page) if (row.user_id === OTHER) page.delete(key);
+    const full = Array.from({ length: (await import("../../src/kit/sync/engine")).SWEEP_LIMIT }, (_, n) => `full-${n}`);
+    for (const id of full) page.set(id, { id, user_id: OTHER, updated_at: "2000-01-01T00:00:00Z" });
     await on("C", async () => {
       await sync();
-      expect((await readLists()).map((list) => list.name)).toEqual(["Kendi"]);
+      expect(await lists(), "a full page drops nothing").toEqual(["Market", "Kendi"]);
     });
-  });
-
-  it("drops a member who deleted their account from the owner's sheet", async () => {
-    const listId = await sharedMarket();
+    for (const id of full) page.delete(id);
+    await on("C", async () => {
+      await sync();
+      expect(await lists()).toEqual(["Kendi"]);
+    });
     await on("A", async () => {
       await sync();
-      expect((await readMembers(listId)).map((member) => member.name)).toEqual(["Ömer", "Deniz"]);
-    });
-    for (const [key, row] of cloud.tables.get("list_members")!) if (row.user_id === OTHER) cloud.tables.get("list_members")!.delete(key);
-    await on("A", async () => {
-      await sync();
-      expect((await readMembers(listId)).map((member) => member.name)).toEqual(["Ömer"]);
+      expect(await names()).toEqual(["Ömer"]);
     });
   });
 
