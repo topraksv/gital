@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.toprak.gital",
+      "entitlements": { "com.apple.developer.default-data-protection": "NSFileProtectionComplete" },
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
@@ -70,6 +71,7 @@
     },
     "android": {
       "package": "com.toprak.gital",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#F1EDE8",
         "foregroundImage": "./assets/android-icon-foreground.png",
