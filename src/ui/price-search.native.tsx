@@ -369,7 +369,6 @@ function Start({ name, ready, onPress }: { name: string; ready: boolean; onPress
   );
 }
 
-// ---- The "Fiyatlar" sheet ----
 
 function SearchProgress({ share, text }: { share: number; text: string }) {
   const { palette } = useTheme();
