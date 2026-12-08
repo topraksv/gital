@@ -311,14 +311,14 @@
       "measuredDate": "2026-10-19"
     },
     "src/kit/db/mutations.ts": {
-      "score": 93.49,
-      "killed": 155,
+      "score": 97.01,
+      "killed": 159,
       "timeout": 3,
-      "survived": 11,
+      "survived": 5,
       "noCoverage": 0,
-      "cost": 10922,
-      "measuredOn": "75360f810a8e19a91bad683f6c89062184bb82d3",
-      "measuredDate": "2026-12-06"
+      "cost": 6167,
+      "measuredOn": "f2abfacf9837f90edd3c105c4d65c5875ac67981",
+      "measuredDate": "2026-12-08"
     },
     "src/kit/domain/calculator.ts": {
       "score": 91.16,

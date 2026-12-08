@@ -141,7 +141,7 @@ export async function arrivalRows(
       ...rows,
       {
         table: "pantry_moves",
-        row: { id: await deterministicId(naturalKeys.arrival(item.id)), pantryItemId, ...quantityOrOne(item), deletedAt: null, tombstoneVersion: 0, createdAt: nowIso() },
+        row: { id: await deterministicId(naturalKeys.arrival(item.id)), pantryItemId, ...quantityOrOne(item), deletedAt: null, tombstoneVersion: 0 },
       },
     );
   }
