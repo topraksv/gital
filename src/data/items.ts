@@ -109,7 +109,7 @@ export async function readBought(exceptId: string): Promise<Bought[]> {
     .innerJoin(lists, and(eq(lists.id, items.listId), isNull(lists.deletedAt)))
     .where(and(isNull(items.deletedAt), isNotNull(items.checkedAt), ne(items.id, exceptId)))
     .orderBy(desc(items.checkedAt), asc(items.id));
-  return rows.flatMap((row) => (row.boughtAt == null ? [] : [{ ...row, boughtAt: row.boughtAt }]));
+  return rows as Bought[]; // boughtAt: isNotNull above
 }
 
 export function readShopItems(shopId: string): Promise<Item[]> {

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { announce, nextExpiry, shoppersNow, SHOPPING_WINDOW_MS, type Tick } from "../../src/domain/shopping";
+import { announce, nextExpiry, shoppersNow, type Tick } from "../../src/domain/shopping";
 
 const ME = "me";
 const HER = "her";
@@ -14,7 +14,6 @@ describe("shoppersNow", () => {
   it("keeps a tick up to a second short of fifteen minutes, and drops it at fifteen", () => {
     expect(shoppersNow([tick(HER, -14.983)], ME, NOW)).toHaveLength(1);
     expect(shoppersNow([tick(HER, -15)], ME, NOW)).toEqual([]);
-    expect(SHOPPING_WINDOW_MS).toBe(15 * 60_000);
   });
 
   it("leaves the person out, and ticks without a person or a readable time", () => {

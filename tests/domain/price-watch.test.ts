@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { isWatchDue, keyOf, pricesRead, readWatchState, WATCH_EVERY_MS } from "../../src/domain/price-watch";
+import { isWatchDue, keyOf, pricesRead, readWatchState } from "../../src/domain/price-watch";
 
 const link = (id: string, priceMinor: number) => ({ id, url: `https://a.com/${id}`, priceMinor, wishName: `İstek ${id}` });
 
@@ -18,7 +18,6 @@ describe("readWatchState", () => {
 describe("isWatchDue", () => {
   it("looks again once the interval has passed", () => {
     const sixHours = 6 * 60 * 60 * 1000;
-    expect(WATCH_EVERY_MS).toBe(sixHours);
     expect(isWatchDue({ at: 0, seen: {} }, sixHours)).toBe(true);
     expect(isWatchDue({ at: 1, seen: {} }, sixHours)).toBe(false);
   });

@@ -454,7 +454,8 @@ describe("opening the app", () => {
     for (const listener of cloud.listeners) listener("SIGNED_OUT");
     await vi.waitFor(() => expect(count("lists")).toBe(0));
     expect(session().userId).toBeNull();
-    for (const key of [OWNER, LAST_USER, LAST_EMAIL]) expect(device.stored.has(key)).toBe(false);
+    await vi.waitFor(() => expect(device.stored.has(LAST_EMAIL)).toBe(false));
+    expect([device.stored.has(LAST_USER), device.stored.get(OWNER)]).toEqual([false, A.id]);
   });
 });
 
@@ -467,6 +468,17 @@ describe("the app's own parts", () => {
     expect(await session().signIn(B.email, B.password)).toBe(tr.auth.errOtherAccountPending);
     expect(parts.calls).toEqual([]);
     parts.unsent = 0;
+    expect(await session().signIn(B.email, B.password)).toBeNull();
+    expect(parts.calls).toEqual(["forget"]);
+  });
+
+  it("keeps the preferences for their account when Supabase ends its session, and forgets them for the next one", async () => {
+    await session().bootstrap();
+    await session().signIn(A.email, A.password);
+    sent();
+    for (const listener of cloud.listeners) listener("SIGNED_OUT");
+    await vi.waitFor(() => expect(device.stored.has(LAST_EMAIL)).toBe(false));
+    expect(parts.calls).toEqual([]);
     expect(await session().signIn(B.email, B.password)).toBeNull();
     expect(parts.calls).toEqual(["forget"]);
   });
