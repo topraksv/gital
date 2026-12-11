@@ -1,8 +1,7 @@
 /**
- * The KVKK notice, held to what makes
- * it real: it can be reached from every screen that collects something, before
- * an account exists, and it names every party the code sends data to. The
- * rest is prose, reviewed by reading.
+ * The KVKK notice, held to what makes it real: it can be reached from every
+ * screen that collects something, before an account exists, and it names
+ * every party the code sends data to. The rest is prose, reviewed by reading.
  */
 
 import { readFileSync } from "node:fs";
@@ -10,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { tr } from "../../src/i18n/tr";
+import { LEGAL } from "./legal-fixture";
 
 const root = join(import.meta.dirname, "..", "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -56,35 +56,20 @@ describe("the privacy notice", () => {
     expect(tr.legal.rights).toHaveLength(8);
   });
 
-  /**
-   * Each host the code reaches, and whom the notice names for it: a host added
-   * to the web's policy or to a fetch fails here until the notice says who
-   * receives what.
-   */
-  const DISCLOSED_AS: Record<string, string | null> = {
-    "world.openfoodfacts.org": "Open Food Facts",
-    "images.openfoodfacts.org": "Open Food Facts",
-    // The invitation page the app links to: the site itself.
-    "topraksv.github.io": "GitHub Pages",
-  };
-
   it("names every party the code sends data to, and where the store is", () => {
     const hosts = new Set<string>();
-    for (const file of ["src/services/barcode.ts", "src/sync/sharing.ts", "src/kit/domain/web-security.ts"]) {
+    for (const file of [...LEGAL.scanned, "src/kit/domain/web-security.ts"]) {
       for (const [, host] of read(file).matchAll(/https:\/\/([A-Za-z0-9.-]+\.[a-z]{2,})/g)) hosts.add(host!);
     }
-    expect(hosts.size, "discovery stopped finding the URLs").toBeGreaterThanOrEqual(3);
-    expect([...hosts].filter((host) => !(host in DISCLOSED_AS)), "a host with no decision recorded").toEqual([]);
+    expect([...hosts].sort(), "a host the notice does not name, or one it names that the code no longer reaches").toEqual(Object.keys(LEGAL.disclosedAs).sort());
     const transfers = tr.legal.transfers.join(" ");
-    for (const name of [...Object.values(DISCLOSED_AS), "Supabase", "Gmail", "Expo"]) expect(transfers).toContain(name);
-    expect(transfers).toMatch(/Frankfurt/);
-    // The phone opens a wish's page itself (`src/ui/page-reader.native.tsx`): any host the person links.
-    expect(transfers).toMatch(/\*\*Bağlantısını eklediğiniz mağaza\*\*/);
+    for (const name of [...Object.values(LEGAL.disclosedAs), "Supabase", "Gmail", "Expo"]) expect(transfers).toContain(name);
+    for (const named of [/Frankfurt/, ...LEGAL.transfers]) expect(transfers).toMatch(named);
   });
 
-  it("gives every store an end, and tells a member what stays on a list", () => {
+  it("gives every store an end", () => {
     const retention = tr.legal.retention.join(" ");
-    for (const store of [/[Cc]ihaz/, /[Bb]ulut/, /[Gg]eri bildirim/, /paylaş/]) expect(retention).toMatch(store);
+    for (const store of [/[Cc]ihaz/, /[Bb]ulut/, /[Gg]eri bildirim/, ...LEGAL.retention]) expect(retention).toMatch(store);
   });
 
   it("carries every item Article 10 enumerates, numbered in order", () => {
@@ -100,7 +85,7 @@ describe("the privacy notice", () => {
       tr.legal.contactTitle,
     ];
     expect(titles.map((title) => title.split(".")[0])).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
-    for (const purpose of tr.legal.purposes) expect(purpose).toMatch(/Hukuki sebep: KVKK m\. 5/);
+    for (const purpose of tr.legal.purposes) expect(purpose).toMatch(LEGAL.basis);
     expect(tr.legal.methodBody).toMatch(/doğrudan sizden/);
     expect(tr.legal.transferNote).toMatch(/m\. 9/);
     expect(tr.legal.contactBody(tr.legal.contactEmail)).toMatch(/Kişisel Verileri Koruma Kurulu/);
@@ -132,17 +117,16 @@ describe("the privacy manifest", () => {
   it("declares the same collection the notice describes", () => {
     const declared = new Set<string>(manifest.NSPrivacyCollectedDataTypes.map((e: { NSPrivacyCollectedDataType: string }) => e.NSPrivacyCollectedDataType));
     const notice = tr.legal.collected.join(" ");
-    for (const [type, described] of [
+    const rows = [
       ["NSPrivacyCollectedDataTypeEmailAddress", /E-posta adresiniz/],
-      ["NSPrivacyCollectedDataTypeName", /görünen adınız/],
-      ["NSPrivacyCollectedDataTypeOtherUserContent", /Alışveriş verisi/],
-      ["NSPrivacyCollectedDataTypePhotosorVideos", /fotoğraflar/],
       ["NSPrivacyCollectedDataTypeCustomerSupport", /[Gg]eri bildirim/],
-    ] as const) {
+      ...LEGAL.collected,
+    ] as const;
+    for (const [type, described] of rows) {
       expect(declared.has(type), `${type} must be declared to Apple`).toBe(true);
       expect(notice, `${type} must also be described in the notice`).toMatch(described);
     }
-    expect(declared.size, "a type declared to Apple and not in Turkish would slip past the rows above").toBe(5);
+    expect(declared.size, "a type declared to Apple and not in Turkish would slip past the rows above").toBe(rows.length);
   });
 
   it("declares only the required-reason API the app's own binary drives", () => {

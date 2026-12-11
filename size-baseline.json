@@ -1,8 +1,8 @@
 {
   "src": 887786,
   "srcLines": 23040,
-  "tests": 529848,
-  "testsLines": 12392,
+  "tests": 529884,
+  "testsLines": 12396,
   "raised": [
     {
       "on": "2026-11-30",
@@ -233,6 +233,14 @@
       "tests": 529876,
       "testsLines": 12395,
       "reason": "C1: the kit's vitest.config.mts reads each member's coverage exemptions from src/parts/coverage-parts.ts (none here); the kit app's six config copies are gone"
+    },
+    {
+      "on": "2026-12-11",
+      "src": 887786,
+      "srcLines": 23040,
+      "tests": 529884,
+      "testsLines": 12396,
+      "reason": "legal-notice into the kit (C3): the shared test is one kit file, this app's hosts and declarations its fixture"
     }
   ]
 }
