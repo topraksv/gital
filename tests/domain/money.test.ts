@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { MAX_PRICE_MINOR, formatMinor, formatMinorShort, formatMinorInput, formatPriceInput, isPrice, pastOf, priceRise, readPrice, spentByMonth, spentOn, type PricePaid } from "../../src/domain/money";
+import { MAX_PRICE_MINOR, formatMinor, minorOf, formatMinorShort, formatMinorInput, formatPriceInput, isPrice, pastOf, priceRise, readPrice, spentByMonth, spentOn, type PricePaid } from "../../src/domain/money";
 
 describe("readPrice", () => {
   it("reads kuruş from what is typed, grouped or not, with or without the lira sign", () => {
@@ -23,6 +23,16 @@ describe("readPrice", () => {
     // The server's check on every money column (`00000000000003_sync.sql`).
     expect(readPrice("1.000.000.000,00")).toEqual({ ok: true, minor: 100_000_000_000 });
     expect(readPrice("1.000.000.000,01")).toEqual({ ok: false });
+  });
+});
+
+describe("minorOf", () => {
+  it("is a price in kuruş, rounded half away from zero, or none", () => {
+    expect(minorOf(45.9)).toBe(4590);
+    expect(minorOf(0.125)).toBe(13);
+    expect(minorOf(0)).toBe(0);
+    expect(minorOf(-3)).toBeNull();
+    expect(minorOf(Number.NaN)).toBeNull();
   });
 });
 

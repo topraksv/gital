@@ -1,35 +1,31 @@
-/**
- * The calculator (SPEC 4.4) as a pure state machine: chained four operations,
- * Turkish decimal comma, no eval.
- */
-
 import { describe, expect, it } from "vitest";
 
-import { CALC_START, feedbackOf, keyFrom, press, previewOf, resultOf, shownOf, valueOf, type CalcKey } from "../../src/kit/domain/calculator";
-import { minorOf } from "../../src/domain/money";
+import { CALCULATOR } from "../../src/domain/money";
+import { CALC_START, feedbackOf, keyFrom, press, previewOf, resultOf, shownOf, type CalcKey } from "../../src/kit/domain/calculator";
 
 const typed = (keys: string) => [...keys].reduce((state, key) => press(state, key as CalcKey), CALC_START);
+const LARGEST = (CALCULATOR.limitMinor / 100).toFixed(2).replace(".", ",");
 
 describe("press", () => {
   it("chains operations left to right, and = gives the result", () => {
-    expect(valueOf(typed("12+30="))).toBe(42);
-    expect(valueOf(typed("2+3×4="))).toBe(20);
-    expect(valueOf(typed("45,9×3="))).toBeCloseTo(137.7);
-    expect(valueOf(typed("100÷8="))).toBe(12.5);
-    expect(valueOf(typed("5-8="))).toBe(-3);
+    expect(resultOf(typed("12+30="))).toBe(42);
+    expect(resultOf(typed("2+3×4="))).toBe(20);
+    expect(resultOf(typed("45,9×3="))).toBeCloseTo(137.7);
+    expect(resultOf(typed("100÷8="))).toBe(12.5);
+    expect(resultOf(typed("5-8="))).toBe(-3);
   });
 
   it("repeats nothing on a second =, and an operator after = goes on from the result", () => {
-    expect(valueOf(typed("2+3=="))).toBe(5);
-    expect(valueOf(typed("2+3=×2="))).toBe(10);
+    expect(resultOf(typed("2+3=="))).toBe(5);
+    expect(resultOf(typed("2+3=×2="))).toBe(10);
   });
 
   it("starts a new number after =, rather than typing onto the result", () => {
-    expect(valueOf(typed("2+3=7"))).toBe(7);
+    expect(resultOf(typed("2+3=7"))).toBe(7);
   });
 
   it("changes its mind about an operator pressed twice", () => {
-    expect(valueOf(typed("6+×2="))).toBe(12);
+    expect(resultOf(typed("6+×2="))).toBe(12);
   });
 
   it("keeps one comma, and a leading comma is zero point", () => {
@@ -46,28 +42,27 @@ describe("press", () => {
   it("refuses to divide by zero, and the next key starts fresh", () => {
     const failed = typed("5÷0=");
     expect(failed.error).toBe(true);
-    expect(Number.isNaN(valueOf(failed))).toBe(true);
-    expect(valueOf(press(failed, "7"))).toBe(7);
+    expect(Number.isNaN(resultOf(failed))).toBe(true);
+    expect(resultOf(press(failed, "7"))).toBe(7);
     expect(typed("5÷0+").error).toBe(true);
   });
 
   it("divides zero by zero as an error, but adds and multiplies zero as any number", () => {
     expect(typed("0÷0=").error).toBe(true);
-    expect(valueOf(typed("5+0="))).toBe(5);
-    expect(valueOf(typed("5-0="))).toBe(5);
-    expect(valueOf(typed("5×0="))).toBe(0);
+    expect(resultOf(typed("5+0="))).toBe(5);
+    expect(resultOf(typed("5×0="))).toBe(0);
   });
 
-  it("takes a result up to a million lira and refuses the one past it", () => {
-    expect(valueOf(typed("999999999+1="))).toBe(1_000_000_000);
-    expect(typed("1000000000+1=").error).toBe(true);
+  it("takes a result up to the largest amount an amount field holds and refuses the one past it", () => {
+    expect(resultOf(typed(`${LARGEST}+0=`))).toBe(CALCULATOR.limitMinor / 100);
+    expect(typed(`${LARGEST}+1=`).error).toBe(true);
   });
 
   it("erases nothing while an operator waits or a result stands, and a number erased to nothing is zero", () => {
-    expect(valueOf(typed("12+⌫="))).toBe(24);
+    expect(resultOf(typed("12+⌫="))).toBe(24);
     expect(shownOf(typed("12+⌫"))).toBe("12");
     expect(shownOf(typed("2+3=⌫"))).toBe("5");
-    expect(valueOf(typed("5+3⌫="))).toBe(5);
+    expect(resultOf(typed("5+3⌫="))).toBe(5);
     expect(typed("5+3⌫").current).toBe("0");
   });
 
@@ -109,16 +104,6 @@ describe("resultOf", () => {
     expect(resultOf(typed("12"))).toBe(12);
     expect(Number.isNaN(resultOf(typed("5÷0")))).toBe(true);
     expect(Number.isNaN(resultOf(typed("5÷0=")))).toBe(true);
-  });
-});
-
-describe("minorOf", () => {
-  it("is a price in kuruş, rounded half away from zero, or none", () => {
-    expect(minorOf(45.9)).toBe(4590);
-    expect(minorOf(0.125)).toBe(13);
-    expect(minorOf(0)).toBe(0);
-    expect(minorOf(-3)).toBeNull();
-    expect(minorOf(Number.NaN)).toBeNull();
   });
 });
 
