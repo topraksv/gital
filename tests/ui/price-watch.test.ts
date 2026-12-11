@@ -37,8 +37,9 @@ const stored = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../src/kit/services/kv", () => ({
   kv: { get: async (key: string) => stored.get(key) ?? null, set: async (key: string, value: string) => void stored.set(key, value) },
 }));
-const reminders = vi.hoisted(() => ({ notifyPriceDrops: vi.fn(async () => {}), remindersAllowed: async () => true }));
-vi.mock("../../src/services/reminders", () => reminders);
+const reminders = vi.hoisted(() => ({ notifyNow: vi.fn(async () => {}), remindersAllowed: async () => true }));
+vi.mock("../../src/kit/services/reminders", () => reminders);
+vi.mock("../../src/parts/reminder-parts", () => ({ dropNotices: (drops: unknown[]) => drops }));
 vi.mock("../../src/data/wishes", () => ({
   readWatchedLinks: async () => [
     { id: "0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b", url: "https://www.trendyol.com/x-p-1", priceMinor: 10000, wishName: "A-wish" },
@@ -74,6 +75,6 @@ describe("the price watch", () => {
     // The next account signs in, and the page the first one asked for answers at last.
     answer(late[0]!, 100);
     await settle();
-    expect(reminders.notifyPriceDrops).not.toHaveBeenCalled();
+    expect(reminders.notifyNow).not.toHaveBeenCalled();
   });
 });

@@ -31,7 +31,8 @@ import { READERS } from "../engine/readers";
 import { prices } from "../i18n/prices";
 import { tr } from "../i18n/tr";
 import { kv } from "../kit/services/kv";
-import { notifyPriceDrops, remindersAllowed } from "../services/reminders";
+import { notifyNow, remindersAllowed } from "../kit/services/reminders";
+import { dropNotices } from "../parts/reminder-parts";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { announce, Body, Button, cardEdge, ChoiceTile, IconButton, ProgressBar, Tile } from "./components";
 import { Actions, DialogShell } from "../kit/ui/dialog";
@@ -209,7 +210,7 @@ async function watchPrices(signal: Signal): Promise<void> {
       read.set(link.id, page.ok ? (productFromPage(page.value)?.priceMinor ?? null) : null);
     }
     const { drops, state } = pricesRead(links, read, before, now);
-    await notifyPriceDrops(drops);
+    await notifyNow(dropNotices(drops));
     await kv.set(WATCH_KEY, JSON.stringify(state));
   } finally {
     watching = false;

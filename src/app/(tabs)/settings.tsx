@@ -18,7 +18,7 @@ import { NAME_MAX } from "../../kit/domain/names";
 import type { ShoppingDay } from "../../domain/reminders";
 import { tr } from "../../i18n/tr";
 import { readReminderPreferences, saveShoppingDay, type ReminderPreferences } from "../../services/reminder-preferences";
-import { disableReminders, enableReminders, remindersAvailable, replanReminders } from "../../services/reminders";
+import { disableReminders, enableReminders, remindersAvailable, replanReminders } from "../../kit/services/reminders";
 import { isSupabaseConfigured } from "../../kit/sync/supabase";
 import { BrandMark } from "../../ui/brand";
 import { setShoppingNoticesAllowed, useShoppingNoticesAllowed } from "../../ui/members-sheet";
@@ -142,7 +142,7 @@ function Reminders() {
   // Drawn at once, and put back to what the phone ended with: refused, or failed.
   const turn = (next: boolean) => {
     setPreferences({ on: next, day });
-    (next ? enableReminders() : disableReminders().then(() => false)).then(
+    (next ? enableReminders(null) : disableReminders().then(() => false)).then(
       (allowed) => {
         if (next && !allowed) {
           setPreferences({ on: false, day });
@@ -158,7 +158,7 @@ function Reminders() {
   const choose = (next: ShoppingDay | null) => {
     setPreferences({ on, day: next });
     saveShoppingDay(next)
-      .then(replanReminders)
+      .then(() => replanReminders(null))
       .catch(() => appError(tr.errors.saveFailed));
   };
   const days = [[null, tr.reminders.noDay, tr.reminders.noDay] as const, ...tr.reminders.weekdays];

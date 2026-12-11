@@ -15,7 +15,7 @@ import { addWish, readCollections } from "../data/wishes";
 import { LINK_MAX, linkFrom } from "../domain/wishes";
 import { tr } from "../i18n/tr";
 import { clipboardOffer } from "../services/clipboard-link";
-import { followReminderTaps, remindersAvailable, replanReminders } from "../services/reminders";
+import { followReminderTaps, remindersAvailable, replanReminders } from "../kit/services/reminders";
 import { inviteTokenFrom } from "../sync/sharing";
 import { appConfirm, appError, appPrompt } from "../kit/ui/dialog";
 import { GestureRoot } from "../ui/list-motion";
@@ -73,7 +73,7 @@ export function SignedInHosts({ open }: { userId: string; open: boolean }) {
 function ReminderPlanner() {
   useEffect(() => {
     if (!remindersAvailable) return;
-    const plan = () => void replanReminders().catch(() => {});
+    const plan = () => void replanReminders(null).catch(() => {});
     plan();
     const subscription = AppState.addEventListener("change", (state) => state === "background" && plan());
     return () => subscription.remove();

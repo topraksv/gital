@@ -46,7 +46,6 @@ export type Reminder =
   | { kind: "expiry" | "wish"; at: Date; name: string; days: 0 | 1 }
   | { kind: "restock"; at: Date; name: string; listId: string; listName: string };
 
-/** Where a tap on a reminder opens: what it is about. */
 export type ReminderRoute = { pathname: "/" | "/pantry" | "/wishes" } | { pathname: "/list/[id]"; params: { id: string } };
 
 export function routeOf(reminder: Reminder): ReminderRoute {
