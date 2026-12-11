@@ -32,6 +32,7 @@ beforeEach(() => {
 
 describe("the reminders' preferences", () => {
   it("read back the switch, and a shopping day only whole and in range", async () => {
+    expect((await readReminderPreferences()).on).toBe(false);
     await saveRemindersOn(true);
     for (const [weekday, hour, minute] of [[0, 0, 0], [6, 23, 59]] as const) {
       await saveShoppingDay({ weekday, hour, minute });
