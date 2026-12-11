@@ -1,6 +1,6 @@
 {
-  "src": 887736,
-  "srcLines": 23041,
+  "src": 887838,
+  "srcLines": 23043,
   "tests": 529876,
   "testsLines": 12395,
   "raised": [
@@ -225,6 +225,14 @@
       "tests": 529876,
       "testsLines": 12395,
       "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): a name said twice in one stocking, a dead invite link, a keyless build's peek"
+    },
+    {
+      "on": "2026-12-11",
+      "src": 887838,
+      "srcLines": 23043,
+      "tests": 529876,
+      "testsLines": 12395,
+      "reason": "C1: the kit's vitest.config.mts reads each member's coverage exemptions from src/parts/coverage-parts.ts (none here); the kit app's six config copies are gone"
     }
   ]
 }

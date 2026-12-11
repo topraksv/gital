@@ -17,9 +17,9 @@ const SERVER_SQLITE_STUB = path.resolve(__dirname, "src/kit/db/expo-sqlite.serve
 
 /**
  * Supabase's Realtime transport, as supabase-js imports it: it builds one
- * whether or not anything subscribes, and Metro does not tree-shake. Gital's
- * own live channels (`src/kit/sync/live.ts`) import the real one lazily, into a
- * chunk the entry does not carry.
+ * whether or not anything subscribes, and Metro does not tree-shake. Live
+ * channels (`src/kit/sync/live.ts`) import the real one lazily, into a chunk
+ * the entry does not carry.
  */
 const REALTIME_STUB = path.resolve(__dirname, "src/kit/sync/realtime-absent.js");
 

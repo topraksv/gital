@@ -24,7 +24,7 @@ import { resolve } from "node:path";
  * that every runner reaches in under a minute, enough to prove the runner
  * still kills mutants.
  */
-const SENTINEL_SCOPE = ["src/kit/domain/feedback.ts", "src/kit/domain/names.ts", "src/domain/shopping.ts"];
+const SENTINEL_SCOPE = ["src/kit/domain/feedback.ts", "src/kit/domain/names.ts", "src/kit/domain/dates.ts"];
 
 // `src/data/hooks.ts` is React glue over the repository and stays out.
 const MUTATION_RELEVANT = /^src\/(?:(?:kit\/)?(?:domain|data|db|sync|auth|services)\/.*\.(?:[cm]?js|tsx?)|parts\/(?:sync|write|reset)-parts\.ts)$/;
