@@ -12,7 +12,7 @@ vi.mock("../../src/kit/services/kv", () => ({
   },
 }));
 
-const { heldInvite, holdInvite, inviteFromPage, inviteLink, inviteTokenFrom } = await import("../../src/sync/sharing");
+const { heldInvite, holdInvite, inviteFromPage, inviteLink, inviteTokenFrom, peekInvite } = await import("../../src/sync/sharing");
 
 describe("an invitation's link", () => {
   it("reads a link, or its bare token, and nothing else", () => {
@@ -24,6 +24,8 @@ describe("an invitation's link", () => {
     expect(inviteTokenFrom("a".repeat(65))).toBeNull();
     expect(inviteLink(token)).toBe(`https://topraksv.github.io/gital/invite#${token}`);
   });
+
+  it("is refused, not read as leading nowhere, by a build with no server", async () => expect(await peekInvite("a".repeat(64))).toHaveProperty("refused"));
 
   it("keeps the token a web invitation opened with, and only on its page", () => {
     const token = "b".repeat(64);

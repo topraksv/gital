@@ -1047,6 +1047,7 @@ describe("a household Kiler (SPEC 12.13)", () => {
     });
     await on("C", async () => {
       expect(await peekInvite(token)).toEqual({ kind: "pantry", name: "Kiler", inviter: "Ömer" });
+      expect(await peekInvite("0".repeat(64)), "a link that leads nowhere").toBeNull();
       expect(await acceptInvite(token, "Deniz"), "a version that cannot ask what to bring is told to update").toEqual({ refused: tr.sharing.errUpdate });
       expect(await acceptInvite(token, "Deniz", bring ? await readPantry() : [])).toEqual({ listId: USER });
       await sync();

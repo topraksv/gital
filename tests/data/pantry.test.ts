@@ -104,9 +104,9 @@ describe("a finished shop", () => {
 
 describe("stockPantry", () => {
   it("puts what is already at home in the pantry by hand, one piece where no quantity was given", async () => {
-    await stockPantry(parseEntry("2 kg un, tuz"));
-    expect(await stock()).toEqual([
-      { name: "Tuz", quantityMilli: 1000, unit: "adet" },
+    await stockPantry(parseEntry("2 kg un, tuz, TUZ"));
+    expect(await stock(), "a name said twice is one product").toEqual([
+      { name: "Tuz", quantityMilli: 2000, unit: "adet" },
       { name: "Un", quantityMilli: 2000, unit: "kg" },
     ]);
   });
