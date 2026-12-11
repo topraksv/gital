@@ -3417,8 +3417,7 @@ function named(text, id) {
   if (id.isAccessory !== text.isAccessory) return false;
   if (text.brand && brandRelation(text, id).rel !== "same") return false;
   if (text.productType) {
-    const type = typeRelation(text, id);
-    if (type !== "same" && !(type === "related" && kindRelation(text, id) === "same")) return false;
+    if (typeRelation(text, id) !== "same") return false;
   }
   if (!text.nameTokens.every((t2) => writes(id, t2))) return false;
   if (text.nameTokens.length && id.nameTokens.some((t2) => DISCRIMINATORS.has(t2) && !text.nameTokens.includes(t2))) return false;
