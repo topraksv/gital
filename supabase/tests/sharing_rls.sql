@@ -6,7 +6,7 @@ begin;
 set local role postgres;
 set local search_path = extensions, public, pg_catalog;
 
-select extensions.plan(51);
+select extensions.plan(52);
 
 create function pg_temp.exec_sqlstate(command text)
 returns text
@@ -202,6 +202,11 @@ select is(
   (select name from public.items where id = 'a1000000-0000-7000-8000-00000000000a'),
   'süt',
   'and changes nothing'
+);
+select is(
+  pg_temp.exec_sqlstate($$update public.list_members set seen_at = 'infinity' where user_id = auth.uid()$$),
+  '23514',
+  'nor marks a time no device can read, which would stop every member''s pull'
 );
 
 -- The owner changes C's role and removes C, as a device sends it; C cannot come back by itself.
