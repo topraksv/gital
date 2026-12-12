@@ -6,7 +6,7 @@
  * tick is gone, so nothing here remembers a run but `announce`.
  */
 
-export const SHOPPING_WINDOW_MS = 15 * 60_000;
+const SHOPPING_WINDOW_MS = 15 * 60_000;
 
 /** An open item's tick: who made it and when, by the ticker's device clock. */
 export interface Tick {

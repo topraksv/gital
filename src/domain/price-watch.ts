@@ -5,7 +5,7 @@
  */
 
 /** How often the links are read again: a check is a page per link, and prices move by the day. */
-export const WATCH_EVERY_MS = 6 * 60 * 60 * 1000;
+const WATCH_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /** A fall under one per cent is a rounding or a coupon line, not news. */
 const NOTICEABLE = 0.99;
