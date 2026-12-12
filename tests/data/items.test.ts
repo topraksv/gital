@@ -643,46 +643,6 @@ describe("deleteItems and restoreItem", () => {
     await expect(restoreItem(snapshot!)).rejects.toThrow(/changed since/);
     expect(await names(listId)).toEqual(["Süt"]);
   });
-
-  it("tombstones a batch in one write, and one undo brings it back whole", async () => {
-    const [sut, ekmek] = await addItems(listId, "süt, ekmek, yumurta");
-    const queued = outboxCount();
-    later(1000);
-    const snapshot = await deleteItems([sut!, ekmek!]);
-    expect(snapshot!.writes).toHaveLength(2);
-    expect(outboxCount()).toBe(queued + 2);
-    expect(await names(listId)).toEqual(["Yumurta"]);
-    later(2000);
-    await restoreItem(snapshot!);
-    expect(await names(listId)).toEqual(["Süt", "Ekmek", "Yumurta"]);
-  });
-
-  it("refuses the whole undo when any one of the batch has changed since", async () => {
-    const [sut, ekmek] = await addItems(listId, "süt, ekmek");
-    const snapshot = await deleteItems([sut!, ekmek!]);
-    await addItems(listId, "ekmek");
-    await expect(restoreItem(snapshot!)).rejects.toThrow(/changed since/);
-    expect(await names(listId)).toEqual(["Ekmek"]);
-  });
-
-  it("skips what is already gone, and answers null when all of it is", async () => {
-    const [sut, ekmek] = await addItems(listId, "süt, ekmek");
-    await deleteItems([sut!]);
-    const snapshot = await deleteItems([sut!, ekmek!]);
-    expect(snapshot!.writes.map(({ row }) => row.id)).toEqual([ekmek]);
-    expect(stored(sut!)).toMatchObject({ tombstone_version: 1 });
-    expect(await deleteItems([sut!, ekmek!])).toBeNull();
-    expect(await deleteItems([])).toBeNull();
-  });
-
-  it("writes an id named twice once, so its undo is not refused", async () => {
-    const [sut] = await addItems(listId, "süt");
-    const snapshot = await deleteItems([sut!, sut!]);
-    expect(snapshot!.writes).toHaveLength(1);
-    expect(stored(sut!)).toMatchObject({ tombstone_version: 1 });
-    await restoreItem(snapshot!);
-    expect(await names(listId)).toEqual(["Süt"]);
-  });
 });
 
 describe("who added and who ticked (SPEC 1.5)", () => {

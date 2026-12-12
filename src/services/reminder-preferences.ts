@@ -6,9 +6,9 @@
 
 import type { ShoppingDay } from "../domain/reminders";
 import { kv } from "../kit/services/kv";
-import { REMINDERS_KEY } from "../kit/services/reminder-switch";
+import { readRemindersOn } from "../kit/services/reminder-switch";
 
-const KEYS = { on: REMINDERS_KEY, day: "gital.reminders.day" } as const;
+const DAY_KEY = "gital.reminders.day";
 
 export interface ReminderPreferences {
   on: boolean;
@@ -26,10 +26,10 @@ function dayFrom(stored: string | null): ShoppingDay | null {
 }
 
 export async function readReminderPreferences(): Promise<ReminderPreferences> {
-  const [on, day] = await Promise.all([kv.get(KEYS.on), kv.get(KEYS.day)]);
-  return { on: on === "true", day: dayFrom(day) };
+  const [on, day] = await Promise.all([readRemindersOn(), kv.get(DAY_KEY)]);
+  return { on, day: dayFrom(day) };
 }
 
 export function saveShoppingDay(day: ShoppingDay | null): Promise<void> {
-  return kv.set(KEYS.day, day ? JSON.stringify(day) : "");
+  return kv.set(DAY_KEY, day ? JSON.stringify(day) : "");
 }
