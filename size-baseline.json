@@ -1,8 +1,8 @@
 {
   "src": 889873,
   "srcLines": 23093,
-  "tests": 530773,
-  "testsLines": 12405,
+  "tests": 530889,
+  "testsLines": 12408,
   "raised": [
     {
       "on": "2026-11-30",
@@ -273,6 +273,14 @@
       "tests": 530773,
       "testsLines": 12405,
       "reason": "Helix stage 1 steps 4-8: session-epoch, status, merge-policy, supabase from Helix into the kit (decision 11)"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 889873,
+      "srcLines": 23093,
+      "tests": 530889,
+      "testsLines": 12408,
+      "reason": "Helix takes the kit's login-history test in place of its own copy (stage 1 convergence; it kills login-history's surviving mutants)"
     }
   ]
 }
