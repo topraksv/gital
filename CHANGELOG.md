@@ -12,6 +12,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 - Hatırlatmaları kapatınca ya da oturumu kapatınca bildirim alanında duran hatırlatmalar da siliniyor.
 - İnternet yokken şifre doğrulaması artık deneme sayılmıyor; bağlantı gelince doğru şifre beklemeden kabul ediliyor.
+- Listeden silinen ya da başka listeye taşınan ürünün fotoğrafını eski listenin üyeleri artık göremiyor.
 
 ## 1.9.1
 

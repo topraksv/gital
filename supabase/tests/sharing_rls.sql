@@ -6,7 +6,7 @@ begin;
 set local role postgres;
 set local search_path = extensions, public, pg_catalog;
 
-select extensions.plan(52);
+select extensions.plan(55);
 
 create function pg_temp.exec_sqlstate(command text)
 returns text
@@ -125,6 +125,33 @@ select is(
 );
 select is((select count(*) from public.items), 1::bigint, 'B now reads what is on the list');
 select is((select count(*) from public.list_members), 2::bigint, 'and who is in it');
+-- A photo is read through a live row only (migration 23). The item comes
+-- first: a stored photo B cannot read would be dropped from B's row.
+set local role postgres;
+insert into public.items (id, list_id, name, photo_id) values
+  ('a6000000-0000-7000-8000-00000000000a', 'a0000000-0000-7000-8000-00000000000a', 'peynir', 'f9000000-0000-7000-8000-00000000000f');
+insert into storage.objects (bucket_id, name, owner_id) values
+  ('photos', 'f9000000-0000-7000-8000-00000000000f/full.jpg', '10000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is((select count(*) from storage.objects where bucket_id = 'photos'), 1::bigint, 'B reads the photo of an item on the list');
+set local role postgres;
+update public.items set deleted_at = now() where id = 'a6000000-0000-7000-8000-00000000000a';
+set local role authenticated;
+select is((select count(*) from storage.objects where bucket_id = 'photos'), 0::bigint, 'and not once the item is gone: a tombstone shows no photo');
+insert into public.items (id, list_id, name, photo_id) values
+  ('a7000000-0000-7000-8000-00000000000a', 'a0000000-0000-7000-8000-00000000000a', 'peynir', 'f9000000-0000-7000-8000-00000000000f');
+select is(
+  (select photo_id from public.items where id = 'a7000000-0000-7000-8000-00000000000a'),
+  'f9000000-0000-7000-8000-00000000000f'::uuid,
+  'B''s move of the item, tombstone first, keeps the photo A took'
+);
+-- Gone again, so the counts below are the list's own.
+set local role postgres;
+delete from public.items where id in ('a6000000-0000-7000-8000-00000000000a', 'a7000000-0000-7000-8000-00000000000a');
+select set_config('storage.allow_delete_query', 'true', true);
+delete from storage.objects where name = 'f9000000-0000-7000-8000-00000000000f/full.jpg';
+select set_config('storage.allow_delete_query', 'false', true);
+set local role authenticated;
 select lives_ok(
   $$insert into public.items (id, list_id, name) values ('b1000000-0000-7000-8000-00000000000b', 'a0000000-0000-7000-8000-00000000000a', 'ekmek')$$,
   'an editor adds to the list'

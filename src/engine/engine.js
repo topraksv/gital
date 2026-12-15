@@ -9,10 +9,10 @@ var UNIT_ALIASES = {
   gr: "g"
 };
 function trLower(input) {
-  return input.replace(/[Iİ]/g, (c) => LOWER_I[c] ?? c).toLowerCase();
+  return input.replace(/[Iİ]/g, (c) => LOWER_I[c]).toLowerCase();
 }
 function fold(input) {
-  return trLower(input).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[ışğüöç]/g, (c) => FOLD[c] ?? c);
+  return trLower(input).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[ışğüöç]/g, (c) => FOLD[c]);
 }
 var toDecimal = (n) => n.replace(",", ".");
 var UNIT_TOKEN = /^\d+(?:[.,]\d+)?(?:lt|l|litre|kg|g|gr|ml|w|cm|mm|gb|tb|adet|li|lu|oz)$/;
@@ -22,7 +22,7 @@ function normalizeText(input) {
   let s = fold(input.replace(/([A-Za-zÇĞİÖŞÜçğıöşü]{3,})(?:TM|™|®)(?![A-Za-z])/g, "$1").replace(/[™®©]/g, " ")).replace(/[\u00a0\u2009\u202f\u200b]/g, " ").replace(/[’‘`´]/g, "'").replace(/[“”″]/g, '"').replace(/[–—]/g, "-").replace(/(?<![a-z0-9.])(\d{1,3})\s*\+\s*(\d{1,3})\s*(?:litre|lt|l)(?![a-z])/g, (_m, a, b) => `${Number(a) + Number(b)} lt`).replace(
     /(?<![a-z0-9])([a-z]*\d[a-z0-9]*)\+(?=[\s,;)]|$)/g,
     (_m, model) => UNIT_TOKEN.test(model) ? `${model} ` : `${model} plus`
-  ).replace(/(?<![a-z])air\s*-?\s*fryer/g, "airfryer").replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r) => ROMAN[r] ?? r);
+  ).replace(/(?<![a-z])air\s*-?\s*fryer/g, "airfryer").replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r) => ROMAN[r]);
   s = s.replace(
     /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?\s*(cm|mm)?(?![a-z0-9])/g,
     (m, a, b, c, unit2, offset, all) => (
@@ -51,14 +51,14 @@ function tokenize(normalized) {
     if (!t2) continue;
     if (/[-/]/.test(t2)) {
       if (!/\d/.test(t2)) {
-        for (const part of t2.split(/[-/]+/)) if (part) out.push(part.replace(/'/g, ""));
+        for (const part of t2.split(/[-/]+/)) out.push(part.replace(/'/g, ""));
         continue;
       }
       const parts = t2.split(/([-/]+)/);
       const head = [];
       const tail = [];
-      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[0] ?? "")) head.push(parts.shift() ?? "", parts.shift() ?? "");
-      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[parts.length - 1] ?? "")) tail.unshift(parts.pop() ?? "", parts.pop() ?? "");
+      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[0])) head.push(parts.shift(), parts.shift());
+      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[parts.length - 1])) tail.unshift(parts.pop(), parts.pop());
       for (const w of head.filter((_, i) => i % 2 === 0)) out.push(w);
       out.push(parts.join("").replace(/'/g, ""));
       for (const w of tail.filter((_, i) => i % 2 === 0)) out.push(w);
@@ -516,7 +516,7 @@ var WEAK_TYPE_TERMS = /* @__PURE__ */ new Set([
   "mama"
 ]);
 var TYPE_WORDS = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.flatMap((term) => term.split(" "))));
-var TYPE_HEAD_WORDS = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.map((term) => term.split(" ").pop() ?? "")));
+var TYPE_HEAD_WORDS = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.map((term) => term.split(" ").pop())));
 var ALL_TYPE_TERMS = PRODUCT_TYPES.flatMap((p) => p.terms);
 var PHONE_CHIP_PATTERN = /(?<![a-z0-9])a\d{1,2}(?:\s+(?:pro|bionic))?\s+(?:cip|chip)(?![a-z0-9])/g;
 
@@ -1344,7 +1344,6 @@ var FORCED_IDENTIFIERS = new Set(
   [...SERIES_PHRASES.keys(), ...Object.keys(SERIES_TYPE)].flatMap((phrase) => phrase.split(" ")).filter((w) => !ECOMMERCE_DESCRIPTORS.includes(w))
 );
 function isPlainCommonWord(token) {
-  if (/\d/.test(token) || token.length < 2) return false;
   return isCommon(token) && !CURATED.has(token) && !FLUFF.has(token) && !DESCRIPTIVE_SUFFIX.test(token);
 }
 function isProductDescriptor(token) {
@@ -1391,11 +1390,11 @@ function marketEntry(display) {
   if (tokens.length === 0) return null;
   const name = tokens.join(" ");
   if (tokens.length === 1) {
-    const t2 = tokens[0] ?? "";
+    const t2 = tokens[0];
     if (t2.length < 3 || /^\d+$/.test(t2) || isGeneric(t2)) return null;
     return { tokens, entry: { name, display, ambiguous: isCommonTurkish(t2) || isCommonEnglish(t2) } };
   }
-  if (isGeneric(tokens[0] ?? "")) return null;
+  if (isGeneric(tokens[0])) return null;
   const allCommon = tokens.every((t2) => isGeneric(t2) || isCommonTurkish(t2) || isCommonEnglish(t2));
   return { tokens, entry: { name, display, ambiguous: allCommon } };
 }
@@ -1404,7 +1403,6 @@ function build() {
   byName = /* @__PURE__ */ new Map();
   const add = (tokens, entry) => {
     const first = tokens[0];
-    if (!first) return;
     const list = index?.get(first) ?? [];
     list.push({ tokens, entry });
     list.sort((a, b) => b.tokens.length - a.tokens.length);
@@ -1418,7 +1416,7 @@ function build() {
   const single = new Set(market.filter((f) => f.tokens.length === 1 && !f.entry.ambiguous).map((f) => f.entry.name));
   for (const found of market) {
     if (byName.has(found.entry.name)) continue;
-    const head = found.tokens[0] ?? "";
+    const head = found.tokens[0];
     if (found.tokens.length > 1 && (single.has(head) || BRAND_PHRASES.has(head) && !BRAND_PHRASES.get(head)?.ambiguous)) continue;
     add(found.tokens, found.entry);
     byName.set(found.entry.name, found.entry);
@@ -1558,8 +1556,8 @@ function extractAttributes(norm, category) {
   }
   const specs = {};
   for (const m of norm.matchAll(SPEC_PATTERN)) {
-    const noun = SPEC_NOUNS[m[2] ?? ""];
-    if (noun && specs[noun] === void 0) specs[noun] = Number(m[1]);
+    const noun = SPEC_NOUNS[m[2]];
+    if (specs[noun] === void 0) specs[noun] = Number(m[1]);
   }
   const umbrella = /(?<![\d.])(1\d{2}|2\d{2}|3\d{2})\/(6|8|10|12|16|24)(?![\d])/.exec(norm);
   if (umbrella && /semsiye/.test(norm)) {
@@ -1606,7 +1604,7 @@ function matchAppleCode(text) {
 function matchSamsungCode(text) {
   const m = /(?<![A-Z0-9])SM-([A-Z]\d{3,4}[A-Z]?)(?:\/[A-Z]{1,3})?([A-Z0-9]{0,6})(?![A-Z0-9])/.exec(text.toUpperCase());
   if (!m?.[1]) return null;
-  const rest = m[2] ?? "";
+  const rest = m[2];
   return {
     scheme: "samsung",
     base: m[1],
@@ -1703,11 +1701,11 @@ function stripGifts(norm) {
   const tokens = norm.split(" ");
   const removable = (t2) => GIFT_CONNECTORS.has(t2) || !/\d/.test(t2) && !DISCRIMINATORS.has(t2) && !COLOR_NAME_TO_FAMILY.has(t2) && (isTypeWord(t2) || isDescriptor(t2));
   for (let i = 0; i < tokens.length; i++) {
-    if (!GIFT_WORD.test(tokens[i] ?? "")) continue;
+    if (!GIFT_WORD.test(tokens[i])) continue;
     let start = i;
-    while (start > 0 && i - start < 4 && removable(tokens[start - 1] ?? "")) start--;
+    while (start > 0 && i - start < 4 && removable(tokens[start - 1])) start--;
     let end = i + 1;
-    if (start === i) while (end < tokens.length && end - i <= 2 && removable(tokens[end] ?? "")) end++;
+    if (start === i) while (end < tokens.length && end - i <= 2 && removable(tokens[end])) end++;
     tokens.splice(start, end - start);
     i = start - 1;
   }
@@ -1758,7 +1756,7 @@ function chooseTitleType(text) {
   const main = pool.filter((m) => m.index < end);
   const heads = main.length > 1 ? main.filter((m) => !modifier(m)) : main;
   const chosen = heads.length ? heads : main;
-  return { match: chosen.length ? chosen[chosen.length - 1] ?? null : pool[0] ?? null, target };
+  return { match: chosen.length ? chosen[chosen.length - 1] : pool[0], target };
 }
 function detectType(text, structured, title, gtin) {
   if (title.match && !WEAK_TYPE_TERMS.has(title.match.term)) return title.match;
@@ -1770,9 +1768,9 @@ function detectType(text, structured, title, gtin) {
     }
   }
   const series = findPhrase(text, Object.keys(SERIES_TYPE));
-  const seriesType = series ? TYPE_BY_ID.get(SERIES_TYPE[series.phrase] ?? "") : void 0;
+  const seriesType = series ? TYPE_BY_ID.get(SERIES_TYPE[series.phrase]) : void 0;
   if (title.match && !(seriesType && WEAK_TYPE_TERMS.has(title.match.term))) return title.match;
-  if (seriesType) return { type: seriesType, term: series?.phrase ?? "", index: series?.index ?? -1, end: -1 };
+  if (seriesType) return { type: seriesType, term: series.phrase, index: series.index, end: -1 };
   const book = gtin && /^97[89]\d{10}$/.test(gtin) ? TYPE_BY_ID.get("book") : void 0;
   return book ? { type: book, term: "", index: -1, end: -1 } : null;
 }
@@ -1784,7 +1782,7 @@ function accessoryType(text, title) {
     const after = text.slice(m.end);
     for (const next of tokenize(after.slice(0, firstSeparator(after))).slice(0, 2)) {
       const accessory = ACCESSORY_NOUN_TYPE[next] ?? (ACCESSORY_NOUNS.includes(next) ? "spare-part" : null);
-      if (accessory) return TYPE_BY_ID.get(accessory) ?? null;
+      if (accessory) return TYPE_BY_ID.get(accessory);
       if (PART_HEADS.has(next) && /[iu]$/.test(next)) part ??= next;
       if (isTypeWord(next)) break;
     }
@@ -1792,26 +1790,26 @@ function accessoryType(text, title) {
   const forProduct = madeForProduct(text);
   if (title.target || forProduct || findPhrase(text, COMPATIBILITY_MARKERS)) {
     const term = findPhrase(text, ACCESSORY_TERMS, true);
-    if (term) return PRODUCT_TYPES.find((p) => p.group === "accessory" && p.terms.includes(term.phrase)) ?? null;
-    if (title.target && !m || forProduct) return TYPE_BY_ID.get("spare-part") ?? null;
+    if (term) return PRODUCT_TYPES.find((p) => p.group === "accessory" && p.terms.includes(term.phrase));
+    if (title.target && !m || forProduct) return TYPE_BY_ID.get("spare-part");
     const end = headWords(withoutTrailingTarget(text)).pop();
-    if (end && PART_HEADS.has(end)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[end] ?? "spare-part") ?? null;
+    if (end && PART_HEADS.has(end)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[end] ?? "spare-part");
   }
   const clause = text.slice(0, firstSeparator(text));
   const last = headWords(withoutTrailingTarget(clause)).pop();
   const stem = (t2) => t2.replace(/(?:leri|lari|si|su|i|u)$/, "");
-  const typeHead = (t2) => typeMatches(clause).some((x) => x.type.group !== "accessory" && stem(clause.slice(x.index, x.end).split(" ").pop() ?? "") === stem(t2));
-  if (last && PART_HEADS.has(last) && !typeHead(last)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[last] ?? "spare-part") ?? null;
-  return part ? TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[part] ?? "spare-part") ?? null : null;
+  const typeHead = (t2) => typeMatches(clause).some((x) => x.type.group !== "accessory" && stem(clause.slice(x.index, x.end).split(" ").pop()) === stem(t2));
+  if (last && PART_HEADS.has(last) && !typeHead(last)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[last] ?? "spare-part");
+  return part ? TYPE_BY_ID.get("spare-part") : null;
 }
 var SERIES_NUMBER = /(?<![a-z0-9])(\d{1,5}[a-z]?)\s+(?:seri|serisi|series)(?![a-z])|(?<![a-z])(?:serie|series|seri|serisi)\s+(\d{1,5}[a-z]?)(?![a-z0-9])/g;
 function withoutTrailingTarget(clause) {
   const tokens = tokenize(clause);
-  if (!["uyumlu", "uyumludur"].includes(tokens[tokens.length - 1] ?? "")) return clause;
+  if (!["uyumlu", "uyumludur"].includes(tokens[tokens.length - 1])) return clause;
   tokens.pop();
   if (tokens[tokens.length - 1] === "ile") tokens.pop();
   for (let n = 0; n < 6 && tokens.length > 1; n++) {
-    const t2 = tokens[tokens.length - 1] ?? "";
+    const t2 = tokens[tokens.length - 1];
     const brandHere = brandAt(tokens, tokens.length - 1);
     if (!/\d/.test(t2) && !(brandHere && brandHere.length === 1)) break;
     tokens.pop();
@@ -1892,7 +1890,7 @@ function madeForProduct(text) {
   if (first.includes("yedek") || first.includes("compatible") || first.includes("replacement")) return true;
   for (const marker of text.matchAll(/(?<![a-z])(?:uyumlu|uyumludur|icin)(?![a-z])/g)) {
     const lead = text.slice(0, marker.index);
-    const cut = Math.max(...[...lead.matchAll(/\s[-|/]\s|[,()[\]:;|]|\s\+\s/g)].map((m) => (m.index ?? 0) + m[0].length), 0);
+    const cut = Math.max(...[...lead.matchAll(/\s[-|/]\s|[,()[\]:;|]|\s\+\s/g)].map((m) => m.index + m[0].length), 0);
     const before = tokenize(lead.slice(cut)).filter((t2) => t2 !== "ile" && t2 !== "ve").slice(marker[0] === "icin" ? -2 : -6);
     const named2 = before.some((t2, k) => {
       if (/[a-z]/.test(t2) && /\d/.test(t2) && !UNIT_TOKEN2.test(t2)) return true;
@@ -1901,7 +1899,7 @@ function madeForProduct(text) {
       return Boolean(brandHere && !brandHere.entry.ambiguous);
     });
     if (!named2) continue;
-    const rest = text.slice((marker.index ?? 0) + marker[0].length);
+    const rest = text.slice(marker.index + marker[0].length);
     const phrase = rest.slice(0, firstSeparator(rest));
     const head = headWords(phrase).pop();
     if (!head) {
@@ -1940,8 +1938,7 @@ function detectMaterials(text) {
   for (const hit of findAllPhrases(text, MATERIAL_LIST)) {
     const next = tokenize(text.slice(hit.index + hit.phrase.length))[0] ?? "";
     if (PART_WORDS.some((p) => next.startsWith(p))) continue;
-    const family2 = MATERIAL_PHRASES[hit.phrase];
-    if (family2) families.add(family2);
+    families.add(MATERIAL_PHRASES[hit.phrase]);
   }
   return [...families].sort();
 }
@@ -1967,7 +1964,7 @@ function headNoun(clause, brand) {
   const brandWords = new Set(brand ? brand.name.split(/\s+/) : []);
   const words = wordsIn(clause);
   for (let i = words.length - 1; i >= 0; i--) {
-    const t2 = words[i] ?? "";
+    const t2 = words[i];
     if (t2.length < 3 || /\d/.test(t2) || brandWords.has(t2) || DISCRIMINATORS.has(t2) || isFluff(t2)) continue;
     if (COLOR_NAME_TO_FAMILY.has(t2) || isMaterialWord(t2) || CUT_WORDS.has(t2)) continue;
     if (/(?:li|lu|siz|suz|lik|luk)$/.test(t2) && t2.length >= 5) continue;
@@ -1981,8 +1978,8 @@ var CUT_WORDS = /* @__PURE__ */ new Set(["kisa", "uzun", "buyuk", "kucuk", "orta
 function modelClause(masked) {
   const clauses = masked.split(CLAUSE_SEPARATOR);
   const named2 = (c) => wordsIn(c).some((t2) => isIdentifier(t2) && !DISCRIMINATORS.has(t2));
-  let clause = clauses.find(named2) ?? clauses[0] ?? "";
-  if (clause !== clauses[0] && wordsIn(clauses[0] ?? "").length >= 3 && wordsIn(clause).length <= 1) clause = clauses[0] ?? "";
+  let clause = clauses.find(named2) ?? clauses[0];
+  if (clause !== clauses[0] && wordsIn(clauses[0]).length >= 3 && wordsIn(clause).length <= 1) clause = clauses[0];
   const first = typeMatches(clause)[0];
   if (first) {
     const before = clause.slice(0, first.index);
@@ -1993,7 +1990,7 @@ function modelClause(masked) {
 function isBundle(norm) {
   if (norm.split(" ").some((t2) => /^hediye(?:li|si|siyle)?$/.test(t2))) return true;
   for (const plus of norm.matchAll(/\+/g)) {
-    const rest = norm.slice((plus.index ?? 0) + 1).trim();
+    const rest = norm.slice(plus.index + 1).trim();
     const phrase = rest.slice(0, firstSeparator(rest));
     const words = tokenize(phrase);
     if (words.some((t2) => PART_HEADS.has(t2) || ACCESSORY_NOUNS.includes(t2)) || typeMatches(phrase).length) return true;
@@ -2044,8 +2041,7 @@ function extractIdentity(input) {
   masked = removePhrases(masked, colorHits.map((h) => h.phrase));
   if (size) {
     const raw = size.raw.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-    const at = [...masked.matchAll(new RegExp(`(?<![a-z0-9])${raw}(?![a-z0-9])`, "g"))].pop();
-    if (at) masked = `${masked.slice(0, at.index)} ${masked.slice(at.index + at[0].length)}`;
+    masked = masked.replace(new RegExp(`(?<![a-z0-9])${raw}(?![a-z0-9])(?![\\s\\S]*(?<![a-z0-9])${raw}(?![a-z0-9]))`), " ");
   }
   for (const re of PACK_PATTERNS) masked = masked.replace(re, " ");
   for (const re of ATTRIBUTE_PATTERNS) masked = masked.replace(re, " ");
@@ -2063,7 +2059,7 @@ function extractIdentity(input) {
   masked = removePhrases(masked, genders);
   const colonTail = tailNorm ? wordsIn(removePhrases(` ${tailNorm} `, [...NOISE_PHRASES, ...WARRANTY_PHRASES])) : [];
   const contentTokens = unique([...wordsIn(masked), ...colonTail]);
-  const head = headNoun(clauseText, brand) ?? headNoun(text.split(/\s\+\s|\+/)[0] ?? "", brand);
+  const head = headNoun(clauseText, brand) ?? headNoun(text.split(/\s\+\s|\+/)[0], brand);
   const withoutTypes = removePhrases(removePhrases(masked, ALL_TYPE_TERMS, true), ACCESSORY_NOUNS);
   const modelTokens = unique(wordsIn(withoutTypes));
   const partWords = wordsIn(removePhrases(removePhrases(part, ALL_TYPE_TERMS, true), ACCESSORY_NOUNS));
@@ -2094,7 +2090,7 @@ function extractIdentity(input) {
     slot.add(t2);
   });
   const seriesWords = /* @__PURE__ */ new Set(["serie"]);
-  for (const m of norm.matchAll(SERIES_NUMBER)) seriesWords.add(m[1] ?? m[2] ?? "");
+  for (const m of norm.matchAll(SERIES_NUMBER)) seriesWords.add(m[1] ?? m[2]);
   const isKey = (t2) => (isIdentifier(t2) || slot.has(t2)) && t2 !== probable && t2 !== initials && !seriesWords.has(t2);
   const keyTokens = modelTokens.filter((t2) => isKey(t2) && primary.has(t2) && !isLongCode(t2));
   const hasModelName = keyTokens.some((t2) => !DISCRIMINATORS.has(t2));
@@ -2147,7 +2143,7 @@ function isLongCode(t2) {
   const compact2 = t2.replace(/[-/.]/g, "");
   if (compact2.length < 6 || !/\d/.test(compact2)) return false;
   if (/^\d+$/.test(compact2)) return compact2.length >= 7;
-  return /[a-z]/.test(compact2) && (compact2.match(/\d/g)?.length ?? 0) >= 2;
+  return /[a-z]/.test(compact2) && compact2.replace(/\D/g, "").length >= 2;
 }
 function detectBrand(norm, structuredRaw, isAccessory) {
   const structured = structuredRaw && !PLACEHOLDER_BRANDS.has(fold(structuredRaw).trim()) ? structuredRaw : null;
@@ -2157,7 +2153,7 @@ function detectBrand(norm, structuredRaw, isAccessory) {
   const lead = leadingBrand(norm);
   if (lead) return info(lead, "title");
   if (structuredNorm && leadsWith(norm, structuredNorm)) {
-    return { name: structuredNorm, display: (structured ?? "").trim(), verified: true, source: "title-confirmed" };
+    return { name: structuredNorm, display: structured.trim(), verified: true, source: "title-confirmed" };
   }
   if (!isAccessory) {
     const series = findPhrase(norm, SERIES_PHRASE_LIST);
@@ -2168,7 +2164,7 @@ function detectBrand(norm, structuredRaw, isAccessory) {
     if (anywhereEntry) return info(anywhereEntry, "title");
   }
   if (structuredNorm) {
-    return { name: structuredNorm, display: (structured ?? "").trim(), verified: false, source: "unverified" };
+    return { name: structuredNorm, display: structured.trim(), verified: false, source: "unverified" };
   }
   return null;
 }
@@ -2177,7 +2173,7 @@ function probableBrand(norm, title) {
   if (!first || first.length < 3 || /\d/.test(first) || isNoise(first)) return null;
   if (isDescriptor(first) || isTypeWord(first) || isMaterialWord(first) || COLOR_NAME_TO_FAMILY.has(first)) return null;
   if (DISCRIMINATORS.has(first) || GENDER_TERMS.some((g) => g.phrase === first) || SERIES_TYPE[first]) return null;
-  const display = title.split(/\s+/)[0]?.replace(/[^\p{L}\p{N}&'-]/gu, "") ?? first;
+  const display = title.split(/\s+/)[0].replace(/[^\p{L}\p{N}&'-]/gu, "");
   return { name: first, display, verified: false, source: "probable" };
 }
 var info = (entry, source) => ({
@@ -2233,7 +2229,6 @@ function compoundColor(text, hits) {
   for (let i = 0; i + 1 < hits.length; i++) {
     const a = hits[i];
     const b = hits[i + 1];
-    if (!a || !b) continue;
     const between = text.slice(a.index + a.phrase.length, b.index);
     if (!/^\s*(?:[-/&+]|ve)\s*$/.test(between)) continue;
     const fa = COLOR_NAME_TO_FAMILY.get(a.phrase);
@@ -2246,9 +2241,9 @@ function compoundColor(text, hits) {
 function toColor(structured, detected, compound = null) {
   const raw = structured ? normalizeText(structured) : "";
   const hit = findAllPhrases(raw, COLOR_NAMES_LONGEST_FIRST)[0];
-  if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null : null };
+  if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase) : null };
   if (compound) return compound;
-  if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected) ?? null };
+  if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected) };
   return null;
 }
 var cleanWord = (w) => w.replace(/^[([{"'+]+|[)\]}",;.!?:]+$/g, "");
@@ -2305,10 +2300,10 @@ var compactCode = (t2) => t2.replace(/[-/.]/g, "").replace(/^0+(?=\d)/, "");
 function codeCore(t2) {
   let best = null;
   for (const m of t2.matchAll(/([a-z]*)(\d+)/g)) {
-    if (!best || (m[2]?.length ?? 0) > (best[2]?.length ?? 0)) best = m;
+    if (!best || m[2].length > best[2].length) best = m;
   }
-  if (!best || (best[2]?.length ?? 0) < 3) return null;
-  return { prefix: best[1] ?? "", digits: best[2] ?? "" };
+  if (!best || best[2].length < 3) return null;
+  return { prefix: best[1], digits: best[2] };
 }
 function sameModelNumber(a, b) {
   const x = codeCore(a);
@@ -2341,8 +2336,8 @@ function sameWord(a, b) {
   const short = /^([a-z]{1,2})\.([a-z]{3,})$/;
   const ma = short.exec(a);
   const mb = short.exec(b);
-  if (ma && b.length > a.length && b.startsWith(ma[1] ?? "") && b.endsWith(ma[2] ?? "")) return true;
-  if (mb && a.length > b.length && a.startsWith(mb[1] ?? "") && a.endsWith(mb[2] ?? "")) return true;
+  if (ma && b.length > a.length && b.startsWith(ma[1]) && b.endsWith(ma[2])) return true;
+  if (mb && a.length > b.length && a.startsWith(mb[1]) && a.endsWith(mb[2])) return true;
   if (WITH_SUFFIX.test(a) && a.length - 2 >= 4 && (a.slice(0, -2) === b || a.slice(0, -2) === sb)) return true;
   if (WITH_SUFFIX.test(b) && b.length - 2 >= 4 && (b.slice(0, -2) === a || b.slice(0, -2) === sa)) return true;
   return a.length >= 5 && b.length >= 5 && withinOneEdit(a, b);
@@ -2352,7 +2347,7 @@ function alignJoins(a, b) {
   const join2 = (list, other) => {
     const out = [];
     for (let i = 0; i < list.length; i++) {
-      const t2 = list[i] ?? "";
+      const t2 = list[i];
       const next = list[i + 1];
       if (next !== void 0 && !other.has(t2) && other.has(t2 + next)) {
         out.push(t2 + next);
@@ -2394,14 +2389,11 @@ function kindRelation(a, b) {
 }
 var GENERIC_TYPE_WORDS = /* @__PURE__ */ new Set(["makinesi", "makine", "cihazi", "cihaz", "seti", "set", "aleti", "takimi", "urunu", "elektrikli", "mamasi", "mama"]);
 function sharesTypeWord(a, b) {
-  const heads = (id) => new Set((id.productType?.terms ?? []).map((t2) => t2.split(" ").filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? "").filter(Boolean).map(stemTr));
+  const heads = (id) => new Set(id.productType.terms.flatMap((t2) => t2.split(" ").filter((w) => !GENERIC_TYPE_WORDS.has(w)).slice(-1)).map(stemTr));
   const ha = heads(a);
   return [...heads(b)].some((w) => ha.has(w));
 }
 function hardIdentity(a, b) {
-  if (a.codes.gtin && a.codes.gtin === b.codes.gtin) {
-    return { kind: "same", variantSame: true, reason: good("gtin", "Barkod ayn\u0131") };
-  }
   if (a.codes.apple && b.codes.apple) {
     if (a.codes.apple.base === b.codes.apple.base) {
       return { kind: "same", variantSame: true, reason: good("mpn", `\xDCretici kodu ayn\u0131 (${a.codes.apple.base})`) };
@@ -2442,7 +2434,7 @@ function codeFamily(code) {
   const cut = Math.max(code.lastIndexOf("-"), code.lastIndexOf("/"));
   if (cut <= 0) return null;
   const base = compactCode(code.slice(0, cut));
-  return base.length >= 5 && (base.match(/\d/g)?.length ?? 0) >= 3 ? base : null;
+  return base.length >= 5 && base.replace(/\D/g, "").length >= 3 ? base : null;
 }
 function typeRelation(a, b) {
   if (!a.productType || !b.productType) return "unknown";
@@ -2491,8 +2483,8 @@ function codeDifference(a, b) {
       const [cx, cy] = [compactCode(x), compactCode(y)];
       const lx = /^[a-z]+/.exec(cx)?.[0];
       if (!lx || lx !== /^[a-z]+/.exec(cy)?.[0]) continue;
-      const dx = /^\d+/.exec(cx.slice(lx.length))?.[0] ?? "";
-      const dy = /^\d+/.exec(cy.slice(lx.length))?.[0] ?? "";
+      const dx = /^\d*/.exec(cx.slice(lx.length))[0];
+      const dy = /^\d*/.exec(cy.slice(lx.length))[0];
       if (dx.length < 3 || dy.length < 3 || dx === dy) continue;
       if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result2 ??= "variant";
       else if (!dx.startsWith(dy) && !dy.startsWith(dx)) return "model";
@@ -2507,7 +2499,7 @@ function codeDifference(a, b) {
 }
 var isMakerCode = (code) => {
   const c = compactCode(code);
-  return /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && (c.match(/\d/g)?.length ?? 0) >= 2;
+  return /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && c.replace(/\D/g, "").length >= 2;
 };
 function sharesPiece(x, y) {
   if (commonPrefix(x, y) >= 4) return true;
@@ -2515,10 +2507,9 @@ function sharesPiece(x, y) {
   return false;
 }
 function longestDigits(code) {
-  return (code.match(/\d+/g) ?? []).reduce((best, d) => d.length > best.length ? d : best, "");
+  return code.split(/\D+/).reduce((best, d) => d.length > best.length ? d : best, "");
 }
 function sameScheme(x, y) {
-  if (x.length <= 5 && y.length <= 5) return true;
   const core = (t2) => /([a-z]*)(\d{3,})/.exec(t2);
   const cx = core(x);
   const cy = core(y);
@@ -2636,7 +2627,7 @@ function writes(b, t2) {
 var UNIT_WORDS = /* @__PURE__ */ new Set(["dpi", "mbps", "gbps", "gigabit", "lumen", "lumens", "watt", "volt", "mah", "hz", "rpm", "kb", "mb", "pa", "bar", "lt", "cm", "mm", "kg", "gr", "ml"]);
 var PACK_WORDS = /* @__PURE__ */ new Set(["paket", "adet", "li", "lu", "x"]);
 function names(id, book = id.productType?.id === "book") {
-  const raw = book ? tokenize(normalizeText(id.title.split(/[:([]|\s[-–]\s/)[0] ?? "")) : id.nameTokens;
+  const raw = book ? tokenize(normalizeText(id.title.split(/[:([]|\s[-–]\s/)[0])) : id.nameTokens;
   const t2 = raw.flatMap((w) => w.split("&")).filter((w, i, all) => w && (book || !brandAt(all, i)));
   const count = (w, i) => /^\d{1,2}x?$/.test(w) && (/x$/.test(w) || PACK_WORDS.has(t2[i + 1] ?? "") || t2[i - 1] === "x");
   return t2.filter(
@@ -2763,7 +2754,7 @@ function sameTitles(ref, cand, recall = 0.8) {
 }
 function bookSet(ref, cand) {
   if (/\b\d+ (?:books?|kitap(?:lik)?) (?:collection )?(?:set|seti|box)\b/.test(cand.contentTokens.join(" "))) return true;
-  const parts = (cand.normTitle.split(/[:(]/)[0] ?? "").split(/\s&\s/).map((p) => p.trim().split(" "));
+  const parts = cand.normTitle.split(/[:(]/)[0].split(/\s&\s/).map((p) => p.trim().split(" "));
   return parts.length > 1 && parts.some((p) => p.length >= 2 && p.filter((w) => writes(ref, w)).length * 2 < p.length);
 }
 var NUMERIC = [
@@ -2814,7 +2805,7 @@ function colourState(ref, cand) {
   }
   if (a.raw === b.raw) return "equal";
   if (a.family && b.family) return a.family === b.family ? "equal" : "differs";
-  const head = (raw) => raw.split(" ")[0] ?? raw;
+  const head = (raw) => raw.split(" ")[0];
   return a.raw.includes(head(b.raw)) || b.raw.includes(head(a.raw)) ? "equal" : "differs";
 }
 function compareAxes(ref, cand, options, codeVariant) {
@@ -2891,13 +2882,13 @@ function decide(ref, cand, options = {}, shares = /* @__PURE__ */ new Map()) {
   }
   const kind = kindRelation(ref, cand);
   if (!gtin && typeRelation(ref, cand) === "different") {
-    return result("hidden", [bad2("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType?.label ?? cand.head ?? "?"} \u2194 ${ref.productType?.label ?? ref.head ?? "?"})`)], ref, cand);
+    return result("hidden", [bad2("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType.label} \u2194 ${ref.productType.label})`)], ref, cand);
   }
   const grouped = !gtin && Boolean(cand.groupConfirmed);
   if (!gtin && !grouped && ref.brand?.verified && !cand.brand && brand.rel !== "same" && !(sameTitles(ref, cand, ALL_WORDS) && !nameDifference(ref, cand, shares).extra.length)) {
     return result("hidden", [bad2("brand", `Marka yazm\u0131yor (${ref.brand.display} aran\u0131yor)`)], ref, cand);
   }
-  const namesType = (a, b) => (b.productType?.terms ?? []).some((t2) => ` ${a.normTitle} `.includes(` ${t2} `));
+  const namesType = (a, b) => b.productType.terms.some((t2) => ` ${a.normTitle} `.includes(` ${t2} `));
   const otherType = !gtin && kindRelation(ref, cand) === "different" && typeRelation(ref, cand) === "related" && !namesType(ref, cand) && !namesType(cand, ref);
   let f = gtin ? { family: true, evidence: "Barkod ayn\u0131", codeVariant: false } : otherType ? { family: false, why: bad2("type", `\xDCr\xFCn t\xFCr\xFC ba\u015Fka (${cand.productType?.label} \u2194 ${ref.productType?.label})`) } : family(ref, cand, shares);
   if (!f.family && grouped && f.why.code !== "model-code" && f.why.code !== "model-number") f = { family: true, evidence: "Ayn\u0131 \xFCr\xFCn sayfas\u0131nda listeleniyor", codeVariant: false, group: true };
@@ -2978,7 +2969,7 @@ var isBackground = (r, g, b) => r > 235 && g > 235 && b > 235 && Math.max(r, g, 
 function fingerprintFromRgba(data, width, height) {
   const px = (x, y) => {
     const i = (y * width + x) * 4;
-    return [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0, data[i + 3] ?? 255];
+    return [data[i], data[i + 1], data[i + 2], data[i + 3]];
   };
   let minX = width;
   let minY = height;
@@ -3016,12 +3007,12 @@ function fingerprintFromRgba(data, width, height) {
           n++;
         }
       }
-      gray.push(n ? sum / n : 255);
+      gray.push(sum / n);
     }
   }
   let bits = "";
   for (let y = 0; y < gh; y++) {
-    for (let x = 0; x < gw - 1; x++) bits += (gray[y * gw + x] ?? 0) > (gray[y * gw + x + 1] ?? 0) ? "1" : "0";
+    for (let x = 0; x < gw - 1; x++) bits += gray[y * gw + x] > gray[y * gw + x + 1] ? "1" : "0";
   }
   let hash = "";
   for (let i = 0; i < 64; i += 4) hash += parseInt(bits.slice(i, i + 4), 2).toString(16);
@@ -3117,7 +3108,7 @@ function generateQueries(id) {
     ];
   }
   const longCode = id.longCodes.find((c) => /[a-z]/.test(c) && /\d/.test(c));
-  const code = id.codes.apple ? `${id.codes.apple.base}${id.codes.apple.region ?? ""}/A` : id.codes.samsung ? `SM-${id.codes.samsung.base}` : id.codes.style ? id.codes.style.raw : id.codes.ikea ? id.codes.ikea.replace(/^(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3") : longCode ? longCode.toUpperCase() : null;
+  const code = id.codes.apple ? `${id.codes.apple.base}${id.codes.apple.region}/A` : id.codes.samsung ? `SM-${id.codes.samsung.base}` : id.codes.style ? id.codes.style.raw : id.codes.ikea ? id.codes.ikea.replace(/^(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3") : longCode ? longCode.toUpperCase() : null;
   if (code) candidates.push({ kind: "code", text: code });
   const seen = /* @__PURE__ */ new Set();
   return candidates.filter((q2) => {
@@ -3300,7 +3291,7 @@ function findTrPrices(text) {
   const out = [];
   const re = /(?:₺\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:TL|₺))/gi;
   for (const m of text.matchAll(re)) {
-    const v = parseTrPrice(m[1] ?? m[2] ?? "");
+    const v = parseTrPrice(m[1] ?? m[2]);
     if (v !== null) out.push(v);
   }
   return out;
@@ -3312,8 +3303,7 @@ function cost(lines, picks) {
   const shipping = /* @__PURE__ */ new Map();
   let sum = 0;
   lines.forEach((line, i) => {
-    const c = line.choices[picks[i] ?? 0];
-    if (!c) return;
+    const c = line.choices[picks[i]];
     sum += c.price * line.quantity;
     shipping.set(c.store, Math.max(shipping.get(c.store) ?? 0, c.shipping ?? 0));
   });
@@ -3331,7 +3321,7 @@ function planBasket(input, maxChoices = 5) {
     for (let n = 0; n < combinations; n++) {
       let rest = n;
       for (let i = 0; i < lines.length; i++) {
-        const size = lines[i]?.choices.length ?? 1;
+        const size = lines[i].choices.length;
         picks[i] = rest % size;
         rest = Math.floor(rest / size);
       }
@@ -3348,7 +3338,7 @@ function planBasket(input, maxChoices = 5) {
       improved = false;
       for (const store of stores2) {
         const trial = best.map((k, i) => {
-          const at = lines[i]?.choices.findIndex((c2) => c2.store === store) ?? -1;
+          const at = lines[i].choices.findIndex((c2) => c2.store === store);
           return at >= 0 ? at : k;
         });
         const c = cost(lines, trial);
@@ -3359,7 +3349,7 @@ function planBasket(input, maxChoices = 5) {
         }
       }
       for (let i = 0; i < lines.length; i++) {
-        for (let k = 0; k < (lines[i]?.choices.length ?? 0); k++) {
+        for (let k = 0; k < lines[i].choices.length; k++) {
           const trial = [...best];
           trial[i] = k;
           const c = cost(lines, trial);
@@ -3374,8 +3364,7 @@ function planBasket(input, maxChoices = 5) {
   }
   const byStore = /* @__PURE__ */ new Map();
   lines.forEach((line, i) => {
-    const choice = line.choices[best[i] ?? 0];
-    if (!choice) return;
+    const choice = line.choices[best[i]];
     const list = byStore.get(choice.store) ?? [];
     list.push({ itemId: line.itemId, title: line.title, quantity: line.quantity, choice });
     byStore.set(choice.store, list);
@@ -3388,7 +3377,7 @@ function planBasket(input, maxChoices = 5) {
   }));
   const oneByOne = lines.reduce((s, l) => {
     const c = l.choices[0];
-    return c ? s + c.price * l.quantity + (c.shipping ?? 0) : s;
+    return s + c.price * l.quantity + (c.shipping ?? 0);
   }, 0);
   return { stores, total: bestCost, shipping: stores.reduce((s, x) => s + x.shipping, 0), oneByOne, missing };
 }
@@ -3691,8 +3680,7 @@ async function inBatches(items, size, task) {
   let next = 0;
   const workers = Array.from({ length: Math.min(size, items.length) }, async () => {
     while (next < items.length) {
-      const item = items[next++];
-      if (item !== void 0) await task(item);
+      await task(items[next++]);
     }
   });
   await Promise.all(workers);
@@ -3767,8 +3755,7 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
     emitSoon();
   };
   const setStatus = (id, patch) => {
-    const current = statuses.get(id);
-    if (current) statuses.set(id, { ...current, ...patch });
+    statuses.set(id, { ...statuses.get(id), ...patch });
     emitSoon();
   };
   emit();
@@ -3806,11 +3793,10 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
   if (signal.aborted) return;
   phase = "expand";
   emit();
-  const aggregates = scoreOffers(reference, offers, scoreOptions()).filter((s) => s.offer.sellerCount !== null && (s.match.band === "same" || s.match.band === "near")).filter((s) => sourceById(s.offer.sourceId)?.listsSellers).sort((a, b) => b.match.score - a.match.score || (b.offer.sellerCount ?? 0) - (a.offer.sellerCount ?? 0)).slice(0, settings.expandAggregates);
+  const aggregates = scoreOffers(reference, offers, scoreOptions()).filter((s) => s.offer.sellerCount !== null && (s.match.band === "same" || s.match.band === "near")).filter((s) => sourceById(s.offer.sourceId)?.listsSellers).sort((a, b) => b.match.score - a.match.score || b.offer.sellerCount - a.offer.sellerCount).slice(0, settings.expandAggregates);
   await Promise.all(
     aggregates.map(async ({ offer, match }) => {
       const source = sourceById(offer.sourceId);
-      if (!source?.listsSellers) return;
       const read = await ports.readSellers(source, offer.url);
       if (!read.ok || !read.value.offers.length) return;
       const confirmed = match.band === "same" ? source.name : null;
@@ -3859,26 +3845,25 @@ async function runSearch(request, settings, ports, onUpdate, signal, scoreOption
   emit();
 }
 function listedStore(seller, sources) {
-  const store = fold(seller.split(" \xB7 ")[0] ?? "").replace(/[^a-z0-9]/g, "");
-  return sources.find((s) => s.kind === "store" && store.startsWith(fold(s.name).split(" ")[0] ?? s.id));
+  const store = fold(seller.split(" \xB7 ")[0]).replace(/[^a-z0-9]/g, "");
+  return sources.find((s) => s.kind === "store" && store.startsWith(fold(s.name).split(" ")[0]));
 }
 function foundDirectly(row, direct, sources) {
-  const store = listedStore(row.offer.seller ?? "", sources);
+  const store = listedStore(row.offer.seller, sources);
   const price = row.netPrice;
   if (!store || price === null) return false;
   return direct.some((s) => s.offer.sourceId === store.id && s.netPrice !== null && Math.abs(s.netPrice - price) <= 0.01 * price);
 }
 var TRACKING = /^(?:tag|linkcode|utm_[a-z_]+|filter_name|s_token|s_time|waw_keyword)$/i;
 function withoutTracking(url) {
-  const m = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(url);
-  if (!m) return url;
-  const kept = (m[2] ?? "").split("&").filter((p) => p && !TRACKING.test(p.split("=")[0] ?? ""));
+  const m = /^([^?#]*)(?:\?([^#]*))?(#[\s\S]*)?$/.exec(url);
+  const kept = (m[2] ?? "").split("&").filter((p) => p && !TRACKING.test(p.split("=")[0]));
   return `${m[1]}${kept.length ? `?${kept.join("&")}` : ""}${m[3] ?? ""}`;
 }
 function atStore(offer, url, sources) {
   const host = hostOf(url) ?? url;
   const listed = sources.find((s) => hostOf(s.origin) === host);
-  const [store, seller] = (offer.seller ?? "").split(" \xB7 ");
+  const [store, seller] = offer.seller.split(" \xB7 ");
   return {
     ...offer,
     sourceId: listed?.id ?? host,

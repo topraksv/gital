@@ -268,3 +268,6 @@ export const SERVER_KEYS: Record<SyncedTableName, readonly string[]> = {
   pantry_moves: ["user_id", "id"],
   settings: ["user_id", "id"],
 };
+
+/** The server's tables for the Supabase client's types; untyped here, as the app reads its rows through its own codecs. */
+export type Database = any;
