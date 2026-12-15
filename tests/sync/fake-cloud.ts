@@ -11,61 +11,27 @@
  */
 
 import { createHash } from "node:crypto";
-
-type Row = Record<string, unknown>;
-// `status` is Storage's: set, possibly undefined, on every error it returns.
-type Failure = { message: string; code?: string; status?: number };
-type Reply = { data: unknown; error: Failure | null };
+import { CloudCore, micros, PHOTOS, timestamptz, type Failure, type Reply, type Row } from "./cloud-core";
 
 const PERSONAL = new Set(["products", "sets", "set_items", "pantry_items", "pantry_moves", "settings"]);
 const PANTRY = new Set(["pantry_items", "pantry_moves"]);
 const LIST_CHILDREN = new Set(["shops", "items", "wishes", "wish_links"]);
 const FRESH_OVER_LIVE = new Set(["shops", "items", "products", "pantry_items"]);
 const TABLES = ["lists", "list_members", "shops", "items", "wishes", "wish_links", "products", "sets", "set_items", "pantry_items", "pantry_moves", "settings"];
-const PHOTO_OBJECT = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/(full|thumb)\.jpg$/;
 
-/** Microseconds since the epoch, as Postgres keeps a timestamptz. */
-function micros(value: string): number {
-  const match = /^(.*T\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d)$/.exec(value);
-  if (!match) return Number.NaN;
-  const fraction = (match[2] ?? "").padEnd(6, "0").slice(0, 6);
-  return Date.parse(`${match[1]}${match[3]}`) * 1000 + Number(fraction);
-}
-
-function timestamptz(us: number): string {
-  const iso = new Date(Math.floor(us / 1000)).toISOString();
-  return `${iso.slice(0, 19)}.${String(us % 1_000_000).padStart(6, "0")}+00:00`;
-}
-
-export class FakeCloud {
-  readonly tables = new Map<string, Map<string, Row>>(TABLES.map((table) => [table, new Map()]));
-  readonly objects = new Map<string, { owner: string; bytes: Uint8Array; at: number }>();
-  /** Who the client's session belongs to; `null` is signed out. */
-  user: string | null = null;
-  /** The next answers `auth.refreshSession` gives, then a fresh session. */
-  refreshFailures: Failure[] = [];
-  /** A failure the next PostgREST calls meet before doing anything. */
-  failures: Failure[] = [];
-  /** What `auth.getSession` answers with while set. */
-  sessionFailure: Failure | null = null;
-  /** What every Storage download meets while set. */
-  downloadFailure: Failure | null = null;
-  /** One failure for the first request whose name starts so, as `failures` is for the next of any. */
-  readonly failOn = new Map<string, Failure>();
-  private readonly holds = new Map<string, Promise<void>>();
-  readonly requests: string[] = [];
-  /** Ahead of any device's clock, so a pulled row always looks newer than a local edit. */
-  private clock = Date.parse("2030-01-01T00:00:00Z") * 1000;
-
-  private now(): number {
-    // 1.000123 ms a statement, so two statements never share a millisecond's
-    // worth of microseconds and a cursor's truncation is always exercised.
-    this.clock += 1123;
-    return this.clock;
+export class FakeCloud extends CloudCore {
+  constructor() {
+    super({
+      tables: TABLES,
+      container: "list_id",
+      timestamps: ["created_at", "deleted_at", "checked_at", "bought_at", "finished_at"],
+      buckets: { photos: { ...PHOTOS, tables: ["items", "wishes", "shops"] } },
+    });
   }
 
-  private keyOf(table: string, row: Row): string {
-    return this.keyColumns(table).map((column) => String(row[column])).join("|");
+  protected override stamp(table: string, row: Row, uid: string): void {
+    if (table === "lists") row.owner_id ??= uid;
+    if (PERSONAL.has(table)) row.user_id ??= uid;
   }
 
   /**
@@ -73,7 +39,7 @@ export class FakeCloud {
    * rather than imported from `src/kit/sync/rows.ts`, so a key the client gets
    * wrong is one this server does not have.
    */
-  private keyColumns(table: string): string[] {
+  protected override keyColumns(table: string): string[] {
     if (PERSONAL.has(table)) return ["user_id", "id"];
     return table === "shops" || table === "items" ? ["list_id", "id"] : ["id"];
   }
@@ -111,124 +77,51 @@ export class FakeCloud {
     return this.isOwner(list, uid) || this.membership(list, uid)?.role === "editor";
   }
 
-  private visible(table: string, row: Row, uid: string): boolean {
+  protected override visible(table: string, row: Row, uid: string): boolean {
     if (table === "lists") return this.canRead(row.id, uid);
     if (table === "list_members") return row.user_id === uid || this.canRead(row.list_id, uid);
     if (LIST_CHILDREN.has(table)) return this.canRead(row.list_id, uid);
     return row.user_id === this.scopeOf(table, uid);
   }
 
-  private writable(table: string, row: Row, uid: string, old: Row | undefined): boolean {
+  protected override writable(table: string, row: Row, uid: string, old: Row | undefined): boolean {
     if (table === "lists") return old ? this.canWrite(old.id, uid) : row.owner_id === uid && row.kind !== "pantry";
     if (table === "list_members") return old != null && (old.user_id === uid || this.isOwner(old.list_id, uid));
     if (LIST_CHILDREN.has(table)) return this.canWrite(row.list_id, uid);
     return row.user_id === this.scopeOf(table, uid);
   }
 
-  /** The triggers `keep_list_owner` and `guard_list_member`: what a write may not change. */
-  private guard(table: string, next: Row, old: Row, uid: string): void {
+  /** `private.keep_live_values` (migration 16), then the triggers `keep_list_owner` and `guard_list_member`: what a write may not change. */
+  protected override guard(table: string, staged: Row, old: Row | undefined, uid: string): Row | void {
+    if (!old) return;
+    let next = staged;
+    // A row made afresh over a live one fills only what it lacks: the columns the client sent as null stay as they were.
+    if (FRESH_OVER_LIVE.has(table) && old.deleted_at == null && next.deleted_at == null && micros(String(next.created_at)) !== micros(String(old.created_at))) {
+      next = { ...old, ...Object.fromEntries(Object.entries(next).filter(([, value]) => value != null)), created_at: old.created_at };
+    }
     const keepDelete = () => Object.assign(next, { deleted_at: old.deleted_at, tombstone_version: old.tombstone_version });
     if (table === "lists") {
       Object.assign(next, { owner_id: old.owner_id, kind: old.kind });
       if (old.owner_id !== uid) keepDelete();
     }
-    if (table !== "list_members") return;
-    Object.assign(next, { list_id: old.list_id, user_id: old.user_id });
-    if (old.role === "owner") {
-      next.role = "owner";
-      keepDelete();
-    } else if (!this.isOwner(old.list_id, uid)) next.role = old.role;
-    if (old.deleted_at != null) keepDelete();
-    if (old.user_id !== uid) Object.assign(next, { name: old.name, seen_at: old.seen_at });
-  }
-
-  /** What `rows` holds on the server now, whoever it belongs to. */
-  rows(table: string): Row[] {
-    return [...this.tables.get(table)!.values()].map((row) => ({ ...row }));
-  }
-
-  /** A row a statement wrote this long before the latest one: a transaction that committed late. */
-  insertLate(table: string, row: Row, microsBefore: number): void {
-    const latest = Math.max(...this.rows(table).map((stored) => micros(String(stored.updated_at))));
-    const stored = { created_at: timestamptz(latest - microsBefore), deleted_at: null, tombstone_version: 0, ...row, updated_at: timestamptz(latest - microsBefore) };
-    this.tables.get(table)!.set(this.keyOf(table, stored), stored);
-  }
-
-  private upsert(table: string, rows: Row[]): Reply {
-    const uid = this.user;
-    if (!uid) return { data: null, error: { message: "permission denied for table " + table, code: "42501" } };
-    const stored = this.tables.get(table)!;
-    const staged = new Map(stored);
-    const now = this.now();
-    const answer: Row[] = [];
-    // PostgREST's bulk insert names the union of the rows' keys, and a row
-    // that lacks one writes null into it (supabase-js's `defaultToNull`).
-    const named = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-    for (const incoming of rows) {
-      const row: Row = { ...Object.fromEntries(named.map((column) => [column, null])), ...incoming };
-      if (table === "lists") row.owner_id ??= uid;
-      if (PERSONAL.has(table)) row.user_id ??= uid;
-      const key = this.keyOf(table, row);
-      const old = staged.get(key);
-      const refused = { data: null, error: { message: `new row violates row-level security policy for table "${table}"`, code: "42501" } };
-      if (old && !this.writable(table, old, uid, old)) return refused;
-      let next: Row = { ...old, ...row };
-      // `private.keep_live_values` (migration 16): a row made afresh over a live one fills only what it lacks.
-      if (old && FRESH_OVER_LIVE.has(table) && old.deleted_at == null && next.deleted_at == null && micros(String(next.created_at)) !== micros(String(old.created_at))) {
-        next = { ...old, ...Object.fromEntries(Object.entries(row).filter(([, value]) => value != null)), created_at: old.created_at };
-      }
-      if (old) this.guard(table, next, old, uid);
-      if (!this.writable(table, next, uid, old)) return refused;
-      if (typeof next.name === "string" && ([...next.name].length < 1 || [...next.name].length > 200)) {
-        return { data: null, error: { message: `new row for relation "${table}" violates check constraint`, code: "23514" } };
-      }
-      const version = Number(next.tombstone_version ?? 0);
-      let kept = false;
-      if (!old) {
-        if (next.deleted_at != null && version === 0) next.tombstone_version = 1;
-      } else if (version < Number(old.tombstone_version)) {
-        next = { ...old };
-        kept = true;
-      } else if (old.deleted_at == null && next.deleted_at != null) {
-        if (version !== Number(old.tombstone_version) && version !== Number(old.tombstone_version) + 1) {
-          return { data: null, error: { message: "invalid tombstone generation", code: "23514" } };
-        }
-        next.tombstone_version = Number(old.tombstone_version) + 1;
-      } else if (version !== Number(old.tombstone_version)) {
-        return { data: null, error: { message: "invalid tombstone generation", code: "23514" } };
-      }
-      if (!kept) {
-        next.updated_at = timestamptz(now);
-        for (const column of ["created_at", "deleted_at", "checked_at", "bought_at", "finished_at"]) {
-          if (typeof next[column] === "string") next[column] = timestamptz(micros(String(next[column])));
-        }
-      }
-      staged.set(key, next);
-      answer.push({ ...next });
+    if (table === "list_members") {
+      Object.assign(next, { list_id: old.list_id, user_id: old.user_id });
+      if (old.role === "owner") {
+        next.role = "owner";
+        keepDelete();
+      } else if (!this.isOwner(old.list_id, uid)) next.role = old.role;
+      if (old.deleted_at != null) keepDelete();
+      if (old.user_id !== uid) Object.assign(next, { name: old.name, seen_at: old.seen_at });
     }
-    this.tables.set(table, staged);
-    return { data: answer, error: null };
+    return next;
   }
 
-  private select(table: string, filter: { after?: { us: number; id: string }; from?: number; limit: number; eq?: [string, string][] }): Reply {
-    const uid = this.user;
-    if (!uid) return { data: null, error: { message: "permission denied for table " + table, code: "42501" } };
-    const sorted = this.rows(table)
-      .filter((row) => this.visible(table, row, uid) && (filter.eq ?? []).every(([column, value]) => row[column] === value))
-      .map((row) => ({ row, us: micros(String(row.updated_at)) }))
-      .filter(({ row, us }) =>
-        filter.after
-          ? us > filter.after.us || (us === filter.after.us && String(row.id) > filter.after.id)
-          : us >= (filter.from ?? 0))
-      .sort((a, b) => a.us - b.us || String(a.row.id).localeCompare(String(b.row.id)));
-    return { data: sorted.slice(0, filter.limit).map(({ row }) => row), error: null };
+  protected override refused(table: string, _row: Row, next: Row, old: Row | undefined, uid: string): boolean {
+    return (old != null && !this.writable(table, old, uid, old)) || !this.writable(table, next, uid, old);
   }
 
-  /** A row a statement writes as the server, past every policy. */
-  private serverWrite(table: string, row: Row): void {
-    const at = timestamptz(this.now());
-    const stored = { created_at: at, deleted_at: null, tombstone_version: 0, ...row, updated_at: at };
-    this.tables.get(table)!.set(this.keyOf(table, stored), stored);
+  protected override violates(_table: string, next: Row): boolean {
+    return typeof next.name === "string" && ([...next.name].length < 1 || [...next.name].length > 200);
   }
 
   /**
@@ -354,9 +247,7 @@ export class FakeCloud {
     return refused ? { data: null, error: refused } : { data: list, error: null };
   }
 
-  private rpc(name: string, args: Record<string, unknown> = {}): Reply {
-    const uid = this.user;
-    if (!uid) return { data: null, error: { message: "permission denied for function " + name, code: "42501" } };
+  protected override rpc(name: string, args: Record<string, unknown>, uid: string): Reply | null {
     const invalid = (message: string) => ({ data: null, error: { message, code: "22023" } });
     if (name === "create_list_invite") {
       const list = String(args.list);
@@ -400,157 +291,13 @@ export class FakeCloud {
         error: null,
       };
     }
-    if (name === "unnamed_photos") {
-      const named = (photo: string) => ["items", "wishes", "shops"].some((table) => this.rows(table).some((row) => row.photo_id === photo && row.deleted_at == null));
-      const month = Date.now() - 30 * 86_400_000;
-      return { data: [...this.objects].filter(([path, object]) => object.owner === uid && object.at < month && !named(PHOTO_OBJECT.exec(path)![1]!)).map(([path]) => path), error: null };
-    }
-    if (name === "own_photo_objects") {
-      return { data: [...this.objects].filter(([, object]) => object.owner === uid).map(([path]) => path), error: null };
-    }
-    if (name !== "sync_cursors") return { data: null, error: { message: "no such function", code: "PGRST202" } };
-    return {
-      data: [
-        ...TABLES.map((table) => {
-          const head = (this.select(table, { limit: Number.MAX_SAFE_INTEGER }).data as Row[]).at(-1);
-          return { table_name: table, max_updated_at: head?.updated_at ?? null, max_id: head?.id ?? null };
-        }),
-        { table_name: "pantry_home", max_updated_at: null, max_id: this.home(uid) },
-        { table_name: "offers", max_updated_at: null, max_id: this.offersHash(uid) },
-      ],
-      error: null,
-    };
+    return null;
   }
 
-  private canSeePhoto(photo: string, uid: string): boolean {
-    return ["items", "wishes", "shops"].some((table) =>
-      this.rows(table).some((row) => row.photo_id === photo && this.visible(table, row, uid)));
-  }
-
-  /** `private.can_place_photo` (migration 14): where the uploader may write every list a row naming it is on. */
-  private canPlacePhoto(photo: string, uid: string): boolean {
-    return ["items", "wishes", "shops"].every((table) =>
-      this.rows(table).every((row) => row.photo_id !== photo || this.canWrite(row.list_id, uid)));
-  }
-
-  /** Keep the next `request` (`"upsert lists"`) unanswered until the returned release, so a test can act while it is in flight. */
-  hold(request: string): () => void {
-    let release!: () => void;
-    this.holds.set(request, new Promise((resolve) => (release = resolve)));
-    return release;
-  }
-
-  private async answer<T>(request: string, signal: AbortSignal | undefined, reply: () => T): Promise<T> {
-    if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");
-    this.requests.push(request);
-    const aimed = [...this.failOn.keys()].find((prefix) => request.startsWith(prefix));
-    const failure = aimed ? this.failOn.get(aimed) : this.failures.shift();
-    if (aimed) this.failOn.delete(aimed);
-    const held = this.holds.get(request);
-    this.holds.delete(request);
-    // Once sent, a request is the server's: an abort meanwhile does not undo it.
-    if (held) await held;
-    if (failure) return { data: null, error: failure } as T;
-    return reply();
-  }
-
-  /** The slice of a `SupabaseClient` the engine touches. */
-  client() {
-    const cloud = this;
-    const from = (table: string) => {
-      let upserting: Row[] | null = null;
-      let conflict: string | undefined;
-      const filter: { after?: { us: number; id: string }; from?: number; limit: number; eq?: [string, string][] } = { limit: 1000 };
-      const builder = {
-        upsert(rows: Row[], options: { onConflict?: string }) {
-          upserting = rows;
-          conflict = options.onConflict;
-          return builder;
-        },
-        select: () => builder,
-        order: () => builder,
-        eq(column: string, value: string) {
-          filter.eq = [...(filter.eq ?? []), [column, value]];
-          return builder;
-        },
-        limit(count: number) {
-          filter.limit = count;
-          return builder;
-        },
-        gte(_column: string, value: string) {
-          filter.from = micros(value);
-          return builder;
-        },
-        or(expression: string) {
-          const match = /^updated_at\.gt\.(.+),and\(updated_at\.eq\.(.+),id\.gt\.(.+)\)$/.exec(expression);
-          if (!match || match[1] !== match[2]) throw new Error(`unexpected filter ${expression}`);
-          filter.after = { us: micros(match[1]!), id: match[3]! };
-          return builder;
-        },
-        abortSignal(signal: AbortSignal) {
-          return cloud.answer(`${upserting ? "upsert" : "select"} ${table}`, signal, () => {
-            if (!upserting) return cloud.select(table, filter);
-            const expected = cloud.keyColumns(table).join(",");
-            if (conflict !== expected) throw new Error(`upsert ${table} on ${conflict}, not ${expected}`);
-            return cloud.upsert(table, upserting);
-          });
-        },
-      };
-      return builder;
-    };
-    return {
-      from,
-      rpc(name: string, args?: Record<string, unknown>) {
-        // Lazy, as PostgREST's builder is: nothing is asked until it is awaited.
-        const call = (signal?: AbortSignal) => cloud.answer(`rpc ${name}`, signal, () => cloud.rpc(name, args));
-        return { abortSignal: call, then: (resolve: (reply: Reply) => unknown, reject: (error: unknown) => unknown) => call().then(resolve, reject) };
-      },
-      auth: {
-        getSession: async () =>
-          cloud.sessionFailure
-            ? { data: { session: null }, error: Object.assign(new Error(cloud.sessionFailure.message), { name: "AuthRetryableFetchError" }) }
-            : { data: { session: cloud.user ? { user: { id: cloud.user } } : null }, error: null },
-        refreshSession: async () => {
-          const failure = cloud.refreshFailures.shift();
-          if (failure) return { data: { session: null }, error: Object.assign(new Error(failure.message), { name: failure.code ?? "AuthApiError" }) };
-          return { data: { session: cloud.user ? { user: { id: cloud.user } } : null }, error: null };
-        },
-      },
-      storage: {
-        from: (bucket: string) => {
-          if (bucket !== "photos") throw new Error(`unexpected bucket ${bucket}`);
-          return {
-            upload: (path: string, body: Uint8Array, options: { contentType?: string; upsert?: boolean }) =>
-              cloud.answer(`upload ${path}`, undefined, () => {
-                const uid = cloud.user;
-                const existing = cloud.objects.get(path);
-                const photo = PHOTO_OBJECT.exec(path)?.[1];
-                const refused = { data: null, error: { message: "new row violates row-level security policy", status: 403 } };
-                if (!uid || !photo || options.contentType !== "image/jpeg") return refused;
-                if (existing && (!options.upsert || existing.owner !== uid)) return { data: null, error: { message: "The resource already exists", status: 409 } };
-                if (!existing && !cloud.canPlacePhoto(photo, uid)) return refused;
-                cloud.objects.set(path, { owner: uid, bytes: new Uint8Array(body), at: Date.now() });
-                return { data: { path }, error: null };
-              }),
-            download: (path: string) =>
-              cloud.answer(`download ${path}`, undefined, () => {
-                if (cloud.downloadFailure) return { data: null, error: cloud.downloadFailure };
-                const uid = cloud.user;
-                const object = cloud.objects.get(path);
-                const photo = PHOTO_OBJECT.exec(path)?.[1];
-                if (!uid || !object || !photo || (object.owner !== uid && !cloud.canSeePhoto(photo, uid))) {
-                  return { data: null, error: { message: "Object not found", status: 404 } };
-                }
-                return { data: new Blob([object.bytes as BlobPart], { type: "image/jpeg" }), error: null };
-              }),
-            remove: (paths: string[]) =>
-              cloud.answer(`remove ${paths.length}`, undefined, () => {
-                for (const path of paths) if (cloud.objects.get(path)?.owner === cloud.user) cloud.objects.delete(path);
-                return { data: [], error: null };
-              }),
-          };
-        },
-      },
-    };
+  protected override cursorRows(uid: string): Row[] {
+    return [
+      { table_name: "pantry_home", max_updated_at: null, max_id: this.home(uid) },
+      { table_name: "offers", max_updated_at: null, max_id: this.offersHash(uid) },
+    ];
   }
 }
