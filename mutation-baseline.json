@@ -301,14 +301,14 @@
       "measuredDate": "2026-12-11"
     },
     "src/kit/db/client.ts": {
-      "score": 92.79,
-      "killed": 103,
+      "score": 98.21,
+      "killed": 110,
       "timeout": 0,
-      "survived": 8,
+      "survived": 2,
       "noCoverage": 0,
-      "cost": 895,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 847,
+      "measuredOn": "208d60731d6ca3b270c7aeb87a05c7a8a4637780",
+      "measuredDate": "2026-12-15"
     },
     "src/kit/db/ids.ts": {
       "score": 100,
