@@ -96,7 +96,7 @@ function ClipboardLinkOffer() {
       if (!offer) return;
       const token = offer.url ? inviteTokenFrom(offer.url) : null;
       if (token) {
-        if (await appConfirm(tr.sharing.clipboardTitle, tr.sharing.clipboardMessage, tr.sharing.clipboardOpen)) {
+        if (await appConfirm(tr.sharing.joinLink, tr.sharing.clipboardMessage, tr.sharing.clipboardOpen)) {
           router.push({ pathname: "/invite", params: { token } });
         }
         return;

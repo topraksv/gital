@@ -69,9 +69,7 @@ export const tr = {
     nouns: { item: "ürün", wish: "istek", list: "liste", collection: "koleksiyon" },
     deleted: (count: number, noun: string) => `${count}\u00A0${noun} silindi`,
   },
-  a11y: {
-    ...shared.a11y,
-  },
+  a11y: shared.a11y,
   errors: {
     ...shared.errors,
     bootFailedTitle: "Listeler açılamadı",
@@ -549,7 +547,6 @@ export const tr = {
     bringChoice: "Kilerindekiler",
     joinLinkInvalid: "Bu bir Gital davet bağlantısı değil.",
     joinedLater: "Katıldın; liste bağlantı gelince görünecek.",
-    clipboardTitle: "Davet bağlantısı",
     clipboardMessage: "Panoda bir davet bağlantısı var. Açmak ister misin?",
     clipboardOpen: "Aç",
     /** One person's access to what this person owns, and the offers it sends (SPEC 1.4). */
