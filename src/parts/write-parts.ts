@@ -54,3 +54,6 @@ export const ASKS_THE_PERSON = "1";
 
 /** Tables the device keeps beside the synced ones, emptied with them. */
 export const LOCAL_TABLES = ["photos"] as const;
+
+/** The column naming whose row it is, for a write to refuse another's: none, as a device holds one account's rows. */
+export const OWNER_COLUMN: string | null = null;
