@@ -38,7 +38,7 @@ vi.mock("expo-constants", () => ({
   },
 }));
 
-const { addEntries, addScanned, deleteItems, readItems, restoreItem, toggleChecked, updateItem } = await import("../../src/data/items");
+const { addEntries, addScanned, deleteItems, readItems, toggleChecked, updateItem } = await import("../../src/data/items");
 const { createList, deleteLists, editList, readLists } = await import("../../src/data/lists");
 const { readProducts, setStarred } = await import("../../src/data/products");
 const { readPantry, stockPantry } = await import("../../src/data/pantry");
@@ -50,7 +50,7 @@ const { countDataReset, resetData } = await import("../../src/kit/data/reset");
 const acting = () => actingUser() ?? "";
 const { readPhoto } = await import("../../src/kit/data/photos");
 const { RESTOCK_ASIDE_MAX, isFrozen, keepMemberName, memberNameOf, putRestockAside, readSettings, restockAsideOf, setAccountFrozen, setListOrder, setMemberName } = await import("../../src/data/settings");
-const { fromDbShape, pendingOutboxCount, writeRows } = await import("../../src/kit/db/mutations");
+const { pendingOutboxCount } = await import("../../src/kit/db/mutations");
 const { actingUser } = await import("../../src/parts/write-parts");
 const { leaveList, markSeen, readFresh, readMembers, readPlaces, readSharedLists, readShoppingTicks, removeMember, roleOf, rowPeople, setMemberRole } = await import(
   "../../src/data/members"
@@ -64,10 +64,10 @@ const {
   peekInvite,
   useOffers,
 } = await import("../../src/sync/sharing");
-const { flushOutbox, pantryToBring, scheduleSync, startSyncSession, stopSyncSession, syncNow } = await import("../../src/sync/engine");
+const { flushOutbox, pantryToBring, startSyncSession, stopSyncSession, syncNow } = await import("../../src/sync/engine");
 const { dismissDeadLetter, readDeadLetters, retryDeadLetter } = await import("../../src/kit/sync/dead-letters");
 const { purgeOwnPhotos, unsentPhotoCount } = await import("../../src/kit/sync/photos");
-const { pulledOnce, useSyncStatus } = await import("../../src/kit/sync/status");
+const { useSyncStatus } = await import("../../src/kit/sync/status");
 const { tr } = await import("../../src/i18n/tr");
 const { migratedDatabase } = await import("../helpers");
 const { change } = await import("../item-helpers");
@@ -116,18 +116,6 @@ async function downgradeTo0020() {
   harness.update = readFileSync("src/db/migrations/0021_shop_receipt.sql", "utf8");
   await migrateDb();
 }
-/** A finished shop with a receipt, synced from A. */
-const shopWithReceipt = () =>
-  on("A", async () => {
-    const id = await createList("Market");
-    const [item] = await add(id, "süt");
-    await toggleChecked(item!);
-    await finishShop(id);
-    const [shop] = await readShops();
-    await setShopReceipt(shop!.id, { data: JPEG, thumb: JPEG });
-    await sync();
-    return shop!.id;
-  });
 
 beforeEach(() => {
   cloud = new FakeCloud();
@@ -178,50 +166,6 @@ describe("two devices of one person", () => {
       await sync();
       expect(isFrozen(await readSettings())).toBe(false);
     });
-  });
-
-  it("settles two edits on the server's clock: the later write wins on both", async () => {
-    const listId = await on("A", async () => {
-      const id = await createList("Market");
-      await sync();
-      return id;
-    });
-    await on("B", sync);
-    await on("A", async () => {
-      await editList(listId, { name: "Pazar", color: null, icon: null });
-      await sync();
-    });
-    await on("B", async () => {
-      await editList(listId, { name: "Bakkal", color: null, icon: null });
-      await sync();
-      expect((await readLists())[0]?.name).toBe("Bakkal");
-    });
-    await on("A", async () => {
-      await sync();
-      expect((await readLists())[0]?.name).toBe("Bakkal");
-    });
-  });
-
-  it("keeps a delete over an edit from a device that never saw it", async () => {
-    const { listId, itemId } = await on("A", async () => {
-      const id = await createList("Market");
-      const [item] = await add(id, "süt");
-      await sync();
-      return { listId: id, itemId: item! };
-    });
-    await on("B", sync);
-    await on("A", async () => {
-      await deleteItems([itemId]);
-      await sync();
-    });
-    await on("B", async () => {
-      await toggleChecked(itemId);
-      await sync();
-      expect(await names(listId), "the stale tick did not bring it back").toEqual([]);
-      expect(await pendingOutboxCount()).toBe(0);
-    });
-    expect(serverRow("items", itemId)).toMatchObject({ tombstone_version: 1 });
-    expect(serverRow("items", itemId)?.deleted_at).not.toBeNull();
   });
 
   it("puts a product added again, on a device that never saw it bought, back on the list", async () => {
@@ -310,25 +254,6 @@ describe("two devices of one person", () => {
       expect(await readPantry()).toEqual(once);
     });
     expect(cloud.rows("pantry_moves")).toHaveLength(1);
-  });
-
-  it("pulls a row that committed late, at its table's next change", async () => {
-    const listId = await on("A", async () => {
-      const id = await createList("Market");
-      await sync();
-      return id;
-    });
-    await on("B", sync);
-    const late = "019f6bba-2c65-7ea8-a6c9-96d891155e99";
-    cloud.insertLate("lists", { id: late, owner_id: USER, name: "Geç", color: null, icon: null, kind: "shop", pantry: true }, 400);
-    await on("A", async () => {
-      await editList(listId, { name: "Pazar", color: null, icon: null });
-      await sync();
-    });
-    await on("B", async () => {
-      await sync();
-      expect((await lists()).sort()).toEqual(["Geç", "Pazar"]);
-    });
   });
 
   it("asks only whether anything moved when nothing did", async () => {
@@ -1161,115 +1086,6 @@ describe("a household Kiler (SPEC 12.13)", () => {
 });
 
 describe("what the server will not take", () => {
-  it("sets a refused row aside and sends the rest of its batch", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      await writeRows([{ table: "lists", row: { id: "019f6bba-2c65-7ea8-a6c9-96d891155e01", name: "x".repeat(201) } }]);
-      expect(await sync()).toBe(true);
-      expect(cloud.rows("lists").map((row) => row.name)).toEqual(["Market"]);
-      expect(await pendingOutboxCount(), "set aside, it is still nowhere but here").toBe(1);
-      expect(await readDeadLetters(), "named as the person wrote it").toMatchObject([{ tableName: "lists", reason: "refused", subject: "x".repeat(201) }]);
-      expect(useSyncStatus.getState()).toMatchObject({ state: "attention", error: null });
-    });
-  });
-
-  it("sends a delete taken back, or made twice, before either reached the server", async () => {
-    await on("A", async () => {
-      const listId = await createList("Market");
-      const [undone, twice] = await add(listId, "süt", "elma");
-      await sync();
-      // Only the newest event of a row is sent, so the server never sees the
-      // generation these moved through.
-      await restoreItem((await deleteItems([undone!]))!);
-      await restoreItem((await deleteItems([twice!]))!);
-      await deleteItems([twice!]);
-      expect(await sync()).toBe(true);
-      expect(await readDeadLetters()).toEqual([]);
-      expect(serverRow("items", undone!)).toMatchObject({ deleted_at: null, tombstone_version: 0 });
-      expect(serverRow("items", twice!)).toMatchObject({ tombstone_version: 1 });
-      expect(serverRow("items", twice!)?.deleted_at).not.toBeNull();
-      expect(await names(listId)).toEqual(["süt"]);
-
-      // The device is back at the server's generation, so its next write is taken at once.
-      const before = cloud.requests.length;
-      await toggleChecked(undone!);
-      await sync();
-      expect(cloud.requests.slice(before).filter((request) => request === "upsert items"), "no refusal to work around").toHaveLength(1);
-      expect(serverRow("items", undone!)?.checked_at).not.toBeNull();
-    });
-  });
-
-  it("does not bring back, by stepping down, a row another device deleted", async () => {
-    const [listId, itemId] = await on("A", async () => {
-      const id = await createList("Market");
-      const [item] = await add(id, "süt");
-      await sync();
-      return [id, item!];
-    });
-    await on("B", async () => {
-      await sync();
-      await deleteItems([itemId]);
-      await sync();
-    });
-    await on("A", async () => {
-      // Offline, A never saw B's delete, and took back its own twice.
-      await restoreItem((await deleteItems([itemId]))!);
-      await restoreItem((await deleteItems([itemId]))!);
-      await sync();
-      expect(serverRow("items", itemId)?.deleted_at, "B's delete stands").not.toBeNull();
-      expect(await names(listId)).toEqual([]);
-    });
-  });
-
-  it("keeps the row queued when the server cannot be asked which generation it holds", async () => {
-    await on("A", async () => {
-      const [id] = await add(await createList("Market"), "süt");
-      await sync();
-      await restoreItem((await deleteItems([id!]))!);
-      const release = cloud.hold("upsert items");
-      const running = sync();
-      await vi.waitFor(() => expect(cloud.requests.at(-1)).toBe("upsert items"));
-      cloud.failures.push({ message: "Failed to fetch" });
-      release();
-      expect(await running, "the network, not a refusal").toBe(false);
-      expect(await readDeadLetters()).toEqual([]);
-      expect(await pendingOutboxCount()).not.toBe(0);
-    });
-  });
-
-  it("sets aside an event it cannot read, and still sends the others", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      devices.A.prepare(
-        "INSERT INTO outbox (table_name, row_id, op, payload, idempotency_key, created_at) VALUES ('lists', 'x', 'upsert', '{', 'broken', '2026-09-27')",
-      ).run();
-      await sync();
-      expect(cloud.rows("lists")).toHaveLength(1);
-      const letters = await readDeadLetters();
-      expect(letters).toMatchObject([{ rowId: "x", reason: "malformed_payload", subject: null }]);
-      expect(await retryDeadLetter(letters[0]!.id), "no row on the device to send").toBe("missing");
-    });
-  });
-
-  it("fails the sync and keeps the outbox when the server fails for another reason", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.failures.push({ message: "upstream connect error", code: "XX000" });
-      expect(await sync()).toBe(false);
-      expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errGeneric });
-
-      await writeRows([{ table: "lists", row: { id: "019f6bba-2c65-7ea8-a6c9-96d891155e03", name: "x".repeat(201) } }]);
-      const release = cloud.hold("upsert lists");
-      const running = sync();
-      await vi.waitFor(() => expect(cloud.requests).toContain("upsert lists"));
-      cloud.failures.push({ message: "Failed to fetch" });
-      release();
-      expect(await running, "a row sent alone that meets the network, not a refusal").toBe(false);
-      expect(await readDeadLetters()).toEqual([]);
-      expect(await pendingOutboxCount()).toBe(2);
-    });
-  });
-
   it("pulls every table when the server cannot say what moved, and keeps its place when a pull fails", async () => {
     await on("A", async () => {
       await createList("Market");
@@ -1293,21 +1109,6 @@ describe("what the server will not take", () => {
     });
   });
 
-  it("pulls a table longer than one page", async () => {
-    const rows = Array.from({ length: 1001 }, (_, at) => ({
-      table: "products" as const,
-      row: { id: `019f6bba-2c65-7ea8-a6c9-${String(at).padStart(12, "0")}`, name: `ürün ${at}`, starred: true },
-    }));
-    await on("A", async () => {
-      await writeRows(rows);
-      expect(await sync()).toBe(true);
-    });
-    await on("B", async () => {
-      expect(await sync()).toBe(true);
-      expect(await readProducts()).toHaveLength(1001);
-    });
-  });
-
   it("names a set-aside row by its name or its link, and has nothing to send for a table this build does not know", async () => {
     await on("A", async () => {
       const insert = devices.A.prepare(
@@ -1321,147 +1122,9 @@ describe("what the server will not take", () => {
     });
   });
 
-  it("sends a set-aside row again on a retry, forgets it once a newer version lands, and forgets the clue on a dismiss", async () => {
-    await on("A", async () => {
-      const id = "019f6bba-2c65-7ea8-a6c9-96d891155e02";
-      await writeRows([{ table: "lists", row: { id, name: "x".repeat(201) } }]);
-      await sync();
-      const [letter] = await readDeadLetters();
-      expect(await retryDeadLetter(letter!.id)).toBe("requeued");
-      expect(await pendingOutboxCount()).toBe(1);
-      await sync();
-      expect(await readDeadLetters(), "refused again, set aside again").toMatchObject([{ rowId: id, reason: "refused" }]);
-
-      await writeRows([{ table: "lists", row: { id, name: "Market" } }]);
-      await sync();
-      expect(serverRow("lists", id)?.name).toBe("Market");
-      expect(await readDeadLetters(), "the version it named is history").toEqual([]);
-      expect(useSyncStatus.getState().state).toBe("idle");
-
-      await writeRows([{ table: "lists", row: { id, name: "y".repeat(201) } }]);
-      await sync();
-      const [again] = await readDeadLetters();
-      await dismissDeadLetter(again!.id);
-      expect(await readDeadLetters()).toEqual([]);
-      expect(devices.A.prepare("SELECT name FROM lists WHERE id = ?").get(id), "the row itself stays").toEqual({ name: "y".repeat(201) });
-      expect(await retryDeadLetter(again!.id)).toBe("missing");
-    });
-  });
-
-  it("sends what an older version set aside once more after an update, and a refusal of its own only once", async () => {
-    await on("A", async () => {
-      const [id] = await add(await createList("Market"), "süt");
-      await sync();
-      // A delete taken back, refused for its generation, set aside with nothing
-      // left to send.
-      await restoreItem((await deleteItems([id!]))!);
-      devices.A.prepare("DELETE FROM outbox").run();
-      devices.A.prepare(
-        "INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at) VALUES (1, 'items', ?, '{}', 'refused', '2026-09-30T14:27:31.000Z')",
-      ).run(id!);
-      await sync();
-      expect(await readDeadLetters(), "this version has had its look").toHaveLength(1);
-
-      harness.version = "1.4.2";
-      expect(await sync()).toBe(true);
-      expect(await readDeadLetters()).toEqual([]);
-      expect(serverRow("items", id!)).toMatchObject({ deleted_at: null, tombstone_version: 0 });
-      expect(useSyncStatus.getState().state).toBe("idle");
-
-      await writeRows([{ table: "lists", row: { id: "019f6bba-2c65-7ea8-a6c9-96d891155e06", name: "x".repeat(201) } }]);
-      await sync();
-      const before = cloud.requests.length;
-      await sync();
-      expect(cloud.requests.slice(before), "not sent on every sync").not.toContain("upsert lists");
-      expect(await readDeadLetters()).toMatchObject([{ reason: "refused" }]);
-    });
-  });
-
-  it("does not let that retry overwrite what another device wrote since the row was set aside", async () => {
-    const listId = await on("A", async () => {
-      const id = await createList("Market");
-      await sync();
-      return id;
-    });
-    await on("B", async () => {
-      await sync();
-      await editList(listId, { name: "Bakkal", color: null, icon: null });
-      await sync();
-    });
-    await on("A", async () => {
-      devices.A.prepare(
-        "INSERT INTO sync_dead_letters (outbox_id, table_name, row_id, payload, reason, quarantined_at) VALUES (1, 'lists', ?, '{}', 'refused', '2026-09-30T14:27:31.000Z')",
-      ).run(listId);
-      harness.version = "1.4.3";
-      await sync();
-      expect(await readDeadLetters()).toEqual([]);
-      expect(serverRow("lists", listId), "pulled before it was requeued").toMatchObject({ name: "Bakkal" });
-    });
-  });
 });
 
 describe("the session", () => {
-  it("sends nothing under another account's session", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.user = OTHER;
-      expect(await sync()).toBe(false);
-      cloud.user = null;
-      expect(await sync(), "nor under none").toBe(false);
-      expect(cloud.requests.some((request) => request.startsWith("upsert"))).toBe(false);
-      expect(await pendingOutboxCount()).toBe(1);
-      expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errReauth });
-    });
-  });
-
-  it("keeps everything and says so when the session cannot be read", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.sessionFailure = { message: "Failed to fetch" };
-      expect(await sync()).toBe(false);
-      expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errNetwork });
-      expect(await pendingOutboxCount()).toBe(1);
-    });
-  });
-
-  it("renews an expired token and carries on without asking", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.failures.push({ message: "JWT expired", code: "PGRST301" });
-      await sync();
-      await vi.waitFor(async () => expect(await pendingOutboxCount()).toBe(0));
-      expect(useSyncStatus.getState().state).toBe("idle");
-    });
-  });
-
-  it("renews once, and asks for a sign-in when the renewed token is refused too", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.failures.push({ message: "JWT expired", code: "PGRST301" }, { message: "JWT expired", code: "PGRST301" });
-      await sync();
-      await vi.waitFor(() => expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errReauth }));
-      expect(await pendingOutboxCount()).toBe(1);
-    });
-  });
-
-  it("waits and tries again, asking nothing, when the renewal cannot reach Auth", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      await on("A", async () => {
-        await createList("Market");
-        cloud.failures.push({ message: "JWT expired", code: "PGRST301" });
-        cloud.refreshFailures.push({ message: "Failed to fetch", code: "AuthRetryableFetchError" });
-        expect(await sync()).toBe(false);
-        expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errNetwork });
-        await vi.advanceTimersByTimeAsync(5000);
-        await vi.waitFor(() => expect(useSyncStatus.getState().state).toBe("idle"));
-        expect(await pendingOutboxCount()).toBe(0);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("waits twice as long after each failure, five minutes at most", async () => {
     // Written before the clock is held, so its own sync, soon after, is not one of the tries.
     await on("A", () => createList("Market"));
@@ -1484,96 +1147,6 @@ describe("the session", () => {
     }
   });
 
-  it("asks for a sign-in once the session cannot be renewed, and keeps what is unsent", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      cloud.failures.push({ message: "JWT expired", code: "PGRST301" });
-      cloud.refreshFailures.push({ message: "Invalid Refresh Token: Already Used" });
-      await sync();
-      expect(useSyncStatus.getState()).toMatchObject({ state: "error", error: tr.sync.errReauth });
-      expect(await pendingOutboxCount()).toBe(1);
-    });
-  });
-
-  it("keeps the outbox when the session ends while the server is answering", async () => {
-    harness.db = devices.A;
-    startSyncSession(USER);
-    await createList("Market");
-    const release = cloud.hold("upsert lists");
-    const running = sync();
-    await vi.waitFor(() => expect(cloud.requests).toContain("upsert lists"));
-    const stopping = stopSyncSession();
-    release();
-    await stopping;
-    expect(await running).toBe(false);
-    expect(cloud.rows("lists"), "the server took it").toHaveLength(1);
-    expect(await pendingOutboxCount(), "but this session never heard so").toBe(1);
-  });
-
-  it("keeps an edit made while its row's push was in flight, even when sending it fails", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      const release = cloud.hold("upsert lists");
-      const running = sync();
-      await vi.waitFor(() => expect(cloud.requests).toContain("upsert lists"));
-      await editList(id, { name: "Pazar", color: null, icon: null });
-      cloud.failures.push({ message: "Failed to fetch" });
-      release();
-      expect(await running).toBe(false);
-      expect((await readLists())[0]?.name, "the answer for the older name did not put it back").toBe("Pazar");
-      expect(await pendingOutboxCount()).toBe(1);
-    });
-  });
-
-  it("does not let a pull put back a row whose newer edit is still to be sent", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      await setStarred("süt", true);
-      const release = cloud.hold("upsert products");
-      const running = sync();
-      await vi.waitFor(() => expect(cloud.requests).toContain("upsert products"));
-      await editList(id, { name: "Pazar", color: null, icon: null });
-      release();
-      await running;
-      expect((await readLists())[0]?.name).toBe("Pazar");
-      await sync();
-      expect(serverRow("lists", id)?.name).toBe("Pazar");
-    });
-  });
-
-  it("does nothing for an account whose session is not open, nor on a build with no server", async () => {
-    harness.db = devices.A;
-    await createList("Market");
-    expect(await sync()).toBe(false);
-    scheduleSync(USER);
-    await flushOutbox(USER);
-    expect(cloud.requests).toEqual([]);
-
-    harness.cloud = { client: () => null };
-    await on("A", async () => {
-      expect(await sync()).toBe(true);
-      await flushOutbox(USER);
-      await purgeOwnPhotos();
-    });
-    expect(await pendingOutboxCount()).toBe(1);
-  });
-
-  it("runs one more pass for a write made while a sync was running", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      // Held while pulling, so its push has already emptied the outbox.
-      const release = cloud.hold("select lists");
-      const running = sync();
-      await vi.waitFor(() => expect(cloud.requests).toContain("select lists"));
-      await createList("Pazar");
-      const joined = sync();
-      release();
-      expect(await joined, "the second call waits on the run under way").toBe(await running);
-      expect(cloud.rows("lists")).toHaveLength(1);
-      await vi.waitFor(() => expect(cloud.rows("lists"), "sooner than the write's own 1.5 s").toHaveLength(2), { timeout: 1000 });
-    });
-  });
-
   it("flushes the outbox without pulling, for a sign-out, and sends a photo its row went up without", async () => {
     await on("A", async () => {
       await scan(await createList("Market"), "süt");
@@ -1593,44 +1166,6 @@ describe("the session", () => {
 });
 
 describe("photos", () => {
-  it("sends a photo before the row naming it, and the other device fetches it", async () => {
-    const { listId, photoId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return { listId: id, photoId: (await readItems(id))[0]!.photoId! };
-    });
-    expect(cloud.requests.indexOf(`upload ${photoId}/full.jpg`)).toBeLessThan(cloud.requests.indexOf("upsert items"));
-    expect([...cloud.objects.keys()].sort()).toEqual([`${photoId}/full.jpg`, `${photoId}/thumb.jpg`]);
-
-    await on("B", async () => {
-      await sync();
-      expect((await readItems(listId))[0]).toMatchObject({ photoId, photo: JPEG });
-      expect(await readPhoto(photoId)).toBe(JPEG);
-    });
-  });
-
-  it("removes, a month on, the photos no row names any more, from Storage and from the device", async () => {
-    const { listId, photoId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return { listId: id, photoId: (await readItems(id))[0]!.photoId! };
-    });
-    const kept = await on("A", async () => {
-      await deleteItems([(await readItems(listId))[0]!.id]);
-      await scan(listId, "elma");
-      await sync();
-      return (await readItems(listId))[0]!.photoId!;
-    });
-    expect(devices.A.prepare("SELECT id FROM photos WHERE id = ?").all(photoId), "within the month, the device keeps it").toHaveLength(1);
-    for (const object of cloud.objects.values()) object.at -= 31 * 86_400_000;
-    devices.A.prepare("UPDATE photos SET created_at = ?").run(new Date(Date.now() - 31 * 86_400_000).toISOString());
-    await on("A", () => sync());
-    expect([...cloud.objects.keys()].sort(), "an object its row named a month ago goes; a named one stays").toEqual([`${kept}/full.jpg`, `${kept}/thumb.jpg`]);
-    expect(devices.A.prepare("SELECT id FROM photos").all(), "and the device's copy").toEqual([{ id: kept }]);
-  });
-
   it("forgets, a week on, a deleted list with what stayed under it", async () => {
     const listId = await on("A", async () => {
       const id = await createList("Market");
@@ -1645,77 +1180,6 @@ describe("photos", () => {
     await on("A", () => sync());
     expect(devices.A.prepare("SELECT id FROM items WHERE list_id = ?").all(listId)).toEqual([]);
     expect(devices.A.prepare("SELECT id FROM lists WHERE id = ?").all(listId)).toEqual([]);
-  });
-
-  it("asks again for a photo that the network, not Storage, kept from arriving", async () => {
-    const { listId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return { listId: id };
-    });
-    await on("B", async () => {
-      cloud.downloadFailure = { message: "Failed to fetch", status: undefined };
-      expect(await sync(), "an unreachable Storage fails the sync").toBe(false);
-      cloud.downloadFailure = null;
-      expect(await sync()).toBe(true);
-      expect((await readItems(listId))[0]?.photo).toBe(JPEG);
-    });
-  });
-
-  it("tells a photo Storage does not have from a Storage that did not answer", async () => {
-    const listId = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return id;
-    });
-    await on("B", async () => {
-      cloud.downloadFailure = { message: "Internal error", status: 503 };
-      expect(await sync(), "a server error is not an answer").toBe(false);
-      cloud.downloadFailure = { message: "Object not found", status: 404 };
-      expect(await sync(), "not there is an answer: the rows sync without it").toBe(true);
-      cloud.downloadFailure = null;
-      const before = cloud.requests.length;
-      await sync();
-      expect(cloud.requests.slice(before).filter((request) => request.startsWith("download")), "not asked again this session").toEqual([]);
-      expect((await readItems(listId))[0]?.photo).toBeNull();
-    });
-  });
-
-  it("passes over a photo Storage refuses for good, and sends again one it only failed", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      const photoId = (await readItems(id))[0]!.photoId!;
-      const uploaded = () => devices.A.prepare("SELECT uploaded_at FROM photos WHERE id = ?").get(photoId) as { uploaded_at: string | null };
-
-      cloud.failOn.set("upload", { message: "Internal error", status: 503 });
-      expect(await sync(), "a failed send fails the sync").toBe(false);
-      expect(uploaded().uploaded_at).toBeNull();
-      expect(cloud.rows("items"), "and holds back the row naming it").toEqual([]);
-
-      cloud.failOn.set("upload", { message: "new row violates row-level security policy", status: 403 });
-      expect(await sync(), "a refusal for good does not hold the rest").toBe(true);
-      expect(uploaded().uploaded_at, "still unsent").toBeNull();
-      expect(cloud.rows("items")).toHaveLength(1);
-
-      const before = cloud.requests.length;
-      await sync();
-      expect(cloud.requests.slice(before).filter((request) => request.startsWith("upload")), "not offered again").toEqual([]);
-      const [letter] = await readDeadLetters();
-      expect(letter, "waits under Bekleyen Kayıtlar, named by its item").toMatchObject({ tableName: "photos", rowId: photoId, reason: "refused", subject: "Süt" });
-      expect(await unsentPhotoCount(), "counted once, as the clue").toBe(0);
-
-      expect(await retryDeadLetter(letter!.id)).toBe("requeued");
-      cloud.failOn.set("upload", { message: "Internal error", status: 503 });
-      expect(await sync(), "no row waits on a retried photo, so Storage being down does not stop the sync").toBe(true);
-      expect(uploaded().uploaded_at).toBeNull();
-      cloud.failOn.delete("upload");
-      await sync();
-      expect(uploaded().uploaded_at, "sent once retried").not.toBeNull();
-      expect(await readDeadLetters()).toEqual([]);
-    });
   });
 
   it("forgets the clue of a refused photo no row names any more", async () => {
@@ -1777,61 +1241,6 @@ describe("photos", () => {
     });
   });
 
-  it("finishes a photo whose send was cut short between its two sizes", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      const photoId = (await readItems(id))[0]!.photoId!;
-      cloud.objects.set(`${photoId}/full.jpg`, { owner: USER, bytes: new Uint8Array([0xff, 0xd8, 0xff]), at: Date.now() });
-      expect(await sync()).toBe(true);
-      expect([...cloud.objects.keys()].sort()).toEqual([`${photoId}/full.jpg`, `${photoId}/thumb.jpg`]);
-      expect(devices.A.prepare("SELECT uploaded_at FROM photos WHERE id = ?").get(photoId)).not.toMatchObject({ uploaded_at: null });
-    });
-  });
-
-  it("removes photos from Storage a hundred at a time", async () => {
-    const old = Date.now() - 31 * 86_400_000;
-    for (let at = 0; at < 100; at++) {
-      const id = `019f6bba-2c65-7ea8-a6c9-${String(at).padStart(12, "0")}`;
-      for (const size of ["full", "thumb"]) cloud.objects.set(`${id}/${size}.jpg`, { owner: USER, bytes: new Uint8Array([0xff]), at: old });
-    }
-    await on("A", async () => {
-      const before = cloud.requests.length;
-      cloud.failOn.set("rpc unnamed_photos", { message: "boom", code: "XX000" });
-      expect(await sync(), "a sweep that cannot ask waits for the next session").toBe(true);
-      expect(cloud.objects.size).toBe(200);
-      expect(cloud.requests.slice(before).filter((request) => request.startsWith("remove"))).toEqual([]);
-    });
-    await on("A", async () => {
-      const before = cloud.requests.length;
-      await sync();
-      expect(cloud.objects.size).toBe(0);
-      expect(cloud.requests.slice(before).filter((request) => request.startsWith("remove"))).toEqual(["remove 100", "remove 100"]);
-    });
-    for (let at = 0; at < 100; at++) {
-      const id = `019f6bba-2c65-7ea8-a6c9-${String(at).padStart(12, "0")}`;
-      for (const size of ["full", "thumb"]) cloud.objects.set(`${id}/${size}.jpg`, { owner: USER, bytes: new Uint8Array([0xff]), at: Date.now() });
-    }
-    await on("A", async () => {
-      const before = cloud.requests.length;
-      await purgeOwnPhotos();
-      expect(cloud.objects.size).toBe(0);
-      expect(cloud.requests.slice(before).filter((request) => request.startsWith("remove"))).toEqual(["remove 100", "remove 100"]);
-    });
-  });
-
-  it("keeps the row naming a photo back while the photo cannot be sent", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      cloud.failures.push({ message: "Failed to fetch" });
-      expect(await sync()).toBe(false);
-      expect(cloud.rows("items")).toEqual([]);
-      expect(await sync()).toBe(true);
-      expect(cloud.rows("items")).toHaveLength(1);
-    });
-  });
-
   it("sends a shop's receipt before the shop, and the other device fetches it", async () => {
     const { shopId, photoId } = await on("A", async () => {
       const id = await createList("Market");
@@ -1851,97 +1260,6 @@ describe("photos", () => {
     });
   });
 
-  it("reads a fetched photo through FileReader where the Blob cannot give its bytes, as on a phone", async () => {
-    const { listId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return { listId: id };
-    });
-    const bytes = Blob.prototype.arrayBuffer;
-    const failing = new Set(["first"]);
-    vi.stubGlobal(
-      "FileReader",
-      class {
-        result: string | null = null;
-        error: Error | null = null;
-        onloadend: () => void = () => {};
-        readAsDataURL(blob: Blob) {
-          void bytes.call(blob).then((buffer) => {
-            if (failing.delete("first")) this.error = new Error("read failed");
-            else this.result = `data:application/octet-stream;base64,${Buffer.from(buffer).toString("base64")}`;
-            this.onloadend();
-          });
-        }
-      },
-    );
-    Object.defineProperty(Blob.prototype, "arrayBuffer", { value: undefined, configurable: true });
-    try {
-      await on("B", async () => {
-        expect(await sync(), "a read that fails fails the sync").toBe(false);
-        expect(await sync()).toBe(true);
-        expect((await readItems(listId))[0]?.photo).toBe(JPEG);
-      });
-    } finally {
-      Object.defineProperty(Blob.prototype, "arrayBuffer", { value: bytes, configurable: true });
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("asks Storage once a launch for a photo it does not have, and never for a path a row made up", async () => {
-    const { listId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await add(id, "ekmek");
-      const bread = await itemNamed(id, "ekmek");
-      // What a sharer's own build could send: the server takes any text here.
-      await writeRows([{ table: "items", row: { ...fromDbShape("items", devices.A.prepare("SELECT * FROM items WHERE id = ?").get(bread.id) as Record<string, unknown>), photoId: "../../avatars/someone" } }]);
-      await sync();
-      return { listId: id };
-    });
-    cloud.objects.clear();
-    await on("B", async () => {
-      expect(await sync()).toBe(true);
-      expect(await sync()).toBe(true);
-      expect(cloud.requests.filter((request) => request.startsWith("download")), "one ask per size, and only for a photo's own path").toHaveLength(2);
-      expect((await readItems(listId)).map((item) => item.photo)).toEqual([null, null]);
-    });
-  });
-
-  it("takes a file that is not a JPEG for no photo at all", async () => {
-    const { listId } = await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      return { listId: id };
-    });
-    for (const object of cloud.objects.values()) object.bytes = new TextEncoder().encode("<script>");
-    await on("B", async () => {
-      expect(await sync()).toBe(true);
-      expect((await readItems(listId))[0]?.photo).toBeNull();
-    });
-  });
-
-  it("removes every photo the account sent, and marks them to send again", async () => {
-    await on("A", async () => {
-      const id = await createList("Market");
-      await scan(id, "süt");
-      await sync();
-      cloud.failures.push({ message: "Failed to fetch" });
-      await expect(purgeOwnPhotos(), "a list it could not get").rejects.toThrow("photo purge");
-      const release = cloud.hold("rpc own_photo_objects");
-      const purging = purgeOwnPhotos();
-      await vi.waitFor(() => expect(cloud.requests.at(-1)).toBe("rpc own_photo_objects"));
-      cloud.failures.push({ message: "Failed to fetch" });
-      release();
-      await expect(purging, "a removal that failed").rejects.toThrow("photo purge");
-      expect(devices.A.prepare("SELECT uploaded_at FROM photos").all(), "still marked sent").not.toEqual([{ uploaded_at: null }]);
-
-      await purgeOwnPhotos();
-      expect(cloud.objects.size).toBe(0);
-      expect(devices.A.prepare("SELECT uploaded_at FROM photos").all()).toEqual([{ uploaded_at: null }]);
-    });
-  });
 });
 
 describe("what one copy must not do to another's", () => {
@@ -1984,23 +1302,6 @@ describe("what one copy must not do to another's", () => {
       expect(await sync()).toBe(true);
     });
     expect(cloud.rows("items").map((row) => row.name)).toContain("şeker");
-  });
-
-  it("says a device signed in again has nothing only once its first pull has answered", async () => {
-    await on("A", async () => {
-      await createList("Market");
-      await sync();
-    });
-    useSyncStatus.getState().set({ state: "idle", error: null, lastSyncAt: null });
-    await on("B", async () => {
-      expect(await readLists()).toEqual([]);
-      expect(pulledOnce(useSyncStatus.getState()), "an empty copy before the pull is not an empty account").toBe(false);
-      await sync();
-      expect(pulledOnce(useSyncStatus.getState())).toBe(true);
-      expect(await lists()).toEqual(["Market"]);
-    });
-    useSyncStatus.getState().set({ state: "error", error: "offline", lastSyncAt: null });
-    expect(pulledOnce(useSyncStatus.getState()), "a pull that failed says what the device holds").toBe(true);
   });
 
   it("drops a membership the server no longer holds: the list from its member's device, the member from the owner's sheet", async () => {
@@ -2097,31 +1398,6 @@ describe("what one copy must not do to another's", () => {
     });
   });
 
-  it("keeps a column a device pulled before its build knew it", async () => {
-    const shopId = await shopWithReceipt();
-    await on("B", async () => {
-      await sync();
-      await downgradeTo0020();
-      await sync();
-      await setShopTotal(shopId, 12_345);
-      await sync();
-    });
-    expect(serverRow("shops", shopId)?.photo_id).not.toBeNull();
-  });
-
-  it("keeps that column when the edit comes before the re-pull, as on an offline launch", async () => {
-    const shopId = await shopWithReceipt();
-    await on("B", async () => {
-      await sync();
-      await downgradeTo0020();
-      await setShopTotal(shopId, 12_345);
-      await sync();
-      expect(devices.B.prepare("SELECT table_name FROM sync_state WHERE table_name LIKE 'unpulled:%'").all(), "the pull after it finished").toEqual([]);
-      expect(devices.B.prepare("SELECT total_minor, photo_id FROM shops").get(), "the server's answer, taken").toMatchObject({ total_minor: 12_345, photo_id: expect.any(String) });
-    });
-    expect(serverRow("shops", shopId)).toMatchObject({ total_minor: 12_345, photo_id: expect.any(String) });
-  });
-
   it("keeps that column unpulled while a refused edit of it waits to be retried", async () => {
     const shopId = await on("A", async () => {
       const id = await createList("Market");
@@ -2146,20 +1422,6 @@ describe("what one copy must not do to another's", () => {
       await sync();
       expect(marks()).toEqual([]);
     });
-  });
-
-  // One statement stamps every row it writes with one now(), `join_household`
-  // a Kiler's worth; a cursor cut to the millisecond matched them all again.
-  it("pulls past a full page of rows one statement stamped", async () => {
-    const at = "2030-01-01T00:00:00.123456+00:00";
-    for (let n = 0; n < 1001; n++) {
-      const id = `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-      cloud.tables.get("products")!.set(`${USER}|${id}`, { user_id: USER, id, name: `ürün ${n}`, starred: false, aisle: null, created_at: at, updated_at: at, deleted_at: null, tombstone_version: 0 });
-    }
-    const outcome = await on("A", () => Promise.race([sync(), new Promise((resolve) => setTimeout(() => resolve("still pulling"), 3000))]));
-    expect(outcome).toBe(true);
-    expect(cloud.requests.filter((request) => request === "select products")).toHaveLength(2);
-    expect(devices.A.prepare("SELECT count(*) AS n FROM products").get()).toEqual({ n: 1001 });
   });
 
   it("finishes a shop whose id another account claimed first in a list of its own", async () => {
@@ -2190,24 +1452,6 @@ describe("what one copy must not do to another's", () => {
     expect(cloud.rows("shops").filter((row) => row.id === claimed).map((row) => row.list_id).sort()).toEqual(
       [listId, (cloud.rows("lists").find((row) => row.name === "Kendi")!.id as string)].sort(),
     );
-  });
-
-  it("keeps a column an event queued before the update does not carry", async () => {
-    const [listId, itemId] = await on("A", async () => {
-      const id = await createList("Market");
-      const item = await scan(id, "çay");
-      await sync();
-      return [id, item] as const;
-    });
-    await on("B", async () => {
-      await sync();
-      await toggleChecked(itemId);
-      // What a build before the column queued: the same edit without it.
-      devices.B.prepare("UPDATE outbox SET payload = json_remove(payload, '$.photo_id') WHERE table_name = 'items'").run();
-      await add(listId, "şeker");
-      expect(await sync()).toBe(true);
-    });
-    expect(serverRow("items", itemId)).toMatchObject({ photo_id: expect.any(String), checked_at: expect.any(String) });
   });
 
   it("keeps syncing when Storage refuses a photo for good", async () => {
