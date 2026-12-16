@@ -14,6 +14,6 @@ export const SESSION_PARTS: SessionParts = {
   close: [cancelReminders],
   erase: [],
   flush: [],
-  frozen: setAccountFrozen,
+  frozen: (_owner, frozen) => setAccountFrozen(frozen),
   deviceLogin: recordDeviceLogin,
 };
