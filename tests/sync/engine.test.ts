@@ -1317,7 +1317,7 @@ describe("what the server will not take", () => {
       insert.run(2, "baskets", "019f6bba-2c65-7ea8-a6c9-96d891155e05", '{"name":5}', "invalid_row");
       const letters = await readDeadLetters();
       expect(letters.map((letter) => letter.subject)).toEqual(["https://example.com/a", null]);
-      expect(await retryDeadLetter(letters[1]!.id)).toBe("missing");
+      expect(await retryDeadLetter(letters[1]!.id)).toBe("unsupported");
     });
   });
 
@@ -1762,7 +1762,7 @@ describe("photos", () => {
       await dismissDeadLetter(letter!.id);
       expect(await readDeadLetters()).toEqual([]);
       expect(devices.A.prepare("SELECT uploaded_at FROM photos WHERE id = ?").get(photoId), "only a photo's own clue gives it up").toMatchObject({ uploaded_at: null });
-      await expect(dismissDeadLetter(letter!.id), "a clue already gone is nothing to do").resolves.toBeUndefined();
+      await expect(dismissDeadLetter(letter!.id), "a clue already gone is nothing to do").resolves.toBe(false);
     });
   });
 

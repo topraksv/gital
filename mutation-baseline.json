@@ -482,13 +482,13 @@
     },
     "src/kit/sync/dead-letters.ts": {
       "score": 100,
-      "killed": 27,
+      "killed": 70,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 1320,
-      "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
-      "measuredDate": "2026-10-19"
+      "cost": 2743,
+      "measuredOn": "b056c630a7168d7173c4b0d9dee598208a0ac270",
+      "measuredDate": "2026-12-16"
     },
     "src/kit/sync/engine.ts": {
       "score": 85.01,
