@@ -5,6 +5,7 @@
  */
 
 import type { LocalDatabase } from "../kit/sync/engine";
+import type { SyncRules } from "../kit/sync/merge-policy";
 
 import type { SyncedTableName } from "./schema";
 
@@ -25,3 +26,6 @@ export async function pulledRows(sqlite: LocalDatabase, table: SyncedTableName, 
     await sqlite.runAsync(`UPDATE shops SET updated_at = updated_at WHERE id IN (${chunk.map(() => "?").join(", ")})`, chunk);
   }
 }
+
+/** Nothing beyond the schema: every value check is the server's, and every column is stored as the server holds it. */
+export const RULES: SyncRules = {};
