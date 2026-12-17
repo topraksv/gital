@@ -1,8 +1,8 @@
 {
-  "src": 908029,
-  "srcLines": 23477,
-  "tests": 574348,
-  "testsLines": 13338,
+  "src": 908259,
+  "srcLines": 23479,
+  "tests": 575207,
+  "testsLines": 13364,
   "raised": [
     {
       "on": "2026-11-30",
@@ -417,6 +417,22 @@
       "tests": 574348,
       "testsLines": 13338,
       "reason": "T7 convergence: helix's lint-ratchet test (report parsing, rule counting, baseline shape) becomes the kit's"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908079,
+      "srcLines": 23478,
+      "tests": 574917,
+      "testsLines": 13351,
+      "reason": "C4 reminders: helix takes the kit's reminders; the switch key is each app's part"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908259,
+      "srcLines": 23479,
+      "tests": 575207,
+      "testsLines": 13364,
+      "reason": "C4 reminders: helix takes the kit's reminders; the switch key is each app's part"
     }
   ]
 }

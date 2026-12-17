@@ -442,23 +442,23 @@
     },
     "src/kit/services/reminder-switch.ts": {
       "score": 100,
-      "killed": 7,
+      "killed": 6,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 407,
-      "measuredOn": "f54d502787d4dc81524f9f88b2bfdbe4f2254966",
-      "measuredDate": "2026-12-11"
+      "cost": 10,
+      "measuredOn": "a51ad226f8eb130b86daf5c8350f8318b8117dcd",
+      "measuredDate": "2026-12-17"
     },
     "src/kit/services/reminders.native.ts": {
       "score": 100,
-      "killed": 97,
+      "killed": 98,
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 1672,
-      "measuredOn": "f54d502787d4dc81524f9f88b2bfdbe4f2254966",
-      "measuredDate": "2026-12-11"
+      "cost": 403,
+      "measuredOn": "a51ad226f8eb130b86daf5c8350f8318b8117dcd",
+      "measuredDate": "2026-12-17"
     },
     "src/kit/services/reminders.ts": {
       "score": 100,

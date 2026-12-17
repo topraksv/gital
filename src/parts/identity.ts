@@ -14,3 +14,6 @@ export const SOCIAL_CARD: string | null = "og-cover.jpg";
 
 /** The one account of a build with no Supabase, which runs on the device alone. */
 export const LOCAL_USER_ID = "local";
+
+/** The key of the reminders' on/off choice, as stored on phones today: changing it turns every phone's reminders off. */
+export const REMINDERS_KEY = "gital.reminders.on";
