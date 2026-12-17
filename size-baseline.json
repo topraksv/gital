@@ -1,6 +1,6 @@
 {
-  "src": 909402,
-  "srcLines": 23501,
+  "src": 909584,
+  "srcLines": 23504,
   "tests": 604295,
   "testsLines": 14083,
   "raised": [
@@ -497,6 +497,14 @@
       "tests": 604295,
       "testsLines": 14083,
       "reason": "D13: a link typed but not added is kept by Kaydet, and entries held by a did-you-mean question are kept as typed when the list is left (devil experience, proven by e2e)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 909584,
+      "srcLines": 23504,
+      "tests": 604295,
+      "testsLines": 14083,
+      "reason": "D13: a prompt that clears a held value confirms when emptied (clearable), so a wrong allergy or note can be removed (devil experience, fiala)"
     }
   ]
 }
