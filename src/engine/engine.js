@@ -1534,6 +1534,8 @@ function extractAttributes(norm, category) {
   if (ml) a.volumeMl = Number(ml[1]);
   const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d)?)kg(?![a-z0-9])/.exec(norm);
   if (kg) a.capacityKg = Number(kg[1]);
+  const g = /(?<![a-z0-9.+])(\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
+  if (g) a.weightG = Number(g[1]);
   const lt = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)lt(?![a-z0-9])/.exec(norm);
   if (lt) a.capacityLt = Number(lt[1]);
   const watt = /(?<![a-z0-9])(\d{1,5})w(?![a-z0-9])/.exec(norm);
@@ -1572,8 +1574,8 @@ function extractAttributes(norm, category) {
   if (bed) specs["kisilik"] = bed[1] === "tek" ? 1 : 2;
   if (Object.keys(specs).length) a.specs = specs;
   if (/(?<![a-z0-9])(?:refill|yedek dolum|eko paket|ekonomik paket)(?![a-z0-9])/.test(norm)) a.refill = true;
-  const gender = findPhrase(norm, GENDER_TERMS.map((g) => g.phrase));
-  if (gender) a.gender = GENDER_TERMS.find((g) => g.phrase === gender.phrase)?.value;
+  const gender = findPhrase(norm, GENDER_TERMS.map((g2) => g2.phrase));
+  if (gender) a.gender = GENDER_TERMS.find((g2) => g2.phrase === gender.phrase)?.value;
   const year = /(?<![a-z0-9])(20[12]\d)(?![a-z0-9])/.exec(norm);
   if (year) a.year = Number(year[1]);
   return a;
@@ -2517,8 +2519,6 @@ function sameScheme(x, y) {
 }
 
 // src/domain/matching/decide.ts
-var good2 = (code, text) => ({ code, text, tone: "good" });
-var bad2 = (code, text) => ({ code, text, tone: "bad" });
 var note = (code, text) => ({ code, text, tone: "info" });
 var FLAVOURS = /* @__PURE__ */ new Set([
   "vanilya",
@@ -2711,15 +2711,15 @@ function family(ref, cand, shares) {
   const hard = hardIdentity(ref, cand);
   if (hard.kind === "same") return { family: true, evidence: hard.reason.text, codeVariant: !hard.variantSame };
   if (hard.kind === "conflict") return { family: false, why: hard.reason };
-  if (codeDifference(ref, cand) === "model") return { family: false, why: bad2("model-code", "Model kodu farkl\u0131") };
+  if (codeDifference(ref, cand) === "model") return { family: false, why: bad("model-code", "Model kodu farkl\u0131") };
   if (numberConflict(ref, cand)) {
-    return { family: false, why: bad2("model-number", `Model numaras\u0131 farkl\u0131 (${cand.digitTokens.join(" ")} \u2194 ${ref.digitTokens.join(" ")})`) };
+    return { family: false, why: bad("model-number", `Model numaras\u0131 farkl\u0131 (${cand.digitTokens.join(" ")} \u2194 ${ref.digitTokens.join(" ")})`) };
   }
   if (names(ref).length) {
     const { missing, extra, colourName } = nameDifference(ref, cand, shares);
-    if (missing.length) return { family: false, why: bad2("name", `Model ad\u0131nda eksik: ${missing.join(" ")}`) };
-    if (!names(ref).some((t2) => writes(cand, t2))) return { family: false, why: bad2("name", `Model ad\u0131 yazm\u0131yor: ${names(ref).slice(0, MODEL_SPAN).join(" ")}`) };
-    if (extra.length) return { family: false, why: bad2("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
+    if (missing.length) return { family: false, why: bad("name", `Model ad\u0131nda eksik: ${missing.join(" ")}`) };
+    if (!names(ref).some((t2) => writes(cand, t2))) return { family: false, why: bad("name", `Model ad\u0131 yazm\u0131yor: ${names(ref).slice(0, MODEL_SPAN).join(" ")}`) };
+    if (extra.length) return { family: false, why: bad("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
     return {
       family: true,
       evidence: `Model ad\u0131 ayn\u0131: ${(ref.productType?.id === "book" ? names(ref) : ref.nameTokens).join(" ")}`,
@@ -2729,22 +2729,22 @@ function family(ref, cand, shares) {
   }
   if (brandRelation(ref, cand).rel === "same" && kindRelation(ref, cand) === "same") {
     if (ref.longCodes.length && cand.longCodes.length && !ref.longCodes.some((c) => cand.longCodes.some((d) => sameCode(c, d)))) {
-      return { family: false, why: bad2("model-code", `Model kodu farkl\u0131 (${cand.longCodes.join(" ")} \u2194 ${ref.longCodes.join(" ")})`) };
+      return { family: false, why: bad("model-code", `Model kodu farkl\u0131 (${cand.longCodes.join(" ")} \u2194 ${ref.longCodes.join(" ")})`) };
     }
     const { extra } = nameDifference(ref, cand, shares);
-    if (extra.length) return { family: false, why: bad2("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
+    if (extra.length) return { family: false, why: bad("name", `Model ad\u0131nda fazladan: ${extra.join(" ")}`) };
     const unsaid = (a, b) => a.nameTokens.filter((t2) => !/\d/.test(t2) && !writes(b, t2));
     const [mine, theirs] = [unsaid(ref, cand), unsaid(cand, ref)];
     const usable = (t2) => !isFluff(t2) && !FLAVOURS.has(t2) && !isColourWord(t2);
     const feature = (t2) => usable(t2) && t2.length >= 5 && /(?:li|lu)$/.test(t2);
     const kind = (t2) => usable(t2) && !isProductDescriptor(t2);
     for (const own of [feature, kind]) {
-      if (mine.some(own) && theirs.some(own)) return { family: false, why: bad2("name", `\xDCr\xFCn tan\u0131m\u0131 ba\u015Fka: ${theirs.filter(own).join(" ")}`) };
+      if (mine.some(own) && theirs.some(own)) return { family: false, why: bad("name", `\xDCr\xFCn tan\u0131m\u0131 ba\u015Fka: ${theirs.filter(own).join(" ")}`) };
     }
     return { family: true, evidence: "Marka ve \xFCr\xFCn t\xFCr\xFC ayn\u0131", codeVariant: codeDifference(ref, cand) === "variant", otherKind: mine.length > 0 && theirs.length > 0 };
   }
   if (sameTitles(ref, cand)) return { family: true, evidence: "Ba\u015Fl\u0131klar ayn\u0131", codeVariant: false };
-  return { family: false, why: bad2("content", "Ba\u015Fl\u0131klar farkl\u0131 \xFCr\xFCn anlat\u0131yor") };
+  return { family: false, why: bad("content", "Ba\u015Fl\u0131klar farkl\u0131 \xFCr\xFCn anlat\u0131yor") };
 }
 var ALL_WORDS = 0.95;
 var contentOf = (ref, cand) => contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens));
@@ -2763,7 +2763,6 @@ var NUMERIC = [
   ["screenInch", "screen", 0.6],
   ["capacityKg", "weight", 0],
   ["capacityLt", "volume", 0],
-  ["volumeMl", "volume", 0],
   ["powerW", "power", 0],
   ["caseMm", "case", 0],
   ["lengthCm", "length", 0],
@@ -2808,6 +2807,10 @@ function colourState(ref, cand) {
   const head = (raw) => raw.split(" ")[0];
   return a.raw.includes(head(b.raw)) || b.raw.includes(head(a.raw)) ? "equal" : "differs";
 }
+function stated(a, field) {
+  const small = field === "capacityKg" ? a.weightG : field === "capacityLt" ? a.volumeMl : void 0;
+  return [a[field], small === void 0 ? void 0 : small / 1e3].filter((v) => v !== void 0);
+}
 function compareAxes(ref, cand, options, codeVariant) {
   const differs = /* @__PURE__ */ new Set();
   const unstated = /* @__PURE__ */ new Set();
@@ -2815,14 +2818,14 @@ function compareAxes(ref, cand, options, codeVariant) {
   if (color === "differs" && !options.ignoreColor) differs.add("colour");
   else if (color === "unknown" && !options.ignoreColor) unstated.add("colour");
   for (const [field, axis, tolerance] of NUMERIC) {
-    const a = ref.attributes[field];
-    const b = cand.attributes[field];
-    if (a === void 0) continue;
-    if (b === void 0) {
+    const a = stated(ref.attributes, field);
+    const b = stated(cand.attributes, field);
+    if (!a.length) continue;
+    if (!b.length) {
       unstated.add(axis);
       continue;
     }
-    const equal = typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= tolerance : a === b;
+    const equal = a.some((x) => b.some((y) => typeof x === "number" && typeof y === "number" ? Math.abs(x - y) <= tolerance : x === y));
     if (!equal && !(axis === "size" && options.ignoreSize)) differs.add(axis);
   }
   for (const [noun, value] of Object.entries(ref.attributes.specs ?? {})) {
@@ -2874,36 +2877,36 @@ function decide(ref, cand, options = {}, shares = /* @__PURE__ */ new Map()) {
   const reasons = [];
   const gtin = Boolean(ref.codes.gtin && ref.codes.gtin === cand.codes.gtin);
   if (!gtin && ref.isAccessory !== cand.isAccessory) {
-    return result("hidden", [bad2("accessory", cand.isAccessory ? "Aksesuar ya da yedek par\xE7a" : "Aranan bir aksesuar, bu de\u011Fil")], ref, cand);
+    return result("hidden", [bad("accessory", cand.isAccessory ? "Aksesuar ya da yedek par\xE7a" : "Aranan bir aksesuar, bu de\u011Fil")], ref, cand);
   }
   const brand = brandRelation(ref, cand);
   if (!gtin && brand.rel === "different") {
-    return result("hidden", [bad2("brand", `Marka farkl\u0131 (${cand.brand?.display} \u2194 ${ref.brand?.display})`)], ref, cand);
+    return result("hidden", [bad("brand", `Marka farkl\u0131 (${cand.brand?.display} \u2194 ${ref.brand?.display})`)], ref, cand);
   }
   const kind = kindRelation(ref, cand);
   if (!gtin && typeRelation(ref, cand) === "different") {
-    return result("hidden", [bad2("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType.label} \u2194 ${ref.productType.label})`)], ref, cand);
+    return result("hidden", [bad("type", `\xDCr\xFCn t\xFCr\xFC farkl\u0131 (${cand.productType.label} \u2194 ${ref.productType.label})`)], ref, cand);
   }
   const grouped = !gtin && Boolean(cand.groupConfirmed);
   if (!gtin && !grouped && ref.brand?.verified && !cand.brand && brand.rel !== "same" && !(sameTitles(ref, cand, ALL_WORDS) && !nameDifference(ref, cand, shares).extra.length)) {
-    return result("hidden", [bad2("brand", `Marka yazm\u0131yor (${ref.brand.display} aran\u0131yor)`)], ref, cand);
+    return result("hidden", [bad("brand", `Marka yazm\u0131yor (${ref.brand.display} aran\u0131yor)`)], ref, cand);
   }
   const namesType = (a, b) => b.productType.terms.some((t2) => ` ${a.normTitle} `.includes(` ${t2} `));
   const otherType = !gtin && kindRelation(ref, cand) === "different" && typeRelation(ref, cand) === "related" && !namesType(ref, cand) && !namesType(cand, ref);
-  let f = gtin ? { family: true, evidence: "Barkod ayn\u0131", codeVariant: false } : otherType ? { family: false, why: bad2("type", `\xDCr\xFCn t\xFCr\xFC ba\u015Fka (${cand.productType?.label} \u2194 ${ref.productType?.label})`) } : family(ref, cand, shares);
+  let f = gtin ? { family: true, evidence: "Barkod ayn\u0131", codeVariant: false } : otherType ? { family: false, why: bad("type", `\xDCr\xFCn t\xFCr\xFC ba\u015Fka (${cand.productType?.label} \u2194 ${ref.productType?.label})`) } : family(ref, cand, shares);
   if (!f.family && grouped && f.why.code !== "model-code" && f.why.code !== "model-number") f = { family: true, evidence: "Ayn\u0131 \xFCr\xFCn sayfas\u0131nda listeleniyor", codeVariant: false, group: true };
   if (!f.family) {
     reasons.push(f.why);
     if (brand.rel === "same" && (kind === "same" || kind === "related")) return result("other-model", reasons, ref, cand);
     return result("hidden", reasons, ref, cand);
   }
-  reasons.push(good2(f.group ? "group" : "family", f.evidence));
+  reasons.push(good(f.group ? "group" : "family", f.evidence));
   const axes = compareAxes(ref, cand, options, f.codeVariant);
   const differs = f.colourName && !options.ignoreColor && !axes.differs.includes("colour") ? ["colour", ...axes.differs.filter((a) => a !== "code")] : axes.differs;
   const unstated = f.colourName ? axes.unstated.filter((a) => a !== "colour") : axes.unstated;
   if (f.otherKind && !differs.includes("spec")) differs.push("spec");
   const label = (axis) => AXIS_LABEL[axis].charAt(0).toLocaleUpperCase("tr") + AXIS_LABEL[axis].slice(1);
-  for (const axis of differs) reasons.push(bad2(axis, `${label(axis)} farkl\u0131`));
+  for (const axis of differs) reasons.push(bad(axis, `${label(axis)} farkl\u0131`));
   for (const axis of unstated) reasons.push(note(`${axis}-unstated`, `${label(axis)} yazm\u0131yor`));
   return result(differs.length ? "variant" : "same", reasons, ref, cand, differs, unstated);
 }
@@ -3312,7 +3315,7 @@ function cost(lines, picks) {
 }
 function planBasket(input, maxChoices = 5) {
   const missing = input.filter((l) => l.choices.length === 0).map((l) => l.title);
-  const lines = input.filter((l) => l.choices.length > 0).map((l) => ({ ...l, choices: [...l.choices].sort((a, b) => a.price + (a.shipping ?? 0) - (b.price + (b.shipping ?? 0))).slice(0, maxChoices) }));
+  const lines = input.filter((l) => l.choices.length > 0).map((l) => ({ ...l, choices: [...l.choices].sort((a, b) => a.price * l.quantity + (a.shipping ?? 0) - (b.price * l.quantity + (b.shipping ?? 0))).slice(0, maxChoices) }));
   let best = lines.map(() => 0);
   let bestCost = cost(lines, best);
   const combinations = lines.reduce((n, l) => n * l.choices.length, 1);

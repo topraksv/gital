@@ -10,6 +10,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## Sonraki sürüm
 
+- Fiyat aramasında gram, kilogram, mililitre ve litre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
 - Bir isteğe yazılıp + ile eklenmemiş bağlantı, Kaydet'e basınca artık kaybolmuyor; kaydediliyor.
 - "Bunu mu demek istediniz" sorusu açıkken listeden çıkılırsa yazılanlar artık kaybolmuyor; yazıldığı gibi ekleniyor.
 - Eşitleme sürerken bir listeden ayrılınca ayrılma artık kaybolmuyor; liste, sunucu ayrılmayı duyduktan sonra cihazdan kalkıyor.

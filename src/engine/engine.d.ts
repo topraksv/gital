@@ -90,6 +90,7 @@ export interface Attributes {
     /** Numbers sorted ascending, "28x80x202", so 80x250 and 250x80 compare equal. */
     readonly dimensions?: string;
     readonly capacityKg?: number;
+    readonly weightG?: number;
     readonly capacityLt?: number;
     readonly volumeMl?: number;
     readonly powerW?: number;
@@ -299,6 +300,8 @@ interface BrandComparison {
      */
     readonly soft: boolean;
 }
+export declare const good: (code: string, text: string) => Reason;
+export declare const bad: (code: string, text: string) => Reason;
 /**
  * Kind relation for relevance: dictionary types when both have one; otherwise the head nouns
  * ("temizleyici" ↔ "supurge" are different kinds even when neither is in the dictionary).

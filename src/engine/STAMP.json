@@ -1,9 +1,9 @@
 {
-  "source": "topraksv/gital-fiyat@1128fb8931610f9d5d570191df5d2108d927ae9a",
+  "source": "topraksv/gital-fiyat@4dab8650affaffe5e06555a7034584ff52da29d2+uncommitted",
   "version": "0.5.0",
   "files": {
-    "engine.d.ts": "a3b7c23f546991cd75017f29cd2bf5bb74287beac938a8aa419534eb890ae37b",
-    "engine.js": "ae71b10c28cbcbc31715839d4fe4a73d7cdcce809b14d40076e44b4b4a0db137",
+    "engine.d.ts": "ed05c472fcd739fdcbe971b7173a7ca979ce0ca6116be206c353337a8234b521",
+    "engine.js": "bd9d56c9c3e70c67b4da258cc03b4cf2ed7217d8771d15978f17664a1a061f2f",
     "readers.d.ts": "f84757a03134f79932efc6144917d73d1a4baec1d6da651c0aa56530988ad8e2",
     "readers.js": "763ca81a105b21f50253f4668888da7cc8dc11132155140e98b8d37b5bdef3e8"
   }
