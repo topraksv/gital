@@ -71,13 +71,16 @@ export function WishSheet({
   const [attempted, setAttempted] = useState(false);
   const save = () => {
     if (!ready) return setAttempted(true);
+    // A link typed but not added with + is still what the person meant to keep.
+    const typed = linkFrom(typedLink);
+    if (!typed && typedLink.trim() !== "") return setRefused(true);
     onSave({
       name,
       note,
       priority,
       estimateMinor: estimated.ok ? estimated.minor : null,
       dueOn,
-      links: links.map((link, at) => ({ id: link.id, url: link.url, priceMinor: prices[at]!.ok ? prices[at]!.minor : null })),
+      links: [...links.map((link, at) => ({ id: link.id, url: link.url, priceMinor: prices[at]!.ok ? prices[at]!.minor : null })), ...(typed ? [{ url: typed, priceMinor: null }] : [])],
       photo,
     });
   };

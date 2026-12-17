@@ -661,14 +661,14 @@
       "measuredDate": "2026-12-11"
     },
     "src/sync/engine.ts": {
-      "score": 85.71,
-      "killed": 186,
-      "timeout": 0,
-      "survived": 30,
-      "noCoverage": 1,
-      "cost": 6998,
-      "measuredOn": "8cae99973e43b59d25a9df1b45d216f415a91096",
-      "measuredDate": "2026-12-16"
+      "score": 86.64,
+      "killed": 173,
+      "timeout": 15,
+      "survived": 29,
+      "noCoverage": 0,
+      "cost": 6973,
+      "measuredOn": "204d4f198e39ec1c3e90980401e783b10a4ad6fd",
+      "measuredDate": "2026-12-17"
     },
     "src/sync/sharing.ts": {
       "score": 91.73,

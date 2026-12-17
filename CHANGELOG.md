@@ -10,6 +10,9 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## Sonraki sürüm
 
+- Bir isteğe yazılıp + ile eklenmemiş bağlantı, Kaydet'e basınca artık kaybolmuyor; kaydediliyor.
+- "Bunu mu demek istediniz" sorusu açıkken listeden çıkılırsa yazılanlar artık kaybolmuyor; yazıldığı gibi ekleniyor.
+- Eşitleme sürerken bir listeden ayrılınca ayrılma artık kaybolmuyor; liste, sunucu ayrılmayı duyduktan sonra cihazdan kalkıyor.
 - Sunucunun kabul etmediği bir fotoğrafın ürünü, uygulama yeniden açıldıktan sonra da "yalnız bu cihazda" uyarısını gösteriyor.
 - "Bekleyen Kayıtlar"da vazgeçilen bir fotoğrafın satırındaki uyarı, uygulama yeniden açılmayı beklemeden kalkıyor.
 - Oturum başka bir cihazdan kapatıldıktan hemen sonra yeniden giriş yapınca, cihazdaki temizlik artık yeni girişin kayıtlarını silmiyor.

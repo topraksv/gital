@@ -434,6 +434,9 @@ function QuickAdd({
   // An entry held while one of its items is asked about (SPEC 2.14).
   const [asking, setAsking] = useState<{ entries: Entry[]; at: number; product: CatalogueProduct; typed: string } | null>(null);
   const field = useRef<TextInputInstance>(null);
+  // Left with a question open, the held entries are kept as typed: the answer that loses nothing (SPEC 2.14).
+  const held = useRef<Entry[] | null>(null);
+  useEffect(() => () => void (held.current && addEntries(listId, held.current).catch(() => appError(tr.errors.saveFailed))), [listId]);
 
   // The household's products are read only for a name the catalogue nearly
   // is: they are watched only while suggestions are shown.
@@ -443,9 +446,11 @@ function QuickAdd({
       const product = nearMiss(entries[at]!.name, await readKnownProducts());
       if (product) {
         announce(tr.catalogue.didYouMean(product.name));
+        held.current = entries;
         return setAsking({ entries, at, product, typed });
       }
     }
+    held.current = null;
     setAsking(null);
     try {
       const { unchanged } = await addEntries(listId, entries);
@@ -469,12 +474,14 @@ function QuickAdd({
     setText("");
     const named = entries.map(catalogueNamed);
     // Added while a question is open, it joins the held entry, which is asked again.
-    void (asking ? settle([...asking.entries, ...named], asking.at, typed) : settle(named, 0, typed));
+    if (asking) held.current = [...asking.entries, ...named];
+    void (asking ? settle(held.current!, asking.at, typed) : settle(named, 0, typed));
   };
 
   const answer = (take: boolean) => {
     if (!asking) return;
     const { entries, at, product, typed } = asking;
+    held.current = null;
     void settle(take ? entries.map((entry, index) => (index === at ? { ...entry, name: product.name } : entry)) : entries, at + 1, typed);
   };
 

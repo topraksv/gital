@@ -162,7 +162,9 @@ async function followMemberships(supabase: SupabaseClient, userId: string, token
     membershipsSweptFor = userId;
   }
   const mine = await sqlite.getAllAsync<{ list_id: string; deleted_at: string | null }>(
-    "SELECT list_id, deleted_at FROM list_members WHERE user_id = ? AND role <> 'owner'",
+    // A leave still to send is not yet heard: the list stays until the server knows (members.ts).
+    `SELECT list_id, deleted_at FROM list_members WHERE user_id = ? AND role <> 'owner'
+       AND NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = 'list_members' AND row_id = list_members.id)`,
     [userId],
   );
   const fetched = new Set(

@@ -396,6 +396,25 @@ describe("two people sharing a list", () => {
     });
   });
 
+  it("sends a leave made while a sync runs before it lets the list go", async () => {
+    const listId = await sharedMarket();
+    await on("C", async () => {
+      await sync();
+      const release = cloud.hold("rpc sync_cursors");
+      const run = sync();
+      await vi.waitFor(() => expect(cloud.requests.at(-1)).toBe("rpc sync_cursors"));
+      await leaveList(listId, OTHER);
+      release();
+      await run;
+      await sync();
+      expect(await lists()).toEqual(["Kendi"]);
+    });
+    await on("A", async () => {
+      await sync();
+      expect((await readMembers(listId)).map((member) => member.role)).toEqual(["owner"]);
+    });
+  });
+
   it("fetches a joined list on the joiner's other device too", async () => {
     const listId = await on("A", async () => {
       const id = await createList("Market");
