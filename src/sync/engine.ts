@@ -29,8 +29,6 @@ import { setActor } from "../parts/write-parts";
 import { prefetch, pullTable, pushTable, releaseUnpulled, FROM_START, type LocalDatabase, PURGE_AFTER_MS, SWEEP_LIMIT, type ServerHead, TABLES, assertActive } from "../kit/sync/engine";
 import { scheduler } from "../kit/sync/scheduler";
 
-export * from "../kit/sync/engine";
-
 /** Set when the server has no `sync_cursors()`, until the session ends. */
 let changeProbeUnavailable = false;
 
