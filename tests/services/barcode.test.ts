@@ -61,6 +61,8 @@ describe("lookUpBarcode", () => {
     expect(await lookUpBarcode("8690000000001")).toBeNull();
     serve({ [API]: product({ product_name: "  ", brands: "Pınar" }) });
     expect(await lookUpBarcode("8690000000001")).toBeNull();
+    serve({ [API]: () => new Response(JSON.stringify({ status: 1 })) });
+    expect(await lookUpBarcode("8690000000001"), "an answer with no product in it").toBeNull();
     const asked = serve({});
     for (const code of ["", "12345", "a12345678", "123456789012345", "https://a.com", "../../x"]) expect(await lookUpBarcode(code)).toBeNull();
     expect(asked).toEqual([]);

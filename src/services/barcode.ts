@@ -65,7 +65,7 @@ export async function lookUpBarcode(code: string): Promise<ScannedProduct | null
   const product = await fetchFor(`${API}${code}.json?fields=${FIELDS}`, async (response) => {
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`Open Food Facts answered ${response.status}`);
-    return ((await response.json()) as { product?: Record<string, unknown> }).product ?? {};
+    return ((await response.json()) as { product?: Record<string, unknown> }).product;
   });
   if (!product) return null;
   const name = text(product.product_name_tr) || text(product.product_name);

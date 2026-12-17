@@ -1,8 +1,8 @@
 {
-  "src": 908259,
+  "src": 908255,
   "srcLines": 23479,
-  "tests": 575608,
-  "testsLines": 13368,
+  "tests": 591532,
+  "testsLines": 13734,
   "raised": [
     {
       "on": "2026-11-30",
@@ -449,6 +449,22 @@
       "tests": 575608,
       "testsLines": 13368,
       "reason": "T4/D13: the kit session test pins Auth's sign-in time, killing session.ts's last_sign_in_at mutant (kit 00bad90)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908255,
+      "srcLines": 23479,
+      "tests": 589042,
+      "testsLines": 13672,
+      "reason": "Coverage at 100% in every gated file (D4, D13): the kit's sync, auth and pdf tests and gital's own barcode, items and engine cases"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908255,
+      "srcLines": 23479,
+      "tests": 591532,
+      "testsLines": 13734,
+      "reason": "Coverage at 100% in every gated file (D4, D13): the kit's sync, auth and pdf tests, now driving every arm of the shared sync engine, and the app's own cases"
     }
   ]
 }

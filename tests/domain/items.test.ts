@@ -85,11 +85,24 @@ describe("parseEntry", () => {
     expect(parseEntry(text)[0]?.unit).not.toBe("g");
   });
 
+  it("cuts the name from the lower-cased text where lower-casing lengthens it, as a runtime without Turkish rules does to İ", () => {
+    const turkish = String.prototype.toLocaleLowerCase;
+    String.prototype.toLocaleLowerCase = String.prototype.toLowerCase;
+    let entries: ReturnType<typeof parseEntry>;
+    try {
+      entries = parseEntry("2 kg İNCİR");
+    } finally {
+      String.prototype.toLocaleLowerCase = turkish;
+    }
+    expect(entries).toMatchObject([{ quantityMilli: 2000, unit: "kg" }]);
+    expect(entries[0]!.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), "the name alone, the quantity cut").toBe("incir");
+  });
+
   it("does not take a number word from the start of a longer word", () => {
     expect(parseEntry("ikiz bebek bezi")).toEqual([{ name: "İkiz bebek bezi", quantityMilli: null, unit: null }]);
   });
 
-  it.each(["0 süt", "10000 süt", "0,0001 kg un"])("leaves a quantity out of range in the name (%j)", (text) => {
+  it.each(["0 süt", "10000 süt", "0,0001 kg un", "süt 0 lt"])("leaves a quantity out of range in the name (%j)", (text) => {
     expect(parseEntry(text)[0]?.quantityMilli).toBeNull();
   });
 

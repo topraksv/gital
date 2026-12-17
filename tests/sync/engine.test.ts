@@ -571,6 +571,26 @@ describe("two people sharing a list", () => {
       await sync();
       expect((await readPantry()).map((item) => [item.name, item.quantityMilli]), "and the next sync does not bring the emptied ones back").toEqual([["elma", 1000]]);
     });
+    // A shop finished and taken back before C's device ever saw it home was never home to bring in.
+    await on("A", async () => {
+      await sync();
+      await add(listId, "pirinç");
+      await sync();
+    });
+    await on("C", async () => {
+      await sync();
+      await tick("pirinç");
+      await sync();
+    });
+    await on("A", async () => {
+      await sync();
+      await reopenShop((await finishShop(listId))!.id);
+      await sync();
+    });
+    await on("C", async () => {
+      await sync();
+      expect(await pantry(), "one sync, so a Kiler row made for it would still be there").toEqual(["elma"]);
+    });
   });
 
   it("keeps in each member's Kiler what a shop brought when its owner clears the history", async () => {
@@ -1107,6 +1127,37 @@ describe("what the server will not take", () => {
       expect(await sync()).toBe(true);
       expect(await lists()).toEqual(["Market"]);
     });
+    await on("B", async () => {
+      // The pull skips what has not moved, so this session's one request for memberships is the sweep's.
+      cloud.failOn.set("select list_members", { message: "Failed to fetch" });
+      expect(await sync(), "a membership sweep that fails fails the sync").toBe(false);
+      expect(useSyncStatus.getState(), "with the server's own words, not a read of its empty answer").toMatchObject({ state: "error", error: tr.sync.errNetwork });
+      expect(await sync()).toBe(true);
+    });
+    // The probe answered otherwise than a server of this build does: no rows at all names no head, so no table is skipped.
+    const real = cloud.client();
+    const answering = (answer: (rows: Record<string, unknown>[] | null) => unknown) => {
+      harness.cloud = {
+        client: () => ({
+          ...real,
+          rpc: (name: string, args?: Record<string, unknown>) =>
+            name === "sync_cursors" ? { abortSignal: async (signal: AbortSignal) => { const reply = await real.rpc(name, args).abortSignal(signal); return { ...reply, data: answer(reply.data as Record<string, unknown>[]) }; } } : real.rpc(name, args),
+        }),
+      };
+    };
+    answering(() => null);
+    await on("B", async () => {
+      cloud.requests.length = 0;
+      expect(await sync()).toBe(true);
+      expect(cloud.requests).toContain("select lists");
+    });
+    // A Kiler named by something that is no id is no Kiler to move to.
+    answering((rows) => rows!.map((row) => (row.table_name === "pantry_home" ? { ...row, max_id: "not-an-id" } : row)));
+    await on("A", async () => {
+      await stockPantry(parseEntry("2 lt süt"));
+      expect(await sync()).toBe(true);
+      expect((await readPantry()).map((item) => item.name), "the device's own Kiler stays").toEqual(["Süt"]);
+    });
   });
 
   it("names a set-aside row by its name or its link, and has nothing to send for a table this build does not know", async () => {
@@ -1286,6 +1337,10 @@ describe("what one copy must not do to another's", () => {
       expect(await acceptInvite(token, "Deniz", (await pantryToBring(OTHER))!)).toEqual({ listId: USER });
       await sync();
       expect(await pantry(), "what D stocked and C had not pulled").toEqual(["Ekmek 1000", "Süt 2000", "Yağ 1000"]);
+    });
+    await on("D", async () => {
+      cloud.failures.push({ message: "Failed to fetch" }, { message: "Failed to fetch" });
+      expect(await pantryToBring(OTHER), "a copy that could not be brought up to date is not brought").toBeNull();
     });
   });
 
