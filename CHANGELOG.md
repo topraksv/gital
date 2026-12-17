@@ -10,6 +10,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## Sonraki sürüm
 
+- Telefon kilitliyken uygulamanın iPhone'daki dosyaları şifreli kalıyor; Android'in otomatik yedeği bu uygulamanın verilerini artık almıyor.
 - Fiyat aramasında gram, kilogram, mililitre ve litre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
 - Bir isteğe yazılıp + ile eklenmemiş bağlantı, Kaydet'e basınca artık kaybolmuyor; kaydediliyor.
 - "Bunu mu demek istediniz" sorusu açıkken listeden çıkılırsa yazılanlar artık kaybolmuyor; yazıldığı gibi ekleniyor.

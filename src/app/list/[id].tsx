@@ -531,7 +531,7 @@ function QuickAdd({
           text={text}
           listed={items}
           onPick={(entries) => {
-            void add(entries);
+            add(entries);
             // A pressed chip takes the web's focus; the phone's field never lost it.
             field.current?.focus();
           }}
