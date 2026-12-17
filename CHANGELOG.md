@@ -10,7 +10,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## Sonraki sürüm
 
-- Telefon kilitliyken uygulamanın iPhone'daki dosyaları şifreli kalıyor; Android'in otomatik yedeği bu uygulamanın verilerini artık almıyor.
+- Mağaza sürümünde (Expo Go'da değil): telefon kilitliyken uygulamanın iPhone'daki dosyaları şifreli kalıyor; Android'in otomatik yedeği bu uygulamanın verilerini almıyor.
 - Fiyat aramasında "7,25 ml", "1.25 kg" gibi ondalık ölçüler artık 25 olarak okunmuyor; 1,25 kg ile 1250 g aynı sayılıyor.
 - Fiyat aramasında "1.000 ml" ile "1000 ml", "2.200 W" ile "2200 W" aynı ölçü sayılıyor.
 - Fiyat aramasında gram, kilogram, mililitre ve litre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
