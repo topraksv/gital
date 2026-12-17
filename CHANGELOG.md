@@ -16,6 +16,7 @@ bölümü olmayan sürüm yayımlanamaz.
 - Listeden silinen ya da başka listeye taşınan ürünün fotoğrafını eski listenin üyeleri artık göremiyor.
 - Hesabını sildikten sonra bu cihazda açılan bir sonraki hesap artık senin tercihlerini devralmıyor.
 - Oturum kapatılırken cihaz temizlenemezse hatırlatmalar artık silinmiyor ve eşitleme kaldığı yerden sürüyor.
+- Gizlilik bildirimi, fiyat takibinin düzenleyicisi olduğun koleksiyonlarda başka üyelerin eklediği bağlantıları da okuduğunu açıkça yazıyor.
 
 ## 1.9.1
 

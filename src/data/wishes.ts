@@ -191,8 +191,8 @@ export async function saveWish(id: string, change: WishChange): Promise<void> {
 
 /**
  * The priced links of every wish not yet bought, in a live collection: what the price watch reads again
- * (SPEC 7.5). As an unread link (`isUnread`), only one at a shop `SHOPS` names and never a viewer's: the
- * read is unasked, and a link may be another member's.
+ * (SPEC 7.5). As an unread link (`isUnread`), only one at a shop `SHOPS` names. An owner's and an editor's,
+ * another member's links included, since the wish is theirs to keep; never a viewer's, who only looks on.
  */
 export async function readWatchedLinks(): Promise<WatchedLink[]> {
   const rows = await getDb()

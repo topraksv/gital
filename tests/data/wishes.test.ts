@@ -207,10 +207,14 @@ describe("readWatchedLinks", () => {
     await toggleWishBought(lamp);
     expect(await readWatchedLinks()).toMatchObject([{ url: "https://www.trendyol.com/k", priceMinor: 120000, wishName: "Kettle" }]);
     const DENIZ = "d0000000-0000-4000-8000-00000000000d";
-    await writeRows([{ table: "list_members", row: { id: crypto.randomUUID(), listId: collection, userId: DENIZ, role: "viewer" } }]);
+    const membership = crypto.randomUUID();
+    await writeRows([{ table: "list_members", row: { id: membership, listId: collection, userId: DENIZ, role: "viewer" } }]);
     setActor(DENIZ);
     try {
       expect(await readWatchedLinks()).toEqual([]);
+      // An editor's watch reads another member's link.
+      await writeRows([{ table: "list_members", row: { id: membership, listId: collection, userId: DENIZ, role: "editor" } }]);
+      expect(await readWatchedLinks()).toMatchObject([{ url: "https://www.trendyol.com/k" }]);
     } finally {
       setActor(null);
     }
