@@ -10,6 +10,8 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ## Sonraki sürüm
 
+- Sunucunun kabul etmediği bir fotoğrafın ürünü, uygulama yeniden açıldıktan sonra da "yalnız bu cihazda" uyarısını gösteriyor.
+- "Bekleyen Kayıtlar"da vazgeçilen bir fotoğrafın satırındaki uyarı, uygulama yeniden açılmayı beklemeden kalkıyor.
 - Oturum başka bir cihazdan kapatıldıktan hemen sonra yeniden giriş yapınca, cihazdaki temizlik artık yeni girişin kayıtlarını silmiyor.
 - Hatırlatmaları kapatınca ya da oturumu kapatınca bildirim alanında duran hatırlatmalar da siliniyor.
 - İnternet yokken şifre doğrulaması artık deneme sayılmıyor; bağlantı gelince doğru şifre beklemeden kabul ediliyor.

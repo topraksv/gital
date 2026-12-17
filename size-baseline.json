@@ -1,8 +1,8 @@
 {
-  "src": 908799,
-  "srcLines": 23492,
-  "tests": 603530,
-  "testsLines": 14059,
+  "src": 908761,
+  "srcLines": 23491,
+  "tests": 603805,
+  "testsLines": 14065,
   "raised": [
     {
       "on": "2026-11-30",
@@ -473,6 +473,14 @@
       "tests": 603530,
       "testsLines": 14059,
       "reason": "D13: Helix's convergence brings its pins into the kit's repo tests (change classification, published surfaces, mutation ratchet) and the release devtools stub"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908761,
+      "srcLines": 23491,
+      "tests": 603805,
+      "testsLines": 14065,
+      "reason": "D13: a refused photo is marked again after a relaunch and its mark clears when given up (fiala SPEC 11.1a), held by the shared sync test"
     }
   ]
 }
