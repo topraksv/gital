@@ -1530,16 +1530,17 @@ function extractAttributes(norm, category) {
   if (dims?.[1]) {
     a.dimensions = dims[1].split("x").map(Number).sort((x, y) => x - y).join("x");
   }
-  const ml = /(?<![a-z0-9])(\d{1,4})ml(?![a-z0-9])/.exec(norm);
-  if (ml) a.volumeMl = Number(ml[1]);
-  const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d)?)kg(?![a-z0-9])/.exec(norm);
+  const thousands = (n) => Number(/^[1-9]\d{0,2}\.\d{3}$/.test(n) ? n.replace(".", "") : n);
+  const ml = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)ml(?![a-z0-9])/.exec(norm);
+  if (ml) a.volumeMl = thousands(ml[1]);
+  const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d+)?)kg(?![a-z0-9])/.exec(norm);
   if (kg) a.capacityKg = Number(kg[1]);
   const g = /(?<![a-z0-9.+])(\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
   if (g) a.weightG = Number(g[1]);
   const lt = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)lt(?![a-z0-9])/.exec(norm);
   if (lt) a.capacityLt = Number(lt[1]);
-  const watt = /(?<![a-z0-9])(\d{1,5})w(?![a-z0-9])/.exec(norm);
-  if (watt && Number(watt[1]) >= 5) a.powerW = Number(watt[1]);
+  const watt = /(?<![a-z0-9])(\d{1,5}(?:\.\d+)?)w(?![a-z0-9])/.exec(norm);
+  if (watt && thousands(watt[1]) >= 5) a.powerW = thousands(watt[1]);
   if (category === "wearable") {
     const mm = /(?<![a-z0-9])(\d{2})mm(?![a-z0-9])/.exec(norm);
     if (mm && Number(mm[1]) >= 30 && Number(mm[1]) <= 55) a.caseMm = Number(mm[1]);
