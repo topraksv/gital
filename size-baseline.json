@@ -1,8 +1,8 @@
 {
-  "src": 907703,
-  "srcLines": 23474,
-  "tests": 570458,
-  "testsLines": 13257,
+  "src": 908029,
+  "srcLines": 23477,
+  "tests": 571337,
+  "testsLines": 13274,
   "raised": [
     {
       "on": "2026-11-30",
@@ -393,6 +393,14 @@
       "tests": 570458,
       "testsLines": 13257,
       "reason": "Open question 3: the KVKK notice disclosed less than the price watch reads (six-hourly re-read, another member's link in a collection one edits); an editor case pins that watch"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 908029,
+      "srcLines": 23477,
+      "tests": 571337,
+      "testsLines": 13274,
+      "reason": "owner answer 6: local mode marks the device as its own; the test red without it"
     }
   ]
 }
