@@ -456,7 +456,7 @@ export interface ScoredOffer {
 }
 
 /** A measure as Turkish writes it: "7,5 ml", never "7.5 ml", which reads as seven thousand five hundred. */
-export declare const decimal: (value: number) => string;
+export declare const decimal: (value: number | string) => string;
 /**
  * Parses Turkish formatted prices: "98.499,00 TL" → 98499, "₺1.299,90" → 1299.9, "105999" → 105999.
  * Returns null for anything that is not a positive number.

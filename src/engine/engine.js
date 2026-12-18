@@ -1526,9 +1526,9 @@ function extractAttributes(norm, category) {
     const v = Number(inch[1]);
     if (v >= 3 && v <= 120) a.screenInch = v;
   }
-  const dims = /(?<![a-z0-9])(\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?)(?:cm|mm)?(?![a-z0-9])/.exec(norm);
+  const dims = /(?<![a-z0-9])(\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?)(cm|mm)?(?![a-z0-9])/.exec(norm);
   if (dims?.[1]) {
-    a.dimensions = dims[1].split("x").map(Number).sort((x, y) => x - y).join("x");
+    a.dimensions = dims[1].split("x").map((v) => dims[2] === "mm" ? Number(v) / 10 : Number(v)).sort((x, y) => x - y).join("x");
   }
   const thousands = (n) => Number(/^[1-9]\d{0,2}\.\d{3}$/.test(n) ? n.replace(".", "") : n);
   const ml = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)ml(?![a-z0-9])/.exec(norm);
@@ -3037,7 +3037,7 @@ function fingerprintFromRgba(data, width, height) {
 }
 
 // src/domain/price/parse.ts
-var decimal = (value) => String(value).replace(".", ",");
+var decimal = (value) => String(value).replaceAll(".", ",");
 function parseTrPrice(input) {
   if (input === null || input === void 0) return null;
   if (typeof input === "number") return Number.isFinite(input) && input > 0 ? input : null;
