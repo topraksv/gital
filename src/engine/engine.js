@@ -3036,6 +3036,38 @@ function fingerprintFromRgba(data, width, height) {
   return { hash, color };
 }
 
+// src/domain/price/parse.ts
+var decimal = (value) => String(value).replace(".", ",");
+function parseTrPrice(input) {
+  if (input === null || input === void 0) return null;
+  if (typeof input === "number") return Number.isFinite(input) && input > 0 ? input : null;
+  const m = input.replace(/[\u00a0\u202f]/g, " ").match(/\d[\d.,\s]*/);
+  if (!m) return null;
+  let s = m[0].replace(/\s/g, "").replace(/[.,]+$/, "");
+  const lastComma = s.lastIndexOf(",");
+  const lastDot = s.lastIndexOf(".");
+  if (lastComma >= 0 && lastDot >= 0) {
+    s = lastComma > lastDot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else if (lastComma >= 0) {
+    const decimals = s.length - lastComma - 1;
+    s = decimals === 3 ? s.replace(/,/g, "") : s.replace(/,/g, ".");
+  } else if (lastDot >= 0) {
+    const groups = s.split(".");
+    if (groups.slice(1).every((g) => g.length === 3)) s = groups.join("");
+  }
+  const v = Number(s);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+function findTrPrices(text) {
+  const out = [];
+  const re = /(?:₺\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:TL|₺))/gi;
+  for (const m of text.matchAll(re)) {
+    const v = parseTrPrice(m[1] ?? m[2]);
+    if (v !== null) out.push(v);
+  }
+  return out;
+}
+
 // src/domain/query/generate.ts
 var GENDER_WORD = {
   men: "Erkek",
@@ -3046,7 +3078,6 @@ var GENDER_WORD = {
   unisex: "Unisex"
 };
 var DESCRIPTIVE_WORDS = 7;
-var number = (v) => String(v).replace(".", ",");
 function specText(id) {
   const a = id.attributes;
   if (a.storageGb !== void 0) return a.storageGb >= 1024 && a.storageGb % 1024 === 0 ? `${a.storageGb / 1024} TB` : `${a.storageGb} GB`;
@@ -3054,11 +3085,11 @@ function specText(id) {
     const written = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?/.exec(id.title);
     return written ? written.slice(1).filter(Boolean).join("x") : a.dimensions;
   }
-  if (a.volumeMl !== void 0) return `${number(a.volumeMl)} ml`;
-  if (a.capacityLt !== void 0) return `${number(a.capacityLt)} Litre`;
-  if (a.capacityKg !== void 0 && id.category !== "phone") return `${number(a.capacityKg)} kg`;
+  if (a.volumeMl !== void 0) return `${decimal(a.volumeMl)} ml`;
+  if (a.capacityLt !== void 0) return `${decimal(a.capacityLt)} Litre`;
+  if (a.capacityKg !== void 0 && id.category !== "phone") return `${decimal(a.capacityKg)} kg`;
   if (a.screenInch !== void 0 && (id.category === "tv" || id.category === "monitor")) return `${a.screenInch} in\xE7`;
-  if (a.lengthCm !== void 0) return `${number(a.lengthCm)} cm`;
+  if (a.lengthCm !== void 0) return `${decimal(a.lengthCm)} cm`;
   return "";
 }
 var join = (...parts) => parts.join(" ").split(/\s+/).filter((w, i, all) => w && fold(w) !== fold(all[i - 1] ?? "")).join(" ");
@@ -3268,37 +3299,6 @@ function dedupeOffers(offers) {
     seen.add(o.id);
     return true;
   });
-}
-
-// src/domain/price/parse.ts
-function parseTrPrice(input) {
-  if (input === null || input === void 0) return null;
-  if (typeof input === "number") return Number.isFinite(input) && input > 0 ? input : null;
-  const m = input.replace(/[\u00a0\u202f]/g, " ").match(/\d[\d.,\s]*/);
-  if (!m) return null;
-  let s = m[0].replace(/\s/g, "").replace(/[.,]+$/, "");
-  const lastComma = s.lastIndexOf(",");
-  const lastDot = s.lastIndexOf(".");
-  if (lastComma >= 0 && lastDot >= 0) {
-    s = lastComma > lastDot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  } else if (lastComma >= 0) {
-    const decimals = s.length - lastComma - 1;
-    s = decimals === 3 ? s.replace(/,/g, "") : s.replace(/,/g, ".");
-  } else if (lastDot >= 0) {
-    const groups = s.split(".");
-    if (groups.slice(1).every((g) => g.length === 3)) s = groups.join("");
-  }
-  const v = Number(s);
-  return Number.isFinite(v) && v > 0 ? v : null;
-}
-function findTrPrices(text) {
-  const out = [];
-  const re = /(?:₺\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:TL|₺))/gi;
-  for (const m of text.matchAll(re)) {
-    const v = parseTrPrice(m[1] ?? m[2]);
-    if (v !== null) out.push(v);
-  }
-  return out;
 }
 
 // src/domain/offers/basket.ts
@@ -3929,6 +3929,7 @@ export {
   VIVENSE,
   cleanTitle,
   decide,
+  decimal,
   dedupeOffers,
   extractIdentity,
   feedbackKey,

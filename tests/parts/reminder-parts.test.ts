@@ -2,7 +2,13 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const phone = vi.hoisted(() => ({ stored: new Map<string, string>(), readFails: false, wishes: [] as { name: string; dueOn: string; boughtAt: null }[] }));
+const phone = vi.hoisted(() => ({
+  stored: new Map<string, string>(),
+  readFails: false,
+  wishes: [] as { name: string; dueOn: string; boughtAt: null }[],
+  pantry: [] as { name: string; expiresOn: string }[],
+  purchases: [] as { name: string; quantityMilli: null; unit: null; boughtAt: string }[],
+}));
 
 vi.mock("../../src/kit/services/kv", () => ({
   kv: { get: async (key: string) => phone.stored.get(key) ?? null, set: async (key: string, value: string) => void phone.stored.set(key, value) },
@@ -13,8 +19,8 @@ vi.mock("../../src/data/lists", () => ({
     return [{ id: "l", name: "Market", total: 3, inBasket: 1 }];
   },
 }));
-vi.mock("../../src/data/pantry", () => ({ readPantry: async () => [], readLasted: async () => [] }));
-vi.mock("../../src/data/shops", () => ({ readPurchases: async () => [] }));
+vi.mock("../../src/data/pantry", () => ({ readPantry: async () => phone.pantry, readLasted: async () => [] }));
+vi.mock("../../src/data/shops", () => ({ readPurchases: async () => phone.purchases }));
 vi.mock("../../src/data/items", () => ({ readItems: async () => [] }));
 vi.mock("../../src/data/settings", () => ({ readSettings: async () => [], restockAsideOf: () => new Map() }));
 vi.mock("../../src/data/wishes", () => ({ readDueWishes: async () => phone.wishes }));
@@ -27,6 +33,8 @@ const { addDaysISO, todayISO } = await import("../../src/kit/domain/dates");
 beforeEach(() => {
   phone.readFails = false;
   phone.wishes = [];
+  phone.pantry = [];
+  phone.purchases = [];
   phone.stored.clear();
 });
 
@@ -56,9 +64,15 @@ describe("the plan", () => {
     expect(REMINDER_PARTS.channel).toBe("Hatırlatıcılar");
   });
 
-  it("says a wish's date as a pantry date is said", async () => {
+  it("says a pantry date, a wish's date and a product run out, each in its own words", async () => {
+    phone.pantry = [{ name: "Yoğurt", expiresOn: addDaysISO(todayISO(), 3) }];
     phone.wishes = [{ name: "Kahve makinesi", dueOn: addDaysISO(todayISO(), 3), boughtAt: null }];
-    expect((await REMINDER_PARTS.plan(null)).map(({ title, body }) => `${title} — ${body}`)).toContain("İstek tarihi — Kahve makinesi için yarın son gün.");
+    // Bought weekly, last three days ago: run out within the plan's horizon.
+    phone.purchases = [3, 10, 17].map((back) => ({ name: "Süt", quantityMilli: null, unit: null, boughtAt: new Date(Date.now() - back * 86_400_000).toISOString() }));
+    const said = (await REMINDER_PARTS.plan(null)).map(({ title, body }) => `${title} — ${body}`);
+    expect(said).toEqual(
+      expect.arrayContaining(["Son kullanma tarihi — Yoğurt için yarın son gün.", "İstek tarihi — Kahve makinesi için yarın son gün.", "Süt bitmiş olabilir — Market listesine eklemek ister misin?"]),
+    );
   });
 
   it("fails whole when the lists cannot be read, so the kit keeps yesterday's", async () => {
