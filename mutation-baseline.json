@@ -266,9 +266,10 @@
       "timeout": 2,
       "survived": 7,
       "noCoverage": 0,
-      "cost": 808,
-      "measuredOn": "7efb829ecf06550dcc2f7096c760a7a5c4d58327",
-      "measuredDate": "2026-12-16"
+      "cost": 352,
+      "ms": 1926,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/data/photos.ts": {
       "score": 92.31,
@@ -306,9 +307,10 @@
       "timeout": 0,
       "survived": 2,
       "noCoverage": 0,
-      "cost": 847,
-      "measuredOn": "208d60731d6ca3b270c7aeb87a05c7a8a4637780",
-      "measuredDate": "2026-12-15"
+      "cost": 268,
+      "ms": 400519,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/db/ids.ts": {
       "score": 100,
@@ -316,9 +318,10 @@
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 354,
-      "measuredOn": "d7a9b78fbddc6b10463b4c5c06069b836e5f1227",
-      "measuredDate": "2026-12-08"
+      "cost": 10,
+      "ms": 48,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/db/migrate.ts": {
       "score": 75.93,
@@ -332,13 +335,14 @@
     },
     "src/kit/db/mutations.ts": {
       "score": 97.5,
-      "killed": 193,
-      "timeout": 2,
+      "killed": 194,
+      "timeout": 1,
       "survived": 5,
       "noCoverage": 0,
-      "cost": 7045,
-      "measuredOn": "e1b71653bda2d14d5d4db96d89d55b898eeeedbf",
-      "measuredDate": "2026-12-15"
+      "cost": 1913,
+      "ms": 22453,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/domain/calculator.ts": {
       "score": 91.16,
@@ -356,9 +360,10 @@
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 683,
-      "measuredOn": "88c57a676045be6f0ce83f279ae814b886563e2c",
-      "measuredDate": "2026-12-12"
+      "cost": 106,
+      "ms": 537,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/domain/feedback.ts": {
       "score": 95.65,
@@ -446,9 +451,10 @@
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 10,
-      "measuredOn": "a51ad226f8eb130b86daf5c8350f8318b8117dcd",
-      "measuredDate": "2026-12-17"
+      "cost": 6,
+      "ms": 40,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/services/reminders.native.ts": {
       "score": 100,
@@ -488,9 +494,10 @@
       "timeout": 0,
       "survived": 0,
       "noCoverage": 0,
-      "cost": 2743,
-      "measuredOn": "b056c630a7168d7173c4b0d9dee598208a0ac270",
-      "measuredDate": "2026-12-16"
+      "cost": 240,
+      "ms": 3262,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/kit/sync/engine.ts": {
       "score": 85.46,
@@ -624,13 +631,14 @@
     },
     "src/services/barcode.ts": {
       "score": 96.2,
-      "killed": 74,
-      "timeout": 2,
+      "killed": 76,
+      "timeout": 0,
       "survived": 3,
       "noCoverage": 0,
-      "cost": 123,
-      "measuredOn": "478796d4fcaed4b9fe6735744e6250394567ebeb",
-      "measuredDate": "2026-12-17"
+      "cost": 357,
+      "ms": 124907,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/services/clipboard-link.native.ts": {
       "score": 96.3,
@@ -664,13 +672,14 @@
     },
     "src/sync/engine.ts": {
       "score": 86.64,
-      "killed": 173,
-      "timeout": 15,
+      "killed": 188,
+      "timeout": 0,
       "survived": 29,
       "noCoverage": 0,
-      "cost": 6973,
-      "measuredOn": "204d4f198e39ec1c3e90980401e783b10a4ad6fd",
-      "measuredDate": "2026-12-17"
+      "cost": 6093,
+      "ms": 1029484,
+      "measuredOn": "d05cfffa344ca103380b3abe37665ba11cbf7c93",
+      "measuredDate": "2026-12-18"
     },
     "src/sync/sharing.ts": {
       "score": 91.73,
