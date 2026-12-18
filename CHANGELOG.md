@@ -8,25 +8,27 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
-## Sonraki sürüm
+## 1.9.2
 
-- Mağaza sürümünde (Expo Go'da değil): telefon kilitliyken uygulamanın iPhone'daki dosyaları şifreli kalıyor; Android'in otomatik yedeği bu uygulamanın verilerini almıyor.
-- Fiyat aramasında "7,25 ml", "1.25 kg" gibi ondalık ölçüler artık 25 olarak okunmuyor; 1,25 kg ile 1250 g aynı sayılıyor.
-- Fiyat aramasında "1.000 ml" ile "1000 ml", "1.000 gr" ile "1000 gr", "1.000 lt" ile "1000 lt", "2.200 W" ile "2200 W" aynı ölçü sayılıyor.
+### Patch Changes
+
+- Fiyat aramasında "7,25 ml", "1.25 kg" gibi ondalık ölçüler artık 25 olarak okunmuyor.
+- Fiyat aramasında aynı ölçünün farklı yazılışları aynı sayılıyor: "1.000 ml" ile "1000 ml", "2.200 W" ile "2200 W", 1 kg ile 1000 g.
+- Fiyat aramasında gram, kilogram, litre ya da mililitresi farklı ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor.
+- Fiyat aramasında milimetreyle yazılan ölçüler ("600x300 mm") santimetreye çevriliyor ve aynı ürünün cm ile yazılmış ilanıyla eşleşiyor.
 - Fiyat aramasının mağazalara yazdığı ondalık ölçü "7,5 ml" biçiminde, virgülle gidiyor.
-- Fiyat aramasında gram, kilogram, mililitre ve litre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
-- Bir isteğe yazılıp + ile eklenmemiş bağlantı, Kaydet'e basınca artık kaybolmuyor; kaydediliyor.
-- "Bunu mu demek istediniz" sorusu açıkken listeden çıkılırsa yazılanlar artık kaybolmuyor; yazıldığı gibi ekleniyor.
-- Eşitleme sürerken bir listeden ayrılınca ayrılma artık kaybolmuyor; liste, sunucu ayrılmayı duyduktan sonra cihazdan kalkıyor.
+- Bir isteğe yazılıp + ile eklenmemiş bağlantı, Kaydet'e basınca artık kaybolmuyor, kaydediliyor.
+- "Bunu mu demek istediniz" sorusu açıkken listeden çıkılırsa yazılanlar artık kaybolmuyor, yazıldığı gibi ekleniyor.
+- Eşitleme sürerken bir listeden ayrılınca ayrılma artık kaybolmuyor. Liste, sunucu ayrılmayı duyduktan sonra cihazdan kalkıyor.
 - Sunucunun kabul etmediği bir fotoğrafın ürünü, uygulama yeniden açıldıktan sonra da "yalnız bu cihazda" uyarısını gösteriyor.
 - "Bekleyen Kayıtlar"da vazgeçilen bir fotoğrafın satırındaki uyarı, uygulama yeniden açılmayı beklemeden kalkıyor.
-- Oturum başka bir cihazdan kapatıldıktan hemen sonra yeniden giriş yapınca, cihazdaki temizlik artık yeni girişin kayıtlarını silmiyor.
-- Hatırlatmaları kapatınca ya da oturumu kapatınca bildirim alanında duran hatırlatmalar da siliniyor.
-- İnternet yokken şifre doğrulaması artık deneme sayılmıyor; bağlantı gelince doğru şifre beklemeden kabul ediliyor.
 - Listeden silinen ya da başka listeye taşınan ürünün fotoğrafını eski listenin üyeleri artık göremiyor.
+- Oturum başka bir cihazdan kapatıldıktan hemen sonra yeniden giriş yapınca, cihazdaki temizlik artık yeni girişin kayıtlarını silmiyor.
+- Oturum kapatılırken cihaz temizlenemezse hatırlatmalar artık silinmiyor, eşitleme kaldığı yerden sürüyor.
+- Hatırlatmaları ya da oturumu kapatınca bildirim alanında duran hatırlatmalar da siliniyor.
+- İnternet yokken şifre doğrulaması artık deneme sayılmıyor. Bağlantı gelince doğru şifre beklemeden kabul ediliyor.
 - Hesabını sildikten sonra bu cihazda açılan bir sonraki hesap artık senin tercihlerini devralmıyor.
-- Oturum kapatılırken cihaz temizlenemezse hatırlatmalar artık silinmiyor ve eşitleme kaldığı yerden sürüyor.
-- Gizlilik bildirimi, fiyat takibinin düzenleyicisi olduğun koleksiyonlarda başka üyelerin eklediği bağlantıları da okuduğunu açıkça yazıyor.
+- Gizlilik bildirimi, düzenleyicisi olduğun koleksiyonlarda fiyat takibinin başka üyelerin eklediği bağlantıları da okuduğunu açıkça yazıyor.
 
 ## 1.9.1
 
