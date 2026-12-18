@@ -1535,10 +1535,10 @@ function extractAttributes(norm, category) {
   if (ml) a.volumeMl = thousands(ml[1]);
   const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d+)?)kg(?![a-z0-9])/.exec(norm);
   if (kg) a.capacityKg = Number(kg[1]);
-  const g = /(?<![a-z0-9.+])(\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
-  if (g) a.weightG = Number(g[1]);
+  const g = /(?<![a-z0-9.+])(\d{1,3}\.\d{3}|\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
+  if (g) a.weightG = thousands(g[1]);
   const lt = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)lt(?![a-z0-9])/.exec(norm);
-  if (lt) a.capacityLt = Number(lt[1]);
+  if (lt) a.capacityLt = thousands(lt[1]);
   const watt = /(?<![a-z0-9])(\d{1,5}(?:\.\d+)?)w(?![a-z0-9])/.exec(norm);
   if (watt && thousands(watt[1]) >= 5) a.powerW = thousands(watt[1]);
   if (category === "wearable") {
@@ -3054,7 +3054,7 @@ function specText(id) {
     const written = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?/.exec(id.title);
     return written ? written.slice(1).filter(Boolean).join("x") : a.dimensions;
   }
-  if (a.volumeMl !== void 0) return `${a.volumeMl} ml`;
+  if (a.volumeMl !== void 0) return `${number(a.volumeMl)} ml`;
   if (a.capacityLt !== void 0) return `${number(a.capacityLt)} Litre`;
   if (a.capacityKg !== void 0 && id.category !== "phone") return `${number(a.capacityKg)} kg`;
   if (a.screenInch !== void 0 && (id.category === "tv" || id.category === "monitor")) return `${a.screenInch} in\xE7`;
