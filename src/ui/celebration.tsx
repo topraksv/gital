@@ -14,7 +14,10 @@ import { tr } from "../i18n/tr";
 import { MONTHS, MonthBars } from "./charts";
 import { Button, SuccessPop, announce, cardEdge } from "./components";
 import { selectionTap } from "../kit/ui/haptics";
-import { useCountUp } from "./figure-motion";
+import { Figure } from "../kit/ui/figure";
+import { pane } from "../kit/ui/glass";
+import { useReduceTransparency } from "../kit/ui/glass-state";
+import { useReducedMotion } from "../kit/ui/motion";
 import { celebration, circle, iconSize, iconStroke, radius, spacing, type, useTheme } from "./theme";
 
 export interface ShopSummary {
@@ -34,7 +37,14 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
   // screen has no reason to watch every shop.
   const months = spentByMonth(useShops().data, new Date(), MONTHS);
   const month = months.at(-1)!.spentMinor;
-  const spent = useCountUp(summary.spentMinor ?? 0, 0);
+  const reducedMotion = useReducedMotion();
+  const flat = useReduceTransparency();
+  // Drawn at nothing for one frame: a `Figure` rolls only from a value it has shown.
+  const [counted, setCounted] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setCounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   useEffect(() => announce(`${tr.celebration.title}. ${tr.celebration.bought(summary.bought)}`), [summary]);
   const undo = async () => {
     if (undoing) return;
@@ -49,6 +59,7 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         style={{
+          ...pane(scheme, "card", flat),
           ...cardEdge(scheme),
           alignSelf: "center",
           width: "100%",
@@ -58,7 +69,6 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
           padding: spacing.lg,
           alignItems: "center",
           gap: spacing.xs,
-          backgroundColor: palette.surface,
         }}
       >
         <View
@@ -73,10 +83,12 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
         >
           <Check accessible={false} size={iconSize.headerBack} color={palette.surface} strokeWidth={iconStroke.mark} />
         </View>
-        <Text accessibilityRole="header" aria-level={2} style={[type.heading, { color: palette.textStrong }]}>
+        <Text accessibilityRole="header" aria-level={2} style={[type.sectionTitle, { color: palette.textStrong }]}>
           {tr.celebration.title}
         </Text>
-        {summary.spentMinor == null ? null : <Text style={[type.heading, { color: palette.textStrong }]}>{formatMinor(spent)}</Text>}
+        {summary.spentMinor == null ? null : (
+          <Figure value={formatMinor(counted || reducedMotion ? summary.spentMinor : 0)} label={formatMinor(summary.spentMinor)} style={{ color: palette.textStrong }} />
+        )}
         <Text style={[type.body, { color: palette.text, textAlign: "center" }]}>{tr.celebration.bought(summary.bought)}</Text>
         {summary.stayed > 0 ? (
           <Text style={[type.body, { color: palette.textSecondary, textAlign: "center" }]}>{tr.celebration.stayed(summary.stayed)}</Text>
@@ -85,13 +97,10 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
           <Text style={[type.body, { color: palette.textSecondary, textAlign: "center" }]}>{tr.celebration.stocked(summary.stocked)}</Text>
         ) : null}
         {month == null ? null : (
-          <>
-            <Text style={[type.small, { color: palette.textSecondary }]}>{tr.celebration.month(formatMinor(month))}</Text>
-            {/* Mounted with the card, so the bars rise with it; this month is the one marked. */}
-            <View style={{ alignSelf: "stretch", marginTop: spacing.sm }}>
-              <MonthBars months={months} />
-            </View>
-          </>
+          // Mounted with the card, so the bars rise with it; they open on this month and what it has come to.
+          <View style={{ alignSelf: "stretch", marginTop: spacing.sm }}>
+            <MonthBars months={months} />
+          </View>
         )}
         <View style={{ marginTop: spacing.sm }}>
           <Button label={tr.common.undo} icon={RotateCcw} variant="ghost" size="sm" loading={undoing} onPress={() => void undo()} />

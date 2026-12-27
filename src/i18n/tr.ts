@@ -151,8 +151,6 @@ export const tr = {
     sort: "Sırala",
     sortDone: "Bitti",
     reorder: (name: string) => `${name}: sırasını değiştir`,
-    moveUp: "Yukarı taşı",
-    moveDown: "Aşağı taşı",
     nameLabel: "Ürünün adı",
     quantity: "Miktar",
     noteLabel: "Not",
@@ -207,7 +205,6 @@ export const tr = {
     bought: (count: number) => `${count}\u00a0ürün alındı`,
     stayed: (count: number) => `${count}\u00a0ürün listede kaldı`,
     stocked: (count: number) => `${count}\u00a0ürün kilere gitti`,
-    month: (spent: string) => `Bu ay: ${spent}`,
   },
   photos: {
     ...shared.photos,
@@ -215,24 +212,8 @@ export const tr = {
     refused: "Bu fotoğraf buluta yüklenemedi: depolama alanın dolu olabilir. Yalnız bu cihazda duruyor; başka cihazların ve paylaştığın kişiler göremez.",
   },
   calc: {
-    title: "Hesap Makinesi",
-    open: (field: string) => `${field}: hesap makinesini aç`,
-    error: "Hata",
-    use: (amount: string) => `Sonucu Kullan · ${amount}`,
-    unusable: "Sonuç bir tutar olamaz",
+    ...shared.calc,
     notQuantity: "Sonuç bir miktar olamaz",
-    display: (value: string, preview?: string) => `Hesap makinesi ekranı: ${value}${preview ? `. Önizleme: ${preview}` : ""}`,
-    key: (key: string) =>
-      ({
-        "⌫": "Son basamağı sil",
-        C: "Hesabı temizle",
-        "÷": "Böl",
-        "×": "Çarp",
-        "-": "Çıkar",
-        "+": "Topla",
-        "=": "Sonucu hesapla",
-        ",": "Ondalık ayırıcı",
-      })[key] ?? key,
   },
   catalogue: {
     open: "Katalogdan seç",
@@ -298,7 +279,7 @@ export const tr = {
     addLabel: "Koleksiyona istek ekle",
     itemsEmptyTitle: "Bu koleksiyon boş",
     itemsEmptyHint: "Beğendiğin bir şeyin adını ya da mağazadaki sayfasının bağlantısını yukarıya yapıştır.",
-    openTotal: (totalMinor: number) => `Açık isteklerin toplamı: ${formatMinor(totalMinor)}`,
+    openTotal: "Açık isteklerin toplamı",
     bought: "Alındı",
     markBought: (name: string) => `${name} isteğini alındı say`,
     markNotBought: (name: string) => `${name} isteğini alınmadı say`,
@@ -311,7 +292,6 @@ export const tr = {
     nameLabel: "İsteğin adı",
     noteLabel: "Not",
     due: "Şu tarihe kadar",
-    clearDue: "Tarihi kaldır",
     dueOn: (day: string) => `Son gün ${DAY_SHORT.format(localDay(day))}`,
     estimateLabel: "Tahmini fiyat",
     links: "Bağlantılar",
@@ -345,9 +325,9 @@ export const tr = {
     addedBack: (name: string) => `${name} listeye eklendi`,
     months: "Son 6 ay",
     month: (start: string) => MONTH.format(new Date(start)),
-    /** Every bar read aloud as the eye reads it: the month, and what it cost or that nothing was priced. */
-    monthsLabel: (months: readonly { start: string; spentMinor: number | null }[]) =>
-      `Son 6 ay: ${months.map((month) => `${MONTH_LONG.format(new Date(month.start))} ${month.spentMinor == null ? "fiyat yok" : formatMinor(month.spentMinor)}`).join(", ")}`,
+    /** A bar as it is read: the month, and what it cost or that nothing was priced. */
+    monthSpent: (month: { start: string; spentMinor: number | null }) => `${MONTH_LONG.format(new Date(month.start))} ${month.spentMinor == null ? "fiyat yok" : formatMinor(month.spentMinor)}`,
+    monthsLabel: (months: readonly { start: string; spentMinor: number | null }[]) => `Son 6 ay: ${months.map(tr.history.monthSpent).join(", ")}`,
     aisles: "Bu ay reyonlar",
     aislesLabel: (rows: readonly { name: string; spentMinor: number }[]) => `Bu ay reyonlar: ${rows.map((row) => `${row.name} ${formatMinor(row.spentMinor)}`).join(", ")}`,
   },
@@ -363,7 +343,6 @@ export const tr = {
       `Evde var: ${held.map((item) => `${item.name} ${formatQuantity(item)}`).join(", ")}`,
     openHint: "Son kullanma tarihini gir",
     expiry: "Son kullanma tarihi",
-    clearExpiry: "Tarihi kaldır",
     /** On the row: the day while it is far, how near it is once it is soon (SPEC 12.3). */
     expiresOn: (day: string) => `SKT ${DAY_SHORT.format(localDay(day))}`,
     expiryLeft: (days: number) => (days < 0 ? "Tarihi geçti" : days === 0 ? "Bugün son gün" : `${days}\u00a0gün kaldı`),
@@ -377,14 +356,7 @@ export const tr = {
     copied: "Kiler panoya kopyalandı",
     remove: "Kilerden çıkar",
   },
-  calendar: {
-    pick: "Tarih seç",
-    previous: "Önceki ay",
-    next: "Sonraki ay",
-    weekdays: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"],
-    month: (key: string) => MONTH_LONG.format(localDay(`${key}-01`)),
-    day: (day: string) => DATE.format(localDay(day)),
-  },
+  calendar: { ...shared.calendar },
   tour: {
     ...shared.tour,
     slides: [
@@ -589,7 +561,6 @@ export const tr = {
     ...shared.account,
     signOutDescription: "Bu cihazdaki oturum kapanır; hesabın ve buluttaki listelerin korunur.",
     freezeSignatureDescription: "Hesabın geçici olarak askıya alınır; listelerin korunur ve tekrar girişte yeniden açılır.",
-    deleteSignatureDescription: "Hesabın, listelerin, geçmişin ve isteklerin geri döndürülemeyecek şekilde silinir.",
     deleteBody: "Hesabın, bütün listelerin, geçmişin, isteklerin ve fotoğrafların hem bu cihazdan hem sunucudan kalıcı olarak silinir. Bu geri alınamaz.",
     deleteWipeFailed: "Hesabın silindi, ama bu cihazdaki listeler temizlenemedi. Bu cihazda bir sonraki girişte temizlenecekler.",
     freezeBody: "Listelerin, geçmişin ve isteklerin silinmez. Bu cihazdan çıkış yapılır; diğer cihazlarında hesap, şifrenle yeniden açılana kadar kilitli kalır. Yeniden giriş yapınca hesabın açılır.",

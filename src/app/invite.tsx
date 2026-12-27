@@ -11,13 +11,16 @@ import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { pantryToBring, syncNow } from "../sync/engine";
 import { acceptInvite, answerOffer, inviteFromPage, inviteTokenFrom, peekInvite, useOffers, type InvitePeek, type ListOffer } from "../sync/sharing";
-import { Body, Button, ChoiceTile, Notice, Screen, TextField } from "../ui/components";
+import { Body, Button, Card, ChoiceTile, Notice, Screen, TextField } from "../ui/components";
 import { appError } from "../kit/ui/dialog";
 import { successNotice } from "../kit/ui/haptics";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { navigateBack } from "../kit/ui/navigation";
 import { controlSize, spacing } from "../ui/theme";
 import { showNotice } from "../kit/ui/undo";
+
+/** The page's own gap parts its blocks, and a card's stands in for the rest. */
+const CARD = { marginBottom: 0, gap: spacing.lg } as const;
 
 type Joined = { id: string; kind: InvitePeek["kind"] };
 type Peeked = Awaited<ReturnType<typeof peekInvite>>;
@@ -67,7 +70,9 @@ function JoinedTo({ joined }: { joined: Joined }) {
   if (collections.data.some((collection) => collection.id === joined.id)) return <Redirect href={{ pathname: "/collection/[id]", params: { id: joined.id } }} />;
   return (
     <View style={{ gap: spacing.lg }}>
-      <Body>{tr.sharing.joinedLater}</Body>
+      <Card style={CARD}>
+        <Body>{tr.sharing.joinedLater}</Body>
+      </Card>
       <Button label={tr.tabs.lists} onPress={() => router.replace("/")} />
     </View>
   );
@@ -81,18 +86,17 @@ function Invitation({ linked, onJoined }: { linked: string | null; onJoined: (jo
   return (
     <View style={{ gap: spacing.lg }}>
       {linked ? null : (
-        <>
+        <Card style={CARD}>
           <Body>{tr.sharing.joinPaste}</Body>
           <TextField
+            label={tr.sharing.joinLink}
             value={typed}
             onChangeText={setTyped}
             autoCapitalize="none"
             autoCorrect={false}
-            accessibilityLabel={tr.sharing.joinLink}
-            placeholder={tr.sharing.joinLink}
             error={typed.trim() !== "" && !token ? tr.sharing.joinLinkInvalid : null}
           />
-        </>
+        </Card>
       )}
       {peek === null ? <Notice tone="error" text={tr.sharing.errInvite} /> : null}
       {peek && "refused" in peek ? <Notice tone="error" text={peek.refused} /> : null}
@@ -176,38 +180,42 @@ function Join({ invite, accept, decline, onJoined }: { invite: InvitePeek; accep
 
   return (
     <>
-      <Body>
-        {tr.sharing.invitedTo(invite.inviter, invite.kind, invite.name)} {invite.kind === "pantry" ? tr.sharing.joinPantryBody : tr.sharing.joinBody}
-      </Body>
-      {known ? null : <TextField label={tr.sharing.nameTitle} value={named} onChangeText={setNamed} maxLength={NAME_MAX} examples={tr.placeholders.memberName} />}
-      {choosing ? (
-        <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.sharing.bringChoice} style={{ gap: spacing.sm }}>
-          <ChoiceTile
-            label={tr.sharing.bring}
-            description={tr.sharing.bringHint(own.data.length)}
-            selected={bring === true}
-            minHeight={controlSize.minimumTarget}
-            onPress={() => setBring(true)}
-          />
-          <ChoiceTile
-            label={tr.sharing.bringNone}
-            description={tr.sharing.bringNoneHint}
-            selected={bring === false}
-            minHeight={controlSize.minimumTarget}
-            onPress={() => setBring(false)}
-          />
-        </View>
-      ) : null}
-      <Button
-        label={tr.sharing.joinAccept}
-        icon={LogIn}
-        loading={busy === "join"}
-        disabled={own.updatedAt == null || busy !== null || name === "" || (choosing && bring == null)}
-        onPress={() => void hold("join", join)}
-      />
-      {decline ? (
-        <Button label={tr.sharing.decline} variant="secondary" loading={busy === "decline"} disabled={busy !== null} onPress={() => void hold("decline", decline)} />
-      ) : null}
+      <Card style={CARD}>
+        <Body>
+          {tr.sharing.invitedTo(invite.inviter, invite.kind, invite.name)} {invite.kind === "pantry" ? tr.sharing.joinPantryBody : tr.sharing.joinBody}
+        </Body>
+        {known ? null : <TextField label={tr.sharing.nameTitle} value={named} onChangeText={setNamed} maxLength={NAME_MAX} examples={tr.placeholders.memberName} />}
+        {choosing ? (
+          <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.sharing.bringChoice} style={{ flexDirection: "row", gap: spacing.sm }}>
+            <ChoiceTile
+              label={tr.sharing.bring}
+              description={tr.sharing.bringHint(own.data.length)}
+              selected={bring === true}
+              minHeight={controlSize.minimumTarget}
+              onPress={() => setBring(true)}
+            />
+            <ChoiceTile
+              label={tr.sharing.bringNone}
+              description={tr.sharing.bringNoneHint}
+              selected={bring === false}
+              minHeight={controlSize.minimumTarget}
+              onPress={() => setBring(false)}
+            />
+          </View>
+        ) : null}
+      </Card>
+      <View style={{ gap: spacing.sm }}>
+        <Button
+          label={tr.sharing.joinAccept}
+          icon={LogIn}
+          loading={busy === "join"}
+          disabled={own.updatedAt == null || busy !== null || name === "" || (choosing && bring == null)}
+          onPress={() => void hold("join", join)}
+        />
+        {decline ? (
+          <Button label={tr.sharing.decline} variant="ghost" loading={busy === "decline"} disabled={busy !== null} onPress={() => void hold("decline", decline)} />
+        ) : null}
+      </View>
     </>
   );
 }

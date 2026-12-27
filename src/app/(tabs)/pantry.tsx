@@ -26,21 +26,25 @@ import { ENTRY_MAX, LIST_TEXT_MAX, foldName, formatList, parseEntry, parseList, 
 import { expiryOf, leavesSome } from "../../domain/pantry";
 import { shareText } from "../../kit/services/share";
 import { tr } from "../../i18n/tr";
-import { useModalAccessibility } from "../../kit/ui/accessibility";
 import { QuantityFace, useCalculator } from "../../ui/calculator";
-import { DateField } from "../../ui/calendar";
-import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, ReadFailed, Screen, SlideUp, cardEdge, itemDetail, QuickAddRow, SortToggle, headed } from "../../ui/components";
+import { AisleHeader, ArrivalScope, EmptyState, IconButton, ItemLabel, ReadFailed, Screen, cardEdge, itemDetail, QuickAddRow, SortToggle, headed } from "../../ui/components";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
-import { Actions, DialogShell, appError, appPrompt } from "../../kit/ui/dialog";
+import { DateField } from "../../kit/ui/date-field";
+import { appError, appPrompt } from "../../kit/ui/dialog";
+import { useDraftDirty } from "../../kit/ui/dirty-exit";
 import { SortSections } from "../../kit/ui/drag-list";
+import { pane } from "../../kit/ui/glass";
+import { useReduceTransparency } from "../../kit/ui/glass-state";
 import { HouseholdActions } from "../../ui/members-sheet";
 import { mediumTap, selectionTap } from "../../kit/ui/haptics";
 import { isReducedMotion } from "../../kit/ui/motion";
 import { flightTo, landTab, tabCentre } from "../../kit/ui/tab-landing";
 import { ProductSuggestions } from "../../ui/suggestions";
 import { RowMotion } from "../../kit/ui/layout-motion";
+import { bornHere, type Birthplace } from "../../kit/ui/row-birth";
 import { RowSwipe } from "../../kit/ui/row-swipe";
+import { FormSheet } from "../../kit/ui/sheets";
 import { deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { showNotice, showUndo } from "../../kit/ui/undo";
@@ -58,6 +62,7 @@ export default function Pantry() {
   const products = useProducts();
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const plus = useRef<ViewInstance>(null);
   const sections = listSections(pantry.data, moved);
   const selection = useSelection(sections.flatMap((section) => section.items));
 
@@ -145,7 +150,7 @@ export default function Pantry() {
       width="workspace"
       scrollEnabled={!dragging}
     >
-      <PantryAdd held={pantry.data} />
+      <PantryAdd held={pantry.data} plus={plus} />
       {pantry.status === "error" || products.status === "error" ? (
         <ReadFailed queries={[pantry, products]} />
       ) : pantry.updatedAt != null && products.updatedAt != null ? (
@@ -160,8 +165,8 @@ export default function Pantry() {
                 <View key={section.key} style={{ gap: density.list.rowGap }}>
                   {section.aisle ? <AisleHeader aisle={section.aisle} first={at === 0} /> : null}
                   {section.items.map((item) => (
-                    <RowMotion key={item.id}>
-                      <SlideUp distance={motion.travel.bar}>{row(item)}</SlideUp>
+                    <RowMotion key={item.id} bornFrom={plus}>
+                      {row(item)}
                     </RowMotion>
                   ))}
                 </View>
@@ -181,13 +186,14 @@ const listed = (item: PantryItem): ListedEntry => ({ name: item.name, quantityMi
  * What is already at home, typed in as a list's entry is (SPEC 12.11): "2 kg
  * un, tuz" is two products. Enter adds and keeps the keyboard up, as there.
  */
-function PantryAdd({ held }: { held: readonly PantryItem[] }) {
+function PantryAdd({ held, plus }: { held: readonly PantryItem[]; plus: Birthplace }) {
   const [text, setText] = useState("");
   const [browsing, setBrowsing] = useState(false);
   const field = useRef<TextInputInstance>(null);
   const add = async (entries = parseEntry(text, knowsProduct(held))) => {
     if (entries.length === 0) return;
     setText("");
+    bornHere(plus);
     try {
       await stockPantry(entries);
       selectionTap();
@@ -199,6 +205,7 @@ function PantryAdd({ held }: { held: readonly PantryItem[] }) {
   };
   const another = async (name: string) => {
     const again = held.some((item) => foldName(item.name) === foldName(name));
+    bornHere(plus);
     try {
       const written = await stockPantry([{ name, quantityMilli: null, unit: null }]);
       selectionTap();
@@ -220,7 +227,9 @@ function PantryAdd({ held }: { held: readonly PantryItem[] }) {
       >
         {/* The list's order, so the two fields read as one. */}
         <IconButton icon={LayoutGrid} label={tr.catalogue.open} field onPress={() => setBrowsing(true)} />
-        <IconButton icon={Plus} label={tr.pantry.add} tone="primary" field onPress={() => void add()} />
+        <View ref={plus} collapsable={false}>
+          <IconButton icon={Plus} label={tr.pantry.add} tone="primary" field onPress={() => void add()} />
+        </View>
       </QuickAddRow>
       {browsing ? (
         <CatalogueSheet
@@ -338,7 +347,8 @@ function PantryCard({
   onSelect,
   onToggle,
 }: Omit<Parameters<typeof PantryRow>[0], "onFinish"> & { onFinish: () => void }) {
-  const { palette, scheme } = useTheme();
+  const { scheme } = useTheme();
+  const flat = useReduceTransparency();
   const [open, setOpen] = useState(false);
   const shown = {
     ...item,
@@ -354,7 +364,7 @@ function PantryCard({
   const swipes = grip || choosing ? {} : { right: { icon: ListPlus, tone: "primary" as const, label: tr.pantry.finish(item.name), run: onFinish }, left: { icon: Trash, tone: "destructive" as const, label: tr.items.delete(item.name), run: onRemove } };
   return (
     <RowSwipe {...swipes}>
-      <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
+      <View style={{ ...pane(scheme, "card", flat), ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", overflow: "hidden" }}>
         <RowOpen
           label={tr.common.withDetail(item.name, itemDetail(shown))}
           hint={tr.pantry.openHint}
@@ -399,10 +409,10 @@ function PantrySheet({
   onClose: () => void;
 }) {
   const { palette } = useTheme();
-  const titleRef = useModalAccessibility(true, item.id);
   const [expiresOn, setExpiresOn] = useState(item.expiresOn);
   const [quantityMilli, setQuantityMilli] = useState(item.quantityMilli);
-  const [calculate, calculator] = useCalculator(item.unit, setQuantityMilli);
+  const dirty = useDraftDirty(JSON.stringify({ expiresOn, quantityMilli }));
+  const [calculate, calculator, face] = useCalculator(item.unit, setQuantityMilli);
   const save = async () => {
     onClose();
     // Counted to nothing, it is finished, and a date on it would be the stay's.
@@ -414,33 +424,27 @@ function PantrySheet({
       void appError(tr.errors.saveFailed);
     }
   };
+  const remove = () => {
+    onClose();
+    onRemove();
+  };
   return (
-    <DialogShell title={item.name} titleRef={titleRef} onDismiss={onClose}>
+    <FormSheet
+      visible
+      title={item.name}
+      dirty={dirty}
+      onClose={onClose}
+      onSave={() => void save()}
+      deleteAction={<IconButton icon={Trash} label={tr.common.withDetail(item.name, tr.pantry.remove)} tone="danger" onPress={remove} />}
+    >
       <View style={{ marginTop: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         <Text style={[type.body, { color: palette.text, flex: 1 }]}>{tr.items.quantity}</Text>
-        <QuantityFace quantity={{ quantityMilli, unit: item.unit }} onPress={calculate} />
+        <QuantityFace ref={face} quantity={{ quantityMilli, unit: item.unit }} open={calculator != null} onPress={calculate} />
       </View>
       {calculator}
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Body>{tr.pantry.expiry}</Body>
-        <DateField label={tr.pantry.expiry} value={expiresOn} onChange={setExpiresOn} />
+      <View style={{ marginTop: spacing.lg }}>
+        <DateField label={tr.pantry.expiry} value={expiresOn} onChange={setExpiresOn} onClear={() => setExpiresOn(null)} />
       </View>
-      <View style={{ marginTop: spacing.lg, alignItems: "flex-start" }}>
-        <Button
-          label={tr.pantry.remove}
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            onClose();
-            onRemove();
-          }}
-        />
-      </View>
-      <Actions>
-        {expiresOn != null ? <Button label={tr.pantry.clearExpiry} variant="ghost" size="sm" onPress={() => setExpiresOn(null)} /> : null}
-        <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={onClose} />
-        <Button label={tr.common.save} size="sm" onPress={save} />
-      </Actions>
-    </DialogShell>
+    </FormSheet>
   );
 }

@@ -464,7 +464,8 @@ describe("the floating tab bar", () => {
 
 describe("theme.ts holds the only literals", () => {
   // The app's theme and the family's core it re-exports (`src/kit/ui/theme.ts`).
-  const sources = sourceFiles("src", { atLeast: 100 }).filter((path) => path !== join("src", "ui", "theme.ts") && path !== join("src", "kit", "ui", "theme.ts"));
+  // `brand-art.ts` is generated from the brand kit: its widths are pen weights in the drawing's own units.
+  const sources = sourceFiles("src", { atLeast: 100 }).filter((path) => path !== join("src", "ui", "theme.ts") && path !== join("src", "kit", "ui", "theme.ts") && path !== join("src", "ui", "brand-art.ts"));
 
   // A pair of hex digits appended to a palette colour is an alpha channel; a
   // quoted pair alone is not, or every "01" and "20" in a parser would be one.

@@ -133,13 +133,6 @@ export function useShoppingNotices(shoppers: ReturnType<typeof useShoppingNow>):
   }, [shoppers, userId]);
 }
 
-/** Who else is at the shop with this list now, by the name they gave it. */
-export function ShoppersNote({ listId }: { listId: string }) {
-  const here = useShoppingNow().filter((shopper) => shopper.listId === listId);
-  if (!here.length) return null;
-  return <Body muted style={{ marginBottom: spacing.lg }}>{tr.sharing.shopping(here.map((shopper) => shopper.name))}</Body>;
-}
-
 async function confirmLeave(title: string, message: string, listId: string, userId: string, left: string, after?: () => void): Promise<void> {
   if (!(await appConfirm(title, message, tr.sharing.leaveConfirm))) return;
   try {
@@ -222,13 +215,13 @@ export function HouseholdActions({ userId, crowded = false, children }: { userId
   const leave = () => confirmLeave(tr.sharing.leaveHousehold, tr.sharing.leaveHouseholdMessage, home, userId, tr.sharing.leftHousehold);
   return (
     <>
+      {children}
       <IconButton
         icon={home === userId ? UserPlus : Users}
         text={word ? tr.sharing.invite : undefined}
         label={home === userId ? tr.sharing.inviteOpen(tr.tabs.pantry) : tr.sharing.open(tr.tabs.pantry)}
         onPress={() => setOpen(true)}
       />
-      {children}
       {home === userId ? null : <IconButton icon={LogOut} label={tr.sharing.leaveHousehold} tone="danger" onPress={() => void leave()} />}
       {open ? <MembersSheet list={{ id: home, name: tr.tabs.pantry }} userId={userId} household onClose={() => setOpen(false)} /> : null}
     </>
@@ -247,7 +240,7 @@ function MembersSheet({ list, userId, household = false, onClose }: { list: { id
   };
   return (
     <DialogShell title={tr.sharing.title} titleRef={titleRef} onDismiss={onClose}>
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      <View style={{ marginTop: spacing.sm }}>
         {members.updatedAt != null && members.data.length === 0 ? <Body muted>{tr.sharing.alone}</Body> : null}
         {members.data.map((member) => (
           <MemberRow
@@ -262,7 +255,7 @@ function MembersSheet({ list, userId, household = false, onClose }: { list: { id
       </View>
       {owner ? <Invite list={list} household={household} /> : null}
       <Actions>
-        <Button label={tr.common.done} size="sm" onPress={onClose} />
+        <Button label={tr.common.done} onPress={onClose} />
       </Actions>
     </DialogShell>
   );
@@ -289,20 +282,21 @@ function MemberRow({ member, me, manage, roles, onOpen }: { member: Member; me: 
       </View>
     </>
   );
+  const row = { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm } as const;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
       {onOpen ? (
         <Press
           accessibilityRole="button"
           accessibilityLabel={tr.sharing.openPerson(name)}
           onPress={onOpen}
-          style={(state) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.sm, ...interactionSurface(palette, state) })}
+          style={(state) => ({ ...row, borderRadius: radius.md, ...interactionSurface(palette, state) })}
         >
           {who}
           <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
         </Press>
       ) : (
-        who
+        <View style={row}>{who}</View>
       )}
       {manage ? (
         <>
@@ -337,23 +331,34 @@ function Invite({ list, household }: { list: { id: string; name: string }; house
     const made = await inviteToList(list.id, role, name, () => (userId ? syncNow(userId) : Promise.resolve()));
     if ("refused" in made) return setRefused(made.refused);
     selectionTap();
-    setLink(inviteLink(made.token));
+    const url = inviteLink(made.token);
+    setLink(url);
+    return url;
   };
   const [attempted, setAttempted] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const create = async () => {
     if (name === "") return setAttempted(true);
     setBusy(true);
     setRefused(null);
-    await make().catch(() => setRefused(tr.sharing.errGeneric));
+    const url = await make().catch(() => setRefused(tr.sharing.errGeneric));
     setBusy(false);
+    // Not over a sheet closed meanwhile. Quiet when it fails: a browser lets the press lapse while the server makes the link, and the button under it shares again.
+    if (url && here.current) await share(url, true);
   };
 
-  const share = async (url: string) => {
+  const share = async (url: string, quiet = false) => {
     const text = household ? tr.sharing.householdInviteText(url) : tr.sharing.inviteText(list.name, url);
     try {
       if ((await shareText(text)) === "clipboard") showNotice(tr.sharing.inviteCopied);
     } catch {
-      void appError(tr.errors.shareFailed);
+      if (!quiet) void appError(tr.errors.shareFailed);
     }
   };
 
@@ -364,7 +369,7 @@ function Invite({ list, household }: { list: { id: string; name: string }; house
   };
 
   return (
-    <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+    <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
       <SectionHeader>{household ? tr.sharing.inviteHousehold : tr.sharing.invite}</SectionHeader>
       {/* Everyone in a household keeps it: it has no one who only looks. */}
       {household ? null : (
@@ -374,6 +379,8 @@ function Invite({ list, household }: { list: { id: string; name: string }; house
               key={choice}
               label={tr.sharing.roles[choice]}
               selected={role === choice}
+              // The link on its way carries the role it was asked for with.
+              disabled={busy}
               minHeight={controlSize.minimumTarget}
               onPress={() => choose(choice)}
             />

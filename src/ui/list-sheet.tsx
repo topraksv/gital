@@ -9,14 +9,14 @@ import { createList, editList } from "../data/lists";
 import { LIST_COLORS, LIST_ICONS, type ListColor, type ListIcon, type ListLook } from "../domain/lists";
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "../kit/ui/accessibility";
-import { Body, Button, IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf } from "./components";
-import { Actions, DialogShell, appError, appPrompt } from "../kit/ui/dialog";
+import { Body, IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf } from "./components";
+import { appError, appPrompt } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
 import { borderWidth, circle, iconSize, iconStroke, listSheet, spacing, tileRadius, useTheme } from "./theme";
 import { Press } from "../kit/ui/press";
-import { confirmDiscard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { radioGroupKeys } from "../kit/ui/keys";
+import { FormSheet } from "../kit/ui/sheets";
 
 // The ring and a gap as wide as it, inside the cell.
 const TILE = listSheet.cell - 4 * borderWidth.selected;
@@ -31,7 +31,6 @@ function ListSheet({
   onSave: (look: ListLook & { pantry?: boolean }) => void;
   onClose: () => void;
 }) {
-  const titleRef = useModalAccessibility(true, list.id);
   const [name, setName] = useState(list.name);
   const [color, setColor] = useState(list.color);
   const [icon, setIcon] = useState(list.icon);
@@ -40,15 +39,14 @@ function ListSheet({
   const ready = name.trim() !== "";
   const save = () => (ready ? onSave({ name, color, icon, pantry }) : setAttempted(true));
   const dirty = useDraftDirty(JSON.stringify({ name, color, icon, pantry }));
-  const close = () => confirmDiscard(dirty, onClose);
 
   return (
-    <DialogShell title={list.name} titleRef={titleRef} onDismiss={close} dirty={dirty}>
+    <FormSheet visible title={list.name} dirty={dirty} onClose={onClose} onSave={save}>
       <TextField
+        label={tr.lists.nameLabel}
         value={name}
         maxLength={NAME_MAX}
         onChangeText={setName}
-        accessibilityLabel={tr.lists.nameLabel}
         error={attempted && !ready ? tr.forms.nameRequired : null}
         returnKeyType="done"
         onSubmitEditing={save}
@@ -84,11 +82,7 @@ function ListSheet({
           <ToggleRow value={pantry} onValueChange={setPantry} title={tr.lists.pantry} />
         </View>
       ) : null}
-      <Actions>
-        <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={close} />
-        <Button label={tr.common.save} size="sm" onPress={save} />
-      </Actions>
-    </DialogShell>
+    </FormSheet>
   );
 }
 

@@ -13,7 +13,7 @@ import { setListOrder } from "../../data/settings";
 import { tr } from "../../i18n/tr";
 import { useOffers } from "../../sync/sharing";
 import { ProgressRing } from "../../ui/charts";
-import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, cardEdge, SortToggle } from "../../ui/components";
+import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, SortToggle } from "../../ui/components";
 import { DraggableList, ReorderGrip } from "../../kit/ui/drag-list";
 import { createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
@@ -53,7 +53,7 @@ function OffersWaiting() {
  * any member orders a shared list among their own, for themselves.
  */
 function SortLists({ lists, onDragging }: { lists: readonly ListSummary[]; onDragging: (dragging: boolean) => void }) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
   return (
     <DraggableList
       items={lists}
@@ -62,11 +62,11 @@ function SortLists({ lists, onDragging }: { lists: readonly ListSummary[]; onDra
       onReorder={(keys) => setListOrder(keys)}
       onDragging={onDragging}
       renderRow={(list, handle, position) => (
-        <View style={{ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
+        <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 0 }}>
           <Tile id={list.id} name={list.name} size={listCard.tile} color={list.color} icon={list.icon} />
           <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, flex: 1 }]}>{list.name}</Text>
           <ReorderGrip handle={handle} label={tr.items.reorder(list.name)} position={position + 1} count={lists.length} />
-        </View>
+        </Card>
       )}
     />
   );

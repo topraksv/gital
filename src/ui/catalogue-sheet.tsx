@@ -18,21 +18,29 @@ import { foldName, type ListedEntry } from "../domain/items";
 import { NAME_MAX, nameFrom } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { useModalAccessibility } from "../kit/ui/accessibility";
-import { Body, Button, CheckMark, IconButton, TextField, Tile, cardEdge, fieldAccessoryStyle, radioChoice, rowsOf } from "./components";
+import { Body, Button, CheckMark, IconButton, TextField, Tile, cardEdge, chipPill, fieldAccessoryStyle, radioChoice, rowsOf } from "./components";
 import { Actions, DialogShell, appError, appPrompt } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
 import { showNotice, showUndo } from "../kit/ui/undo";
+import { FOCUS_BOX } from "../kit/ui/focus-ring";
+import { pane } from "../kit/ui/glass";
+import { useReduceTransparency } from "../kit/ui/glass-state";
 import { interactionSurface } from "../kit/ui/interaction";
 import { radioGroupKeys, webKeys } from "../kit/ui/keys";
-import { borderWidth, catalogueSheet, controlSize, iconSize, iconStroke, offset, radius, spacing, themeShadow, type, useTheme, weight } from "./theme";
+import { catalogueSheet, chip, controlSize, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "./theme";
 import { Press } from "../kit/ui/press";
+import { Segmented } from "../kit/ui/segmented";
 
 /** What a tile needs: a product outside the catalogue has its head noun's picture, or none (`pictureOf`). */
 type Shown = Pick<CatalogueProduct, "key" | "name"> & { picture?: CatalogueProduct["picture"] };
 
-type Shelf = "catalogue" | "favourites" | "sets";
+const SHELVES = [
+  { id: "catalogue", name: tr.catalogue.title },
+  { id: "favourites", name: tr.catalogue.favourites },
+  { id: "sets", name: tr.catalogue.sets },
+] as const;
 
-type Chip = { label: string; selected: boolean; onPress: () => void };
+type Shelf = (typeof SHELVES)[number]["id"];
 
 const shownAs = ({ name }: { name: string }): Shown => catalogueProduct(name) ?? { key: foldName(name), name, picture: pictureOf(name) };
 
@@ -53,7 +61,6 @@ export function CatalogueSheet<T extends { name: string }>({
   addSet: (entries: readonly ListedEntry[]) => Promise<{ count: number; undo: () => Promise<unknown> } | null>;
   onClose: () => void;
 }) {
-  const { palette } = useTheme();
   const titleRef = useModalAccessibility(true, "catalogue");
   const [shown, setShown] = useState<Shelf>("catalogue");
   const [aisle, setAisle] = useState<Aisle>(AISLES[0]);
@@ -75,10 +82,8 @@ export function CatalogueSheet<T extends { name: string }>({
         <Found typed={query} favourites={favourites} tile={tile} onAdd={(product) => { onAdd(product); setQuery(""); }} />
       ) : (
         <>
-          <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.catalogue.title} style={{ flexDirection: "row", marginTop: spacing.sm, padding: offset.tuck, borderRadius: radius.md, backgroundColor: palette.surfaceAlt }}>
-            <ShelfChoice label={tr.catalogue.title} selected={shown === "catalogue"} onPress={() => setShown("catalogue")} />
-            <ShelfChoice label={tr.catalogue.favourites} selected={shown === "favourites"} onPress={() => setShown("favourites")} />
-            <ShelfChoice label={tr.catalogue.sets} selected={shown === "sets"} onPress={() => setShown("sets")} />
+          <View style={{ marginTop: spacing.md }}>
+            <Segmented label={tr.catalogue.title} options={SHELVES} chosen={shown} onChoose={setShown} />
           </View>
           {shown === "catalogue" ? (
             <ScrollView
@@ -86,7 +91,7 @@ export function CatalogueSheet<T extends { name: string }>({
               role="radiogroup" {...radioGroupKeys()}
               accessibilityLabel={tr.catalogue.aisle}
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}
+              contentContainerStyle={{ gap: spacing.sm }}
               style={{ marginTop: spacing.sm }}
             >
               {AISLES.map((each) => (
@@ -102,7 +107,7 @@ export function CatalogueSheet<T extends { name: string }>({
         </>
       )}
       <Actions>
-        <Button label={tr.common.done} size="sm" onPress={onClose} />
+        <Button label={tr.common.done} onPress={onClose} />
       </Actions>
     </DialogShell>
   );
@@ -236,9 +241,10 @@ function SetsShelf({
 
 function SetRow({ set, onAdd, onDelete }: { set: ProductSet; onAdd: () => void; onDelete: () => void }) {
   const { palette, scheme } = useTheme();
+  const flat = useReduceTransparency();
   const holds = set.entries.map((entry) => entry.name).join(", ");
   return (
-    <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
+    <View style={{ ...pane(scheme, "card", flat), ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", overflow: "hidden" }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr.common.withDetail(set.name, holds)}
@@ -256,41 +262,16 @@ function SetRow({ set, onAdd, onDelete }: { set: ProductSet; onAdd: () => void; 
   );
 }
 
-function ShelfChoice({ label, selected, onPress }: Chip) {
+/** The kit's chip, for a row that scrolls sideways: its `Chips` wrap, and the aisles would push the grid off a phone. */
+export function AisleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (
-    <Press
-      {...radioChoice({ label, selected, onPress })}
-      style={(state) => ({
-        flex: 1,
-        minHeight: controlSize.minimumTarget,
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: radius.sm,
-        ...(selected ? { backgroundColor: palette.surface, ...themeShadow.card(palette) } : interactionSurface(palette, state, { base: palette.surfaceAlt })),
-      })}
-    >
-      <Text style={[type.small, { fontWeight: selected ? weight.semibold : weight.medium, color: selected ? palette.textStrong : palette.textSecondary }]}>{label}</Text>
-    </Press>
-  );
-}
-
-export function AisleChip({ label, selected, onPress }: Chip) {
-  const { palette } = useTheme();
-  return (
-    <Press
-      {...radioChoice({ label, selected, onPress })}
-      style={(state) => ({
-        minHeight: controlSize.minimumTarget,
-        paddingHorizontal: spacing.md,
-        justifyContent: "center",
-        borderRadius: radius.full,
-        borderWidth: borderWidth.selected,
-        borderColor: selected ? palette.primary : palette.border,
-        ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surface }),
-      })}
-    >
-      <Text style={[type.small, { fontWeight: weight.semibold, color: selected ? palette.primaryText : palette.text }]}>{label}</Text>
+    <Press {...radioChoice({ label, selected, onPress })} style={{ minHeight: chip.height, justifyContent: "center" }}>
+      {(state) => (
+        <View {...FOCUS_BOX} style={chipPill(palette, state, selected)}>
+          <Text style={[type.button, { color: selected ? palette.onPrimary : palette.textSecondary }]}>{label}</Text>
+        </View>
+      )}
     </Press>
   );
 }

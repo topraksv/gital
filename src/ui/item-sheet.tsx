@@ -16,18 +16,18 @@ import { NOTE_MAX, foldName, quantityOrOne, stepQuantity, type Quantity } from "
 import { formatMinorInput, pastOf, priceRise, readPrice, type Bought as BoughtBefore } from "../domain/money";
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { useModalAccessibility } from "../kit/ui/accessibility";
 import { PriceField, QuantityFace, useCalculator } from "./calculator";
 import { AisleChip } from "./catalogue-sheet";
 import { PriceLine } from "./charts";
-import { Body, Button, ChoiceTile, IconButton, TextField, ToggleRow, rowsOf, type ShownItem } from "./components";
-import { Actions, DialogShell, appError } from "../kit/ui/dialog";
-import { confirmDiscard, useDraftDirty } from "../kit/ui/dirty-exit";
+import { Body, Card, ChoiceTile, Divider, IconButton, TextField, ToggleRow, rowsOf, type ShownItem } from "./components";
+import { appError } from "../kit/ui/dialog";
+import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { selectionTap } from "../kit/ui/haptics";
 import { controlSize, itemPanel, spacing, type, useTheme } from "./theme";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { PanelPart } from "../kit/ui/layout-motion";
 import { PhotoField } from "../kit/ui/photo-field";
+import { FormSheet } from "../kit/ui/sheets";
 
 type ListChoice = { id: string; name: string };
 
@@ -75,20 +75,15 @@ export function CarrySheet({
   onFinish: (to: string) => void;
   onClose: () => void;
 }) {
-  const titleRef = useModalAccessibility(true);
   const [chosen, setChosen] = useState(listId);
   // A list deleted while the sheet is open is no longer a destination.
   const to = lists.some((list) => list.id === chosen) ? chosen : listId;
   return (
-    <DialogShell title={tr.items.carryTitle} message={tr.items.carryMessage(names)} titleRef={titleRef} onDismiss={onClose}>
+    <FormSheet visible title={tr.items.carryTitle} message={tr.items.carryMessage(names)} dirty={false} saveLabel={tr.items.finish} onClose={onClose} onSave={() => onFinish(to)}>
       <View style={{ marginTop: spacing.lg }}>
         <ListPicker lists={lists} value={to} onChange={setChosen} />
       </View>
-      <Actions>
-        <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={onClose} />
-        <Button label={tr.items.finish} size="sm" onPress={() => onFinish(to)} />
-      </Actions>
-    </DialogShell>
+    </FormSheet>
   );
 }
 
@@ -108,7 +103,6 @@ export function ItemSheet({
   onClose: () => void;
 }) {
   const { palette } = useTheme();
-  const titleRef = useModalAccessibility(true, item.id);
   const before = useBought(item.id).data;
   const starred = useProducts().data.some((product) => product.starred && foldName(product.name) === foldName(item.name));
   const placed = aisleOf(item.name, useMovedAisles());
@@ -134,7 +128,7 @@ export function ItemSheet({
   // Moving, the tick and what was found stay with this list's shop, so they are not asked.
   const moving = to != null && !keep;
   const shownQuantity = quantityOrOne(quantity);
-  const [calculate, calculator] = useCalculator(shownQuantity.unit, (quantityMilli) => setQuantity({ quantityMilli, unit: shownQuantity.unit }));
+  const [calculate, calculator, face] = useCalculator(shownQuantity.unit, (quantityMilli) => setQuantity({ quantityMilli, unit: shownQuantity.unit }));
   const less = stepQuantity(quantity, -1);
   const more = stepQuantity(quantity, 1);
   // Offered on an item still to find, a substitute or a price typed while
@@ -155,7 +149,6 @@ export function ItemSheet({
   const submits = { returnKeyType: "done", onSubmitEditing: save } as const;
   // The star is not here: it is written the moment it is pressed.
   const dirty = useDraftDirty(JSON.stringify({ aisle, name, note, quantity, urgent, outcome, instead, price, photo: photo !== undefined, destination, keep }));
-  const close = () => confirmDiscard(dirty, onClose);
   const step = (next: typeof less) => {
     if (!next) return;
     selectionTap();
@@ -163,32 +156,33 @@ export function ItemSheet({
   };
 
   return (
-    <DialogShell
+    <FormSheet
+      visible
       title={item.name}
-      titleRef={titleRef}
-      onDismiss={close}
       dirty={dirty}
+      onClose={onClose}
+      onSave={save}
+      deleteAction={<IconButton icon={Trash} label={tr.items.delete(item.name)} tone="danger" onPress={onDelete} />}
       action={<IconButton icon={Star} label={tr.common.withDetail(item.name, tr.items.favourite)} on={starred} onPress={star} />}
     >
       <TextField
+        label={tr.items.nameLabel}
         value={name}
         maxLength={NAME_MAX}
         onChangeText={setName}
-        accessibilityLabel={tr.items.nameLabel}
         error={errors.name}
         {...submits}
         style={{ marginTop: spacing.lg }}
       />
       <TextField
+        label={tr.items.noteLabel}
         value={note}
         maxLength={NOTE_MAX}
         onChangeText={setNote}
-        accessibilityLabel={tr.items.noteLabel}
         examples={tr.placeholders.itemNote}
         {...submits}
-        style={{ marginTop: spacing.sm }}
+        style={{ marginTop: spacing.lg }}
       />
-      <Past before={before} name={item.name} />
       <PhotoField name={item.name} photoId={item.photoId} thumb={item.photo} value={photo} onChange={setPhoto} />
       <View style={{ marginTop: spacing.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
@@ -197,13 +191,17 @@ export function ItemSheet({
           {/* An item without a quantity reads as one piece, so it is shown as
               one, quieter, until − or + or the calculator gives it a
               quantity of its own. */}
-          <QuantityFace quantity={shownQuantity} quiet={quantity.quantityMilli == null} onPress={calculate} />
+          <QuantityFace ref={face} quantity={shownQuantity} quiet={quantity.quantityMilli == null} open={calculator != null} onPress={calculate} />
           <IconButton icon={Plus} label={tr.items.more(item.name)} disabled={!more} onPress={() => step(more)} />
         </View>
+        {calculator}
+      </View>
+      <Card rows style={{ marginTop: spacing.lg, marginBottom: 0 }}>
         <ToggleRow value={urgent} onValueChange={setUrgent} title={tr.items.urgent} />
         {/* A ticked item was found. */}
         {item.checkedAt == null && !moving ? (
           <PanelPart appears>
+            <Divider flush />
             <NotFound value={outcome} onChange={setOutcome} />
           </PanelPart>
         ) : null}
@@ -222,8 +220,9 @@ export function ItemSheet({
             />
           </PanelPart>
         ) : null}
-      </View>
+      </Card>
       <PanelPart>
+        <Past before={before} name={item.name} />
         <AislePicker name={item.name} value={aisle} onChange={setShelf} />
       </PanelPart>
       {lists.length > 1 ? (
@@ -239,17 +238,7 @@ export function ItemSheet({
           </View>
         </PanelPart>
       ) : null}
-      <PanelPart>
-        <Actions>
-          <View style={{ flex: 1, alignItems: "flex-start" }}>
-            <IconButton icon={Trash} label={tr.items.delete(item.name)} tone="danger" onPress={onDelete} />
-          </View>
-          <Button label={tr.common.cancel} variant="ghost" size="sm" onPress={close} />
-          <Button label={tr.common.save} size="sm" onPress={save} />
-        </Actions>
-      </PanelPart>
-      {calculator}
-    </DialogShell>
+    </FormSheet>
   );
 }
 
@@ -273,7 +262,7 @@ function AislePicker({ name, value, onChange }: { name: string; value: Aisle | "
         role="radiogroup" {...radioGroupKeys()}
         accessibilityLabel={tr.items.aisle}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}
+        contentContainerStyle={{ gap: spacing.sm }}
       >
         {shelves.map((each) => (
           <AisleChip key={each} label={tr.catalogue.aisles[each]} selected={each === value} onPress={() => onChange(each)} />
@@ -290,7 +279,7 @@ function Past({ before, name }: { before: readonly BoughtBefore[]; name: string 
   if (!past) return null;
   const line = [type.small, { color: palette.textSecondary }];
   return (
-    <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+    <View style={{ marginTop: spacing.lg, gap: spacing.xs }}>
       <Text style={line}>{tr.items.lastBought(past.lastAt, past.lastPriceMinor)}</Text>
       {past.prices.length > 1 ? <PriceLine prices={past.prices} /> : null}
     </View>
@@ -315,7 +304,7 @@ function NotFound({ value, onChange }: { value: Outcome; onChange: (outcome: Out
     <>
       <ToggleRow value={value !== "found"} onValueChange={(on) => onChange(on ? "nothing" : "found")} title={tr.items.notFound} />
       {value !== "found" ? (
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
           <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.items.notFound} style={{ flexDirection: "row", gap: spacing.sm }}>
             <ChoiceTile label={tr.items.boughtNothing} selected={!substituted} minHeight={controlSize.minimumTarget} onPress={() => onChange("nothing")} />
             <ChoiceTile label={tr.items.boughtOther} selected={substituted} minHeight={controlSize.minimumTarget} onPress={() => onChange("other")} />
@@ -327,7 +316,6 @@ function NotFound({ value, onChange }: { value: Outcome; onChange: (outcome: Out
   );
 }
 
-/** What was bought and paid, said to be dear when it is (SPEC 3.12): here, because the row has no room for the sentence. */
 /** Red only after a refused save: nothing is wrong before the person has tried. */
 function itemErrors(attempted: boolean, name: string, paidOk: boolean) {
   return {
@@ -336,6 +324,7 @@ function itemErrors(attempted: boolean, name: string, paidOk: boolean) {
   };
 }
 
+/** What was bought and paid, said to be dear when it is (SPEC 3.12): here, because the row has no room for the sentence. */
 function Bought({
   before,
   product,
@@ -360,8 +349,7 @@ function Bought({
   const { palette } = useTheme();
   const rise = paidMinor == null ? null : priceRise(before, product, paidMinor);
   return (
-    <>
-      {/* Named above, not only by an example inside: an empty field said nothing of what it asked. */}
+    <View style={{ paddingBottom: spacing.md, gap: spacing.lg }}>
       <TextField
         value={instead}
         maxLength={NAME_MAX}
@@ -369,12 +357,11 @@ function Bought({
         label={tr.items.insteadLabel}
         examples={tr.placeholders.instead}
         {...submits}
-        style={{ marginTop: spacing.sm }}
       />
-      <View style={{ marginTop: spacing.sm, gap: spacing.xs }}>
+      <View style={{ gap: spacing.xs }}>
         <PriceField value={price} onChangeText={onPrice} label={tr.items.priceLabel} named error={priceError} examples={tr.placeholders.price} {...submits} />
         {rise == null ? null : <Text style={[type.small, { color: palette.warningText }]}>{tr.items.priceRise(rise)}</Text>}
       </View>
-    </>
+    </View>
   );
 }

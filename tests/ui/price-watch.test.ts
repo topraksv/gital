@@ -26,12 +26,13 @@ vi.mock("react-native-webview", () => ({ WebView: "WebView" }));
 for (const icon of ["check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "external-link", "plus", "refresh-cw", "search"]) {
   vi.doMock(`lucide-react-native/icons/${icon}`, () => ({ default: "Icon" }));
 }
-vi.mock("../../src/kit/ui/accessibility", () => ({}));
 vi.mock("../../src/ui/components", () => ({}));
-vi.mock("../../src/kit/ui/dialog", () => ({}));
+vi.mock("../../src/kit/ui/glass", () => ({}));
+vi.mock("../../src/kit/ui/glass-state", () => ({}));
 vi.mock("../../src/kit/ui/interaction", () => ({}));
-vi.mock("../../src/kit/ui/keys", () => ({}));
 vi.mock("../../src/kit/ui/press", () => ({}));
+vi.mock("../../src/kit/ui/segmented", () => ({}));
+vi.mock("../../src/kit/ui/sheets", () => ({}));
 vi.mock("../../src/ui/theme", () => ({ pageReader: { size: 1 } }));
 const stored = vi.hoisted(() => new Map<string, string>());
 vi.mock("../../src/kit/services/kv", () => ({

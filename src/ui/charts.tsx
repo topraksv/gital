@@ -1,9 +1,9 @@
 /**
  * Gital's charts (`docs/SPEC.md` 11.8, `docs/UI.md` section 12): six months'
  * totals, the month's aisles, a product's price over time and a shop's
- * progress as a ring: a bar shape, line weight and markers without axes, focus or
- * scrubbing, which serve long series. These are six bars, six points and one share,
- * each with its figures written as text.
+ * progress as a ring: a bar shape, line weight and markers without axes, which
+ * serve long series. A finger moving across the months or the prices reads one of
+ * them out; the figures under them stay written for whoever does not.
  *
  * A mark mounted as an event grows from nothing; one arriving with its screen
  * is drawn where it stands, and after that it springs from what was last
@@ -11,12 +11,13 @@
  */
 
 import { useState } from "react";
-import { Animated, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Polyline } from "react-native-svg";
 
 import { formatMinor, formatMinorShort } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { useArrivesMoving } from "./components";
+import { useScrub } from "../kit/ui/chart-scrub";
 import { useSpringTo } from "../kit/ui/motion";
 import { borderWidth, chart, circle, radius, spacing, type, useTheme, weight } from "./theme";
 
@@ -33,27 +34,55 @@ function useShare(share: number, native = true): Animated.Value {
   return value;
 }
 
-/** What each of the last six months cost, this one last and marked; the figures sit under their bars. */
+/** The point being read: the last until a finger chooses another, and the last again if the chosen one is gone. */
+function useReading(count: number) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const index = Math.min(chosen ?? count - 1, count - 1);
+  return { index, scrub: useScrub({ count, index, onIndex: setChosen }) };
+}
+
+/** What each of the last six months cost, this one last and read out over the bars until another is chosen; the figures sit under their bars. */
 export function MonthBars({ months }: { months: readonly Month[] }) {
   const top = Math.max(...months.map((month) => month.spentMinor ?? 0));
+  const { palette } = useTheme();
+  const { index, scrub } = useReading(months.length);
+  const reading = tr.history.monthSpent(months[index]!);
+  // Half a column, as a share of the strip between the first middle and the last.
+  const half = `${-50 / (months.length - 1)}%` as const;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={tr.history.monthsLabel(months)} style={{ flexDirection: "row", gap: spacing.xs }}>
-      {months.map((month, at) => (
-        <MonthBar
-          key={month.start}
-          month={month}
-          share={!month.spentMinor || top === 0 ? 0 : Math.max(chart.barFloor, month.spentMinor / top)}
-          current={at === months.length - 1}
-        />
-      ))}
+    <View style={{ gap: spacing.sm }}>
+      <Text aria-hidden importantForAccessibility="no" style={[type.label, { color: palette.textStrong, fontVariant: ["tabular-nums"] }]}>
+        {reading}
+      </Text>
+      <View>
+        <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", gap: spacing.xs }}>
+          {months.map((month, at) => (
+            <MonthBar
+              key={month.start}
+              month={month}
+              share={!month.spentMinor || top === 0 ? 0 : Math.max(chart.barFloor, month.spentMinor / top)}
+              chosen={at === index}
+            />
+          ))}
+        </View>
+        {/* A bar is read at its middle, so the strip runs from the first middle to the last: half a column in on each side. */}
+        <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>
+          <View style={{ flex: 1, pointerEvents: "none" }} />
+          <View {...scrub} accessibilityLabel={tr.history.monthsLabel(months)} aria-valuetext={reading} style={[scrub.style, { flex: 2 * (months.length - 1) }]}>
+            {/* The outer halves of the first and last bars, whose touches the strip clamps to them. */}
+            <View collapsable={false} style={[StyleSheet.absoluteFill, { left: half, right: half }]} />
+          </View>
+          <View style={{ flex: 1, pointerEvents: "none" }} />
+        </View>
+      </View>
     </View>
   );
 }
 
-function MonthBar({ month, share, current }: { month: Month; share: number; current: boolean }) {
+function MonthBar({ month, share, chosen }: { month: Month; share: number; chosen: boolean }) {
   const { palette } = useTheme();
   const grown = useShare(share);
-  const figure = [type.small, { color: current ? palette.textStrong : palette.textSecondary, fontWeight: current ? weight.semibold : weight.regular, textAlign: "center" as const }];
+  const figure = [type.small, { color: chosen ? palette.textStrong : palette.textSecondary, fontWeight: chosen ? weight.semibold : weight.regular, textAlign: "center" as const }];
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }}>
       {/* Slid up inside a clipped column rather than grown, so the spring runs
@@ -118,10 +147,11 @@ function AisleShare({ row, share }: { row: { name: string; spentMinor: number };
   );
 }
 
-/** A product's last prices, oldest first, as a line with a marker on each; the first and the last are written under its ends. */
+/** A product's last prices, oldest first, as a line with a marker on each; the first and the last are written under its ends, and one a finger chooses between them. */
 export function PriceLine({ prices }: { prices: readonly number[] }) {
   const { palette } = useTheme();
   const [width, setWidth] = useState(0);
+  const { index, scrub } = useReading(prices.length);
   const low = Math.min(...prices);
   const span = Math.max(...prices) - low;
   const inset = chart.marker + chart.lineWidth;
@@ -130,9 +160,12 @@ export function PriceLine({ prices }: { prices: readonly number[] }) {
     // A price that never moved is a level line through the middle, not the floor.
     y: span === 0 ? chart.line / 2 : inset + (1 - (price - low) / span) * (chart.line - inset * 2),
   }));
-  const ends = [type.small, { color: palette.textSecondary }];
+  const last = prices.length - 1;
+  const written = (at: number) => (
+    <Text style={[type.small, { fontVariant: ["tabular-nums"] }, at === index ? { color: palette.textStrong, fontWeight: weight.semibold } : { color: palette.textSecondary }]}>{formatMinor(prices[at]!)}</Text>
+  );
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={tr.items.lastPrices(prices)} style={{ gap: spacing.xs }}>
+    <View style={{ gap: spacing.xs }}>
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height: chart.line }}>
         {width > 0 ? (
           <Svg width={width} height={chart.line}>
@@ -150,17 +183,20 @@ export function PriceLine({ prices }: { prices: readonly number[] }) {
                 cx={point.x}
                 cy={point.y}
                 r={chart.marker}
-                fill={at === points.length - 1 ? palette.primary : palette.surface}
+                fill={at === index ? palette.primary : palette.surface}
                 stroke={palette.primary}
                 strokeWidth={chart.lineWidth}
               />
             ))}
           </Svg>
         ) : null}
+        {/* Of the points' own width, which stand in from the plot's edges by a marker. */}
+        <View {...scrub} accessibilityLabel={tr.items.lastPrices(prices)} aria-valuetext={formatMinor(prices[index]!)} style={[scrub.style, StyleSheet.absoluteFill, { left: inset, right: inset }]} />
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={ends}>{formatMinor(prices[0]!)}</Text>
-        <Text style={[ends, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(prices.at(-1)!)}</Text>
+      <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        {written(0)}
+        {index > 0 && index < last ? written(index) : null}
+        {written(last)}
       </View>
     </View>
   );

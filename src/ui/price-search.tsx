@@ -6,13 +6,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 import Search from "lucide-react-native/icons/search";
 
 import { leadOf } from "../domain/wishes";
 import { tr } from "../i18n/tr";
-import { Body, Button, cardEdge } from "./components";
-import { spacing, useTheme } from "./theme";
+import { Body, Button, Card } from "./components";
+import { spacing } from "./theme";
 
 export interface PriceSearchProps {
   wishId: string;
@@ -53,7 +52,6 @@ export function PriceWatcher() {
 }
 
 export function PriceSearch({ name, links }: PriceSearchProps) {
-  const { scheme } = useTheme();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     void extensionPresent().then(setShown);
@@ -62,9 +60,9 @@ export function PriceSearch({ name, links }: PriceSearchProps) {
   const low = leadOf(links)?.priceMinor;
   const search = () => runtime()?.sendMessage(EXTENSION_ID, { type: "gital-search", title: name.trim(), pageUrl: links[0]?.url, price: low == null ? undefined : low / 100 }, () => {});
   return (
-    <View style={{ ...cardEdge(scheme), gap: spacing.sm, marginTop: spacing.lg }}>
+    <Card style={{ marginBottom: 0, gap: spacing.sm }}>
       <Button label={tr.wishes.searchStores} icon={Search} variant="secondary" disabled={name.trim() === ""} onPress={search} />
       <Body muted>{tr.wishes.searchStoresHint}</Body>
-    </View>
+    </Card>
   );
 }

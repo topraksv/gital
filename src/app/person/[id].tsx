@@ -51,10 +51,10 @@ export default function PersonScreen() {
     owned.length === 0 ? null : (
       <View>
         <SectionHeader>{title}</SectionHeader>
-        <Card rows>
+        <Card rows style={{ marginBottom: spacing.sm }}>
           {owned.map((item, index) => (
             <Fragment key={item.id}>
-              {index > 0 ? <Divider /> : null}
+              {index > 0 ? <Divider flush /> : null}
               <AccessRow
                 owned={item}
                 person={person}
@@ -72,12 +72,12 @@ export default function PersonScreen() {
 
   return (
     <Screen back="/" title={tr.sharing.openPerson(name)} width="focus">
-      <View style={{ gap: spacing.lg }}>
+      <View>
         <Body muted>{tr.sharing.personHint(name)}</Body>
-        {offers && "refused" in offers ? <Notice tone="error" text={offers.refused} /> : null}
+        {offers && "refused" in offers ? <View style={{ marginTop: spacing.lg }}><Notice tone="error" text={offers.refused} /></View> : null}
         {answered ? (
           <>
-            {lists.length + collections.length === 0 && !household ? <Body>{tr.sharing.personNothing}</Body> : null}
+            {lists.length + collections.length === 0 && !household ? <Body style={{ marginTop: spacing.lg }}>{tr.sharing.personNothing}</Body> : null}
             {group(tr.tabs.lists, lists, ["none", "viewer", "editor"])}
             {group(tr.tabs.wishes, collections, ["none", "viewer", "editor"])}
             {/* A household has no one who only looks. */}

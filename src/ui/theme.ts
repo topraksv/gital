@@ -57,9 +57,6 @@ export const listSheet = { cell: controlSize.minimumTarget, columns: 7 } as cons
  */
 export const catalogueSheet = { columns: 4, tile: 56, name: 32 } as const;
 
-/** The calculator pad (`docs/UI.md` section 5): a key's height and the display's, which three lines never resize. */
-export const calculatorPad = { keyHeight: 56, displayHeight: 128 } as const;
-
 /** The first-open tour's drawings: a skeleton of the screen each slide names, and its step dots. */
 /** `text` holds three lines of body, so the sheet does not jump as a slide's text changes length. */
 export const tour = { art: 122, text: 66, line: 5, block: 20, mark: 30, dot: { width: 6, active: 18 } } as const;
@@ -70,14 +67,8 @@ export const celebration = { tick: 40, cardWidth: 280 } as const;
 /** An illustration fills this share of its tile (`docs/UI.md` section 6). */
 export const illustrationShare = 0.72;
 
-/**
- * An item's row: a smaller tile than a list's, since a list holds dozens, and
- * the check circle drawn inside its 44-point target (`docs/UI.md` section 6).
- * `swipe` is how far the row travels before a swipe acts (section 8); `slop`
- * is how far a finger moves before the row decides whether it is a swipe or a
- * scroll, gesture-handler's own default.
- */
-export const itemRow = { tile: 40, check: 26, swipe: 88, slop: 10 } as const;
+/** An item's row: a smaller tile than a list's, since a list holds dozens. */
+export const itemRow = { tile: 40 } as const;
 
 /**
  * The basket's line through a name, drawn on the phone a line of text at a

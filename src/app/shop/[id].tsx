@@ -7,15 +7,16 @@ import { useShopItems, useShops } from "../../data/hooks";
 import { addEntries, type Item } from "../../data/items";
 import { rowPeople } from "../../data/members";
 import { setShopReceipt, setShopTotal, type Shop } from "../../data/shops";
-import { formatMinorInput, readPrice } from "../../domain/money";
+import { formatMinor, formatMinorInput, readPrice } from "../../domain/money";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, CheckMark, IconButton, ItemLabel, Missing, ReadFailed, Screen, SlideUp, cardEdge, type ShownItem } from "../../ui/components";
+import { ArrivalScope, Card, CheckMark, IconButton, ItemLabel, Missing, ReadFailed, Screen, SlideUp, type ShownItem } from "../../ui/components";
 import { PriceField } from "../../ui/calculator";
+import { Figure } from "../../kit/ui/figure";
 import { PhotoField } from "../../kit/ui/photo-field";
 import { appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import { useShare } from "../../ui/members-sheet";
-import { controlSize, density, motion, spacing, type, useTheme } from "../../ui/theme";
+import { controlSize, density, motion, spacing, type, useTheme, weight } from "../../ui/theme";
 
 /** What one finished shop bought (SPEC 3.5), each item one tap from its list again. */
 export default function ShopScreen() {
@@ -55,8 +56,9 @@ export default function ShopScreen() {
       ) : shop && queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
           <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.md }]}>
-            {tr.common.joined(tr.history.summary(shop.finishedAt, shop.bought), tr.history.spent(shop.spentMinor))}
+            {tr.history.summary(shop.finishedAt, shop.bought)}
           </Text>
+          <ReceiptCard shop={shop} viewer={viewer} />
           <View style={{ gap: density.list.rowGap }}>
             {items.data.map((item) => (
               <SlideUp key={item.id} distance={motion.travel.bar}>
@@ -64,7 +66,6 @@ export default function ShopScreen() {
               </SlideUp>
             ))}
           </View>
-          <ReceiptCard shop={shop} viewer={viewer} />
         </ArrivalScope>
       ) : (
         <Missing query={shops} text={tr.history.notFound} found={shop != null} />
@@ -79,9 +80,11 @@ export default function ShopScreen() {
  * wait for it.
  */
 function ReceiptCard({ shop, viewer }: { shop: Shop; viewer: boolean }) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
+  // A viewer adds neither, so with no photo and no price there is no card to draw.
+  if (viewer && !shop.receipt && !shop.receiptId && shop.spentMinor == null) return null;
   return (
-    <View style={{ ...cardEdge(scheme), marginTop: spacing.lg, backgroundColor: palette.surface }}>
+    <Card style={{ marginBottom: spacing.lg }}>
       <PhotoField
         title={tr.history.receipt}
         name={tr.history.receiptOf(shop.listName)}
@@ -90,17 +93,18 @@ function ReceiptCard({ shop, viewer }: { shop: Shop; viewer: boolean }) {
         thumb={shop.receipt}
         onChange={viewer ? undefined : (change) => void setShopReceipt(shop.id, change).catch(() => appError(tr.errors.saveFailed))}
       />
-      {viewer ? (
-        shop.spentMinor == null ? null : (
-          <Text style={[type.small, { color: palette.textSecondary, marginTop: spacing.md }]}>
-            {tr.common.joined(tr.history.total, tr.history.spent(shop.spentMinor))}
-          </Text>
-        )
-      ) : (
-        // Keyed on what is stored, so a total that arrives from sync shows.
-        <ReceiptTotal key={shop.totalMinor ?? "none"} shop={shop} />
+      {/* Outside the keyed field, which mounts again with each total and would never let the figure roll. */}
+      {viewer && shop.spentMinor == null ? null : (
+        <View style={{ marginTop: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+          <Text style={[type.label, { flex: 1, minWidth: 0, color: palette.textSecondary }]}>{tr.history.total}</Text>
+          {shop.spentMinor == null ? null : (
+            <Figure value={formatMinor(shop.spentMinor)} label={formatMinor(shop.spentMinor)} style={{ ...type.body, fontWeight: weight.semibold, color: palette.textStrong }} />
+          )}
+        </View>
       )}
-    </View>
+      {/* Keyed on what is stored, so a total that arrives from sync shows. */}
+      {viewer ? null : <ReceiptTotal key={shop.totalMinor ?? "none"} shop={shop} />}
+    </Card>
   );
 }
 
@@ -125,13 +129,12 @@ function ReceiptTotal({ shop }: { shop: Shop }) {
     }
   };
   return (
-    <View style={{ marginTop: spacing.md }}>
+    <View style={{ marginTop: spacing.xs }}>
       <PriceField
         value={total}
         onChangeText={setTotal}
         onResult={(text) => void commit(text)}
         label={tr.history.total}
-        named
         accessibilityHint={tr.history.totalHint}
         {...(shop.summedMinor == null ? { examples: tr.placeholders.shopTotal } : { placeholder: formatMinorInput(shop.summedMinor) })}
         returnKeyType="done"
@@ -145,9 +148,8 @@ function ReceiptTotal({ shop }: { shop: Shop }) {
 
 /** `onAddBack` is `null` for a viewer, who is offered nothing to press. */
 function BoughtRow({ item, added, onAddBack }: { item: ShownItem & { name: string }; added: boolean; onAddBack: (() => void) | null }) {
-  const { palette, scheme } = useTheme();
   return (
-    <View style={{ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
+    <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 0 }}>
       <ItemLabel item={item} />
       {added ? (
         // The control's own box, so the row does not move when the mark replaces it.
@@ -161,6 +163,6 @@ function BoughtRow({ item, added, onAddBack }: { item: ShownItem & { name: strin
       ) : onAddBack ? (
         <IconButton icon={Plus} label={tr.history.addBack(item.name)} tone="primary" onPress={onAddBack} />
       ) : null}
-    </View>
+    </Card>
   );
 }

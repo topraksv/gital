@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AppState, Linking, Platform, Text, View } from "react-native";
+import { AppState, Linking, Platform, Pressable, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import Check from "lucide-react-native/icons/check";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
@@ -33,14 +33,15 @@ import { tr } from "../i18n/tr";
 import { kv } from "../kit/services/kv";
 import { notifyNow, remindersAllowed } from "../kit/services/reminders";
 import { dropNotices } from "../parts/reminder-parts";
-import { useModalAccessibility } from "../kit/ui/accessibility";
-import { announce, Body, Button, cardEdge, ChoiceTile, IconButton, ProgressBar, Tile } from "./components";
-import { Actions, DialogShell } from "../kit/ui/dialog";
+import { announce, Body, Button, Card, cardEdge, IconButton, ProgressBar, Tile } from "./components";
+import { pane } from "../kit/ui/glass";
+import { useReduceTransparency } from "../kit/ui/glass-state";
 import { interactionSurface } from "../kit/ui/interaction";
-import { radioGroupKeys } from "../kit/ui/keys";
 import type { PriceSearchProps } from "./price-search";
 import { Press } from "../kit/ui/press";
-import { controlSize, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme, weight } from "./theme";
+import { Segmented } from "../kit/ui/segmented";
+import { ReadSheet } from "../kit/ui/sheets";
+import { controlSize, density, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme, weight } from "./theme";
 
 
 // ---- The pages: two hidden WebViews, a queue in front of them ----
@@ -304,7 +305,7 @@ function openLink(stored: string): void {
 // ---- The card under the wish's links ----
 
 export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
   const search = useSyncExternalStore(subscribe, () => searches.get(wishId));
   const [open, setOpen] = useState(false);
   const request = useMemo(() => searchRequest(name, links), [name, links]);
@@ -320,7 +321,7 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
   const outcome = typed ? { label: prices.showModels(models.length), empty: prices.noModels } : { label: prices.show(stores), empty: prices.none };
 
   return (
-    <View style={{ ...cardEdge(scheme), gap: spacing.sm, marginTop: spacing.lg }}>
+    <Card style={{ marginBottom: 0, gap: spacing.sm }}>
       {!search ? (
         <Start name={name} ready={request != null} onPress={start} />
       ) : !search.done ? (
@@ -355,7 +356,7 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
           onClose={() => setOpen(false)}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -395,11 +396,11 @@ interface SheetProps {
 
 /** A typed name's models, a picked model's prices while they are read, or the product's prices. */
 function PriceSheet({ wishId, search, progress, status, view, models, onAdd, onClose }: SheetProps) {
-  const titleRef = useModalAccessibility(true, "prices");
   const { request, snapshot, done, list } = search;
 
   return (
-    <DialogShell title={prices.title} message={prices.looked(request.listing.title, progress.answered)} titleRef={titleRef} onDismiss={onClose}>
+    <ReadSheet visible title={prices.title} onClose={onClose}>
+      <Body muted>{prices.looked(request.listing.title, progress.answered)}</Body>
       {list ? (
         <View style={{ alignItems: "flex-start", marginTop: spacing.md }}>
           <Button label={prices.backToModels} icon={ChevronLeft} variant="ghost" size="sm" onPress={() => backToModels(wishId, list)} />
@@ -423,10 +424,7 @@ function PriceSheet({ wishId, search, progress, status, view, models, onAdd, onC
       ) : (
         <Results key={snapshot?.startedAt} view={view} onAdd={onAdd} />
       )}
-      <Actions>
-        <Button label={tr.common.close} size="sm" onPress={onClose} />
-      </Actions>
-    </DialogShell>
+    </ReadSheet>
   );
 }
 
@@ -450,9 +448,16 @@ function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => v
           {view.savingMinor ? <Text style={[type.small, { color: palette.successText, fontWeight: weight.medium }]}>{prices.saving(view.savingMinor)}</Text> : null}
         </View>
       ) : null}
-      <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={prices.tabsLabel} style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg }}>
-        <ChoiceTile label={prices.tabs.same(view.same.length)} selected={tab === "same"} minHeight={controlSize.minimumTarget} onPress={() => setTab("same")} />
-        <ChoiceTile label={prices.tabs.similar(view.similar.length)} selected={tab === "similar"} minHeight={controlSize.minimumTarget} onPress={() => setTab("similar")} />
+      <View style={{ marginTop: spacing.lg }}>
+        <Segmented
+          label={prices.tabsLabel}
+          options={[
+            { id: "same", name: prices.tabs.same(view.same.length) },
+            { id: "similar", name: prices.tabs.similar(view.similar.length) },
+          ]}
+          chosen={tab}
+          onChoose={setTab}
+        />
       </View>
       <Body muted style={{ marginTop: spacing.md }}>
         {rows.length === 0 ? (tab === "same" ? prices.sameEmpty : prices.similarEmpty) : tab === "same" ? prices.sameHint : prices.similarHint}
@@ -480,6 +485,7 @@ function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => v
 /** One model of a typed name: what it is, how widely it sells, its cheapest price; a tap reads its prices. */
 function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void }) {
   const { palette, scheme } = useTheme();
+  const glass = pane(scheme, "card", useReduceTransparency());
   const detail = prices.modelDetail(model.stores, model.offers);
   return (
     <Press
@@ -487,7 +493,7 @@ function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void
       accessibilityLabel={tr.common.withDetail(model.title, tr.common.withDetail(detail, prices.from(formatMinor(model.priceMinor))))}
       accessibilityHint={prices.openModel}
       onPress={onPress}
-      style={(state) => ({ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
+      style={(state) => ({ ...glass, ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: glass.backgroundColor as string }) })}
     >
       <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
         <Text numberOfLines={2} style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>
@@ -514,38 +520,48 @@ function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void
  */
 function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: () => void }) {
   const { palette, scheme } = useTheme();
+  const glass = pane(scheme, "card", useReduceTransparency());
   const detail = same ? row.title : tr.common.joined(row.difference ?? undefined, row.shop);
+  // The "+" stands beside the press, not in it: a screen reader takes a button inside a link as one control and never reaches it.
+  const adds = same && !row.mine && row.take != null;
   return (
-    <Press
-      accessibilityRole="link"
-      accessibilityLabel={tr.common.withDetail(same ? row.shop : row.title, tr.common.withDetail(detail, formatMinor(row.priceMinor)))}
-      accessibilityHint={prices.open(row.shop)}
-      onPress={() => openLink(row.url)}
-      style={(state) => ({ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
-    >
-      {same ? <Tile id={row.shop} name={row.shop} size={listCard.tile} /> : null}
-      <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
-        <Text numberOfLines={same ? 1 : 2} style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>
-          {same ? row.shop : row.title}
-        </Text>
-        <Text numberOfLines={2} style={[type.small, { color: palette.textSecondary }]}>
-          {detail}
-        </Text>
-      </View>
-      <View style={{ alignItems: "flex-end", gap: offset.tight }}>
-        <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(row.priceMinor)}</Text>
-        {row.freeShipping ? <Text style={[type.small, { color: palette.successText }]}>{prices.freeShipping}</Text> : null}
-        {row.mine ? <Text style={[type.small, { color: palette.accentText, fontWeight: weight.medium }]}>{prices.mine}</Text> : null}
-      </View>
-      <View style={{ width: controlSize.minimumTarget, alignItems: "center" }}>
-        {same && row.mine ? (
-          <Check accessible={false} size={iconSize.control} color={palette.accentText} strokeWidth={iconStroke.regular} />
-        ) : same && row.take ? (
-          <IconButton icon={Plus} label={prices.add(row.shop)} tone="primary" onPress={onAdd} />
-        ) : (
-          <ExternalLink accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+    <View style={{ ...glass, ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", overflow: "hidden" }}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={tr.common.withDetail(same ? row.shop : row.title, tr.common.withDetail(detail, formatMinor(row.priceMinor)))}
+        accessibilityHint={prices.open(row.shop)}
+        onPress={() => openLink(row.url)}
+        style={(state) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: spacing.md, padding: density.list.cardPadding, ...interactionSurface(palette, state) })}
+      >
+        {same ? <Tile id={row.shop} name={row.shop} size={listCard.tile} /> : null}
+        <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
+          <Text numberOfLines={same ? 1 : 2} style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>
+            {same ? row.shop : row.title}
+          </Text>
+          <Text numberOfLines={2} style={[type.small, { color: palette.textSecondary }]}>
+            {detail}
+          </Text>
+        </View>
+        <View style={{ alignItems: "flex-end", gap: offset.tight }}>
+          <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(row.priceMinor)}</Text>
+          {row.freeShipping ? <Text style={[type.small, { color: palette.successText }]}>{prices.freeShipping}</Text> : null}
+          {row.mine ? <Text style={[type.small, { color: palette.accentText, fontWeight: weight.medium }]}>{prices.mine}</Text> : null}
+        </View>
+        {adds ? null : (
+          <View style={{ width: controlSize.minimumTarget, alignItems: "center" }}>
+            {same && row.mine ? (
+              <Check accessible={false} size={iconSize.control} color={palette.accentText} strokeWidth={iconStroke.regular} />
+            ) : (
+              <ExternalLink accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
+            )}
+          </View>
         )}
-      </View>
-    </Press>
+      </Pressable>
+      {adds ? (
+        <View style={{ paddingRight: density.list.cardPadding }}>
+          <IconButton icon={Plus} label={prices.add(row.shop)} tone="primary" onPress={onAdd} />
+        </View>
+      ) : null}
+    </View>
   );
 }

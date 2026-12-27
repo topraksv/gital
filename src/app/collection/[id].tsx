@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { Text, View, type TextInputInstance } from "react-native";
+import { Text, View, type TextInputInstance, type ViewInstance } from "react-native";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import ArrowUpDown from "lucide-react-native/icons/arrow-up-down";
 import Check from "lucide-react-native/icons/check";
@@ -13,7 +13,8 @@ import { addWish, deleteWishes, restoreWish, saveWish, toggleWishBought, type Co
 import { LINK_MAX, WISH_ORDERS, leadOf, shopOf, sortWishes, type Wish, type WishOrder } from "../../domain/wishes";
 import { formatMinor } from "../../domain/money";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, Body, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile, cardEdge } from "../../ui/components";
+import { ArrivalScope, Body, Card, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile } from "../../ui/components";
+import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
@@ -21,8 +22,8 @@ import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, emptyHintFor, useShare } from "../../ui/members-sheet";
 import { RowMotion } from "../../kit/ui/layout-motion";
+import { bornHere, type Birthplace } from "../../kit/ui/row-birth";
 import { RowSwipe } from "../../kit/ui/row-swipe";
-import { useCountUp } from "../../ui/figure-motion";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
 import { density, itemRow, motion, offset, spacing, type, useTheme, weight } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";
@@ -44,6 +45,7 @@ export default function CollectionScreen() {
   const [order, setOrder] = useState<WishOrder>("wanted");
   const shown = sortWishes(wishes.data, order);
   const selection = useSelection(shown);
+  const plus = useRef<ViewInstance>(null);
   const collection = leaving ?? collections.data.find((candidate) => candidate.id === id);
   // Never for a viewer, whose write the server refuses; so not before the members are read.
   const reads = members.updatedAt != null && !viewer;
@@ -84,26 +86,26 @@ export default function CollectionScreen() {
     const right = { icon: wish.boughtAt != null ? Undo2 : Check, tone: "secondary" as const, label: (wish.boughtAt != null ? tr.wishes.markNotBought : tr.wishes.markBought)(wish.name), run: () => void toggle(wish) };
     const left = { icon: Trash, tone: "destructive" as const, label: tr.wishes.deleteWish(wish.name), run: () => void removeWish(wish) };
     return (
-      <RowMotion key={wish.id}>
-        <SlideUp distance={motion.travel.bar}>
-          {viewer ? (
+      <RowMotion key={wish.id} bornFrom={viewer ? undefined : plus}>
+        {viewer ? (
+          <SlideUp distance={motion.travel.bar}>
             <WishRow wish={wish} onOpen={() => setEditing(wish)} onToggle={() => undefined} readOnly />
-          ) : (
-            <RowSwipe {...(selection.active ? {} : { right, left })}>
-              <WishRow
-                wish={wish}
-                onOpen={() => (selection.active ? selection.toggle(wish.id) : setEditing(wish))}
-                onLongPress={() => selection.begin(wish.id)}
-                selected={selection.active ? selection.has(wish.id) : undefined}
-                onToggle={() => {
-                  if (selection.active) return selection.toggle(wish.id);
-                  selectionTap();
-                  void toggle(wish);
-                }}
-              />
-            </RowSwipe>
-          )}
-        </SlideUp>
+          </SlideUp>
+        ) : (
+          <RowSwipe {...(selection.active ? {} : { right, left })}>
+            <WishRow
+              wish={wish}
+              onOpen={() => (selection.active ? selection.toggle(wish.id) : setEditing(wish))}
+              onLongPress={() => selection.begin(wish.id)}
+              selected={selection.active ? selection.has(wish.id) : undefined}
+              onToggle={() => {
+                if (selection.active) return selection.toggle(wish.id);
+                selectionTap();
+                void toggle(wish);
+              }}
+            />
+          </RowSwipe>
+        )}
       </RowMotion>
     );
   };
@@ -133,8 +135,8 @@ export default function CollectionScreen() {
         <ReadFailed queries={queries} />
       ) : collection && queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
-          <EditorsOnly viewer={viewer} fallback={<Body muted style={{ marginBottom: spacing.lg }}>{tr.sharing.viewOnly}</Body>}>
-            <AddWish listId={collection.id} open={open} />
+          <EditorsOnly viewer={viewer} fallback={<Card style={{ marginBottom: spacing.lg }}><Body muted>{tr.sharing.viewOnly}</Body></Card>}>
+            <AddWish listId={collection.id} open={open} plus={plus} />
           </EditorsOnly>
           {collection.openTotalMinor == null ? null : <OpenTotal totalMinor={collection.openTotalMinor} />}
           {wishes.data.length === 0 ? (
@@ -202,13 +204,14 @@ function CollectionActions({
   if (!collection || !roleKnown) return null;
   return (
     <>
-      <IconButton
-        icon={ArrowUpDown}
-        text={tr.wishes.orders[order]}
-        label={tr.wishes.orderLabel(tr.wishes.orders[order])}
-        disabled={!canOrder}
-        onPress={() => onOrder(WISH_ORDERS[(WISH_ORDERS.indexOf(order) + 1) % WISH_ORDERS.length]!)}
-      />
+      {canOrder ? (
+        <IconButton
+          icon={ArrowUpDown}
+          text={tr.wishes.orders[order]}
+          label={tr.wishes.orderLabel(tr.wishes.orders[order])}
+          onPress={() => onOrder(WISH_ORDERS[(WISH_ORDERS.indexOf(order) + 1) % WISH_ORDERS.length]!)}
+        />
+      ) : null}
       <PeopleActions list={collection} userId={userId} role={role} back="/wishes" deleteLabel={tr.wishes.delete(collection.name)} onDelete={() => onRemove(collection)}>
         <EditorsOnly viewer={viewer}>
           <EditLook list={collection} label={tr.wishes.edit(collection.name)} />
@@ -218,20 +221,25 @@ function CollectionActions({
   );
 }
 
-/** What the open wishes come to, counting across each change. */
+/** What the open wishes come to. */
 function OpenTotal({ totalMinor }: { totalMinor: number }) {
   const { palette } = useTheme();
-  const shown = useCountUp(totalMinor);
-  return <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.md }]}>{tr.wishes.openTotal(shown)}</Text>;
+  return (
+    <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <Text style={[type.small, { flex: 1, minWidth: 0, color: palette.textSecondary }]}>{tr.wishes.openTotal}</Text>
+      <Figure value={formatMinor(totalMinor)} label={formatMinor(totalMinor)} style={{ ...type.body, fontWeight: weight.semibold, color: palette.textStrong }} />
+    </Card>
+  );
 }
 
 /** A name or a pasted link; a link becomes a wish named after its shop (SPEC 7.1). */
-function AddWish({ listId, open }: { listId: string; open: readonly { name: string }[] }) {
+function AddWish({ listId, open, plus }: { listId: string; open: readonly { name: string }[]; plus: Birthplace }) {
   const [text, setText] = useState("");
   const field = useRef<TextInputInstance>(null);
   const add = async (typed = text) => {
     if (typed.trim() === "") return;
     setText("");
+    bornHere(plus);
     try {
       readLinkPages(await addWish(listId, typed));
       selectionTap();
@@ -252,7 +260,9 @@ function AddWish({ listId, open }: { listId: string; open: readonly { name: stri
         examples={tr.placeholders.wishAdd}
         maxLength={LINK_MAX}
       >
-        <IconButton icon={Plus} label={tr.wishes.add} tone="primary" field onPress={() => void add()} />
+        <View ref={plus} collapsable={false}>
+          <IconButton icon={Plus} label={tr.wishes.add} tone="primary" field onPress={() => void add()} />
+        </View>
       </QuickAddRow>
       {text ? (
         <WishSuggestions
@@ -297,12 +307,12 @@ function WishRow({
   selected?: boolean;
   readOnly?: boolean;
 }) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
   const done = wish.boughtAt != null;
   const parts = detailOf(wish);
   if (useReadingWish(wish.id)) parts.push({ text: tr.wishes.reading });
   return (
-    <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", backgroundColor: palette.surface, overflow: "hidden" }}>
+    <Card bleed style={{ flexDirection: "row", marginBottom: 0 }}>
       <RowOpen label={tr.common.withDetail(wish.name, parts.map((part) => part.text).join(", "))} hint={readOnly ? tr.wishes.viewWishHint : tr.wishes.openWishHint} onPress={onOpen} onLongPress={onLongPress} selected={selected}>
         <Tile id={wish.id} name={wish.name} photo={wish.photo} size={itemRow.tile} />
         <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
@@ -333,6 +343,6 @@ function WishRow({
         onToggle={onToggle}
         disabled={readOnly}
       />
-    </View>
+    </Card>
   );
 }

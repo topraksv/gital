@@ -1,26 +1,25 @@
 /**
  * The price field and the quantity that open the calculator (`docs/SPEC.md` 4.4). The pad
- * is `./calculator-sheet`, its own chunk on the web, so the entry carries
+ * is the kit's, its own chunk on the web, so the entry carries
  * neither it nor its arithmetic. `React.lazy` was rejected: it keeps a failed
  * load for the session, and offline, before the worker has the chunk, the
  * load fails.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps, type ViewInstance, type ViewStyle } from "react-native";
 import CalculatorIcon from "lucide-react-native/icons/calculator";
 
-import { formatQuantity, type Quantity, type Unit } from "../domain/items";
-import { formatMinorInput, formatPriceInput } from "../domain/money";
+import { formatQuantity, quantityMilliOf, type Quantity, type Unit } from "../domain/items";
+import { formatMinor, formatMinorInput, formatPriceInput, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { FieldError, FieldLabel, TextField, fieldAccessoryStyle } from "./components";
 import { appError } from "../kit/ui/dialog";
 import { interactionSurface } from "../kit/ui/interaction";
-import { Press } from "../kit/ui/press";
 import { controlSize, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme, weight } from "./theme";
 
-type Sheet = typeof import("./calculator-sheet").default;
-const loadSheet = () => import("./calculator-sheet").then((module) => module.default);
+type Pad = typeof import("../kit/ui/calculator-pad").default;
+const loadPad = () => import("../kit/ui/calculator-pad").then((module) => module.default);
 
 /**
  * A field that takes a price in kuruş, typed the Turkish way or worked out on
@@ -49,7 +48,7 @@ export function PriceField({
   style?: StyleProp<ViewStyle>;
 }) {
   const { palette } = useTheme();
-  const [open, sheet] = useCalculator(undefined, (minor) => {
+  const [toggle, pad, mark] = useCalculator(undefined, (minor) => {
     const text = formatMinorInput(minor);
     onChangeText(text);
     onResult?.(text);
@@ -71,16 +70,19 @@ export function PriceField({
             padding, its box the whole 44-point column so the web has a target
             `hitSlop` would not give it. */}
         <Pressable
+          ref={mark}
           accessibilityRole="button"
           accessibilityLabel={tr.calc.open(label)}
-          onPress={open}
+          aria-expanded={pad != null}
+          accessibilityState={{ expanded: pad != null }}
+          onPress={toggle}
           style={(state) => fieldAccessoryStyle(palette, state)}
         >
           <CalculatorIcon accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
         </Pressable>
       </View>
       {error ? <FieldError text={error} /> : null}
-      {sheet}
+      {pad}
     </View>
   );
 }
@@ -88,14 +90,17 @@ export function PriceField({
 /**
  * A quantity that opens the calculator, drawn as a field's own face so the
  * number reads as something to edit, as tall as the − and + faces beside it
- * inside the same target.
+ * inside the same target. A plain Pressable: focus goes back to it by its ref, which `Press` does not take.
  */
-export function QuantityFace({ quantity, quiet = false, onPress }: { quantity: Quantity; quiet?: boolean; onPress: () => void }) {
+export function QuantityFace({ ref, quantity, quiet = false, open, onPress }: { ref: RefObject<ViewInstance | null>; quantity: Quantity; quiet?: boolean; open: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (
-    <Press
+    <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={tr.calc.open(`${tr.items.quantity} ${formatQuantity(quantity)}`)}
+      aria-expanded={open}
+      accessibilityState={{ expanded: open }}
       onPress={onPress}
       style={{ minWidth: itemPanel.quantityWidth, minHeight: controlSize.minimumTarget, justifyContent: "center" }}
     >
@@ -106,7 +111,7 @@ export function QuantityFace({ quantity, quiet = false, onPress }: { quantity: Q
             paddingHorizontal: spacing.sm,
             justifyContent: "center",
             borderWidth: StyleSheet.hairlineWidth,
-            borderColor: palette.border,
+            borderColor: palette.controlBorder,
             borderRadius: radius.sm,
             ...interactionSurface(palette, state, { base: palette.surfaceAlt }),
           }}
@@ -119,35 +124,64 @@ export function QuantityFace({ quantity, quiet = false, onPress }: { quantity: Q
           </Text>
         </View>
       )}
-    </Press>
+    </Pressable>
   );
 }
 
 /**
- * What opens the calculator and the sheet it opens, for a price or, given a
- * `unit`, a quantity in thousandths of it; the result is handed to `onResult`.
+ * The calculator of a price or, given a `unit`, of a quantity in thousandths of it: what opens and closes it, the
+ * pad to draw under its field while it is open, and the ref of the control that opened it, which takes focus back.
  */
-export function useCalculator(unit: Unit | undefined, onResult: (value: number) => void): [open: () => void, sheet: ReactNode] {
-  const [Sheet, setSheet] = useState<Sheet | null>(null);
+export function useCalculator(unit: Unit | undefined, onResult: (value: number) => void): [toggle: () => void, pad: ReactNode, mark: RefObject<ViewInstance | null>] {
+  const [Pad, setPad] = useState<Pad | null>(null);
+  const mark = useRef<ViewInstance>(null);
   // Fetched while the field is on screen, so the worker has the chunk before
   // the first offline start rather than only after the first calculation.
-  useEffect(() => void loadSheet().catch(() => {}), []);
-  const open = () => {
+  useEffect(() => void loadPad().catch(() => {}), []);
+  const close = () => {
+    setPad(null);
+    if (!mark.current) return;
+    if (Platform.OS === "web") (mark.current as unknown as HTMLElement).focus();
+    else AccessibilityInfo.sendAccessibilityEvent(mark.current, "focus");
+  };
+  const toggle = () => {
+    if (Pad) return close();
     Keyboard.dismiss();
-    loadSheet().then(
-      (loaded) => setSheet(() => loaded),
+    loadPad().then(
+      (loaded) => setPad(() => loaded),
       () => void appError(tr.errors.openFailed),
     );
   };
-  const sheet = Sheet ? (
-    <Sheet
-      unit={unit}
-      onClose={() => setSheet(null)}
-      onResult={(value) => {
-        onResult(value);
-        setSheet(null);
-      }}
-    />
+  useEscape(Pad != null, mark, close);
+  const pad = Pad ? (
+    <View style={{ marginTop: spacing.sm }}>
+      <Pad
+        toValue={unit ? quantityMilliOf : minorOf}
+        show={(value) => (unit ? formatQuantity({ quantityMilli: value, unit }) : formatMinor(value))}
+        unusable={unit ? tr.calc.notQuantity : tr.calc.unusable}
+        onResult={(value) => {
+          onResult(value);
+          close();
+        }}
+      />
+    </View>
   ) : null;
-  return [open, sheet];
+  return [toggle, pad, mark];
+}
+
+/** Escape closes the pad and not the sheet around it, which react-native-web closes on the document's keyup: as the kit's date field does. */
+function useEscape(open: boolean, within: RefObject<ViewInstance | null>, onEscape: () => void): void {
+  const escaped = useEffectEvent(onEscape);
+  useEffect(() => {
+    if (!open || Platform.OS !== "web") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const top = Array.from(document.querySelectorAll('[aria-modal="true"]')).at(-1);
+      if (top && !top.contains(within.current as unknown as Node)) return;
+      event.stopImmediatePropagation();
+      escaped();
+    };
+    window.addEventListener("keyup", onKey, true);
+    return () => window.removeEventListener("keyup", onKey, true);
+  }, [open, within]);
 }

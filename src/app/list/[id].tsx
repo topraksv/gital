@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View, type TextInputInstance } from "react-native";
+import { Animated, ScrollView, StyleSheet, Text, View, type TextInputInstance, type ViewInstance } from "react-native";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import CheckCheck from "lucide-react-native/icons/check-check";
@@ -22,14 +22,15 @@ import { readPantry } from "../../data/pantry";
 import { finishShop, reopenShop } from "../../data/shops";
 import { catalogueNamed, knowsProduct, listSections, nearMiss, type CatalogueProduct } from "../../domain/catalogue";
 import { ENTRY_MAX, LIST_TEXT_MAX, formatList, parseEntry, parseList, type Entry } from "../../domain/items";
-import { spentOn } from "../../domain/money";
+import { formatMinor, spentOn } from "../../domain/money";
 import { atHome } from "../../domain/pantry";
 import { restockDue, type Purchase } from "../../domain/restock";
 import { tr } from "../../i18n/tr";
 import { lookUpBarcode, type ScannedProduct } from "../../services/barcode";
 import { canScan, launchScanner, onScanned } from "../../kit/services/barcode-scan";
 import { shareText } from "../../kit/services/share";
-import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, cardEdge, SortToggle, headed } from "../../ui/components";
+import { AisleHeader, ArrivalScope, Body, Button, Card, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, SortToggle, headed } from "../../ui/components";
+import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { appError, appPrompt } from "../../kit/ui/dialog";
 import { selectionTap, successNotice } from "../../kit/ui/haptics";
@@ -39,11 +40,12 @@ import { CarrySheet, ItemSheet, type ItemDestination } from "../../ui/item-sheet
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
 import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
-import { EditorsOnly, PeopleActions, ShoppersNote, emptyHintFor, useShare } from "../../ui/members-sheet";
+import { EditorsOnly, PeopleActions, emptyHintFor, useShare, useShoppingNow } from "../../ui/members-sheet";
 import { RowMotion } from "../../kit/ui/layout-motion";
+import { bornHere, type Birthplace } from "../../kit/ui/row-birth";
 import { RowSwipe } from "../../kit/ui/row-swipe";
-import { useCountUp, useValueFlash } from "../../ui/figure-motion";
-import { density, motion, spacing, themeShadow, type, useTheme } from "../../ui/theme";
+import { useValueFlash } from "../../ui/figure-motion";
+import { density, motion, spacing, type, useTheme } from "../../ui/theme";
 import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { showNotice, showUndo } from "../../kit/ui/undo";
@@ -66,6 +68,7 @@ export default function ListScreen() {
   const [editing, setEditing] = useState<Item | null>(null);
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const plus = useRef<ViewInstance>(null);
   const list = leaving ?? lists.data.find((candidate) => candidate.id === id);
   const open = items.data.filter((item) => item.checkedAt == null);
   const basket = items.data.filter((item) => item.checkedAt != null);
@@ -147,28 +150,28 @@ export default function ListScreen() {
     const right = { icon: checked ? Undo2 : Check, tone: "secondary" as const, label: (checked ? tr.items.fromBasket : tr.items.toBasket)(item.name), run: () => void toggle(item) };
     const left = { icon: Trash, tone: "destructive" as const, label: tr.items.delete(item.name), run: () => void removeItem(item) };
     return (
-    <RowMotion key={item.id}>
-      <SlideUp distance={motion.travel.bar}>
-        {viewer ? (
+    <RowMotion key={item.id} bornFrom={viewer ? undefined : plus}>
+      {viewer ? (
+        <SlideUp distance={motion.travel.bar}>
           <ItemRow item={item} people={rowPeople(item, members.data, userId)} onOpen={() => undefined} onToggle={() => undefined} readOnly />
-        ) : (
-          <RowSwipe {...(selection.active ? {} : { right, left })}>
-            <ItemRow
-              item={ticking.shown(item)}
-              people={rowPeople(item, members.data, userId)}
-              onOpen={() => (selection.active ? selection.toggle(item.id) : setEditing(item))}
-              // Choosing and sorting exclude each other, as on Kiler: the grips draw no circle.
-              onLongPress={sorting ? undefined : () => selection.begin(item.id)}
-              selected={selection.active ? selection.has(item.id) : undefined}
-              onToggle={() => {
-                if (selection.active) return selection.toggle(item.id);
-                selectionTap();
-                void toggle(item);
-              }}
-            />
-          </RowSwipe>
-        )}
-      </SlideUp>
+        </SlideUp>
+      ) : (
+        <RowSwipe {...(selection.active ? {} : { right, left })}>
+          <ItemRow
+            item={ticking.shown(item)}
+            people={rowPeople(item, members.data, userId)}
+            onOpen={() => (selection.active ? selection.toggle(item.id) : setEditing(item))}
+            // Choosing and sorting exclude each other, as on Kiler: the grips draw no circle.
+            onLongPress={sorting ? undefined : () => selection.begin(item.id)}
+            selected={selection.active ? selection.has(item.id) : undefined}
+            onToggle={() => {
+              if (selection.active) return selection.toggle(item.id);
+              selectionTap();
+              void toggle(item);
+            }}
+          />
+        </RowSwipe>
+      )}
     </RowMotion>
     );
   };
@@ -202,9 +205,9 @@ export default function ListScreen() {
         <ReadFailed queries={queries} />
       ) : list && queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
-          <ShoppersNote listId={list.id} />
-          <EditorsOnly viewer={viewer} fallback={<Body muted style={{ marginBottom: spacing.lg }}>{tr.sharing.viewOnly}</Body>}>
-            <QuickAdd listId={list.id} items={items.data} purchases={purchases.data} onRemove={removeItem} />
+          <ListNotice listId={list.id} viewer={viewer} />
+          <EditorsOnly viewer={viewer}>
+            <QuickAdd plus={plus} listId={list.id} items={items.data} purchases={purchases.data} onRemove={removeItem} />
           </EditorsOnly>
           {/* The card stays in the one keyed array when the finish empties the list, so a last row deleted under it never mounts it again. */}
           {items.data.length === 0 && !finishing.card ? (
@@ -223,7 +226,7 @@ export default function ListScreen() {
                           sections={headed(sections)}
                           gripLabel={(item) => tr.items.reorder(item.name)}
                           reorder={(ids) => reorderItems(list.id, ids)}
-                          renderRow={(item, grip, handle) => <ItemRow item={item} onOpen={() => setEditing(item)} onToggle={() => undefined} lifted={handle.lifted} trailing={grip} />}
+                          renderRow={(item, grip) => <ItemRow item={item} onOpen={() => setEditing(item)} onToggle={() => undefined} trailing={grip} />}
                           onDragging={setDragging}
                         />,
                       ]
@@ -311,7 +314,9 @@ function ListActions({
 }) {
   if (!list || !roleKnown) return null;
   return (
-    <>
+    // No gap: six 44-point targets and the back mark take 298 of a 360-point phone's 328, and "Bitti" while sorting 25 more.
+    // The chips drawn inside the targets still stand 8 apart.
+    <View style={{ flexDirection: "row" }}>
       <EditorsOnly viewer={viewer}>
         <SortToggle sorting={sorting} canSort={canSort} onChange={onSorting} />
         <IconButton icon={ClipboardPaste} label={tr.items.paste(list.name)} onPress={() => onPaste(list)} />
@@ -322,7 +327,19 @@ function ListActions({
           <EditLook list={list} label={tr.lists.edit(list.name)} />
         </EditorsOnly>
       </PeopleActions>
-    </>
+    </View>
+  );
+}
+
+/** What the list says of itself, in one place: who is at the shop with it now, and that this person only reads it. */
+function ListNotice({ listId, viewer }: { listId: string; viewer: boolean }) {
+  const here = useShoppingNow().filter((shopper) => shopper.listId === listId);
+  if (here.length === 0 && !viewer) return null;
+  return (
+    <Card style={{ gap: spacing.xs, marginBottom: spacing.lg }}>
+      {here.length > 0 ? <Body muted>{tr.sharing.shopping(here.map((shopper) => shopper.name))}</Body> : null}
+      {viewer ? <Body muted>{tr.sharing.viewOnly}</Body> : null}
+    </Card>
   );
 }
 
@@ -420,11 +437,13 @@ function useFinish(listId: string, open: readonly Item[], basket: readonly Item[
  * next can be typed while the last is still being written.
  */
 function QuickAdd({
+  plus,
   listId,
   items,
   purchases,
   onRemove,
 }: {
+  plus: Birthplace;
   listId: string;
   items: readonly Item[];
   purchases: readonly Purchase[];
@@ -454,6 +473,7 @@ function QuickAdd({
     }
     held.current = null;
     setAsking(null);
+    bornHere(plus);
     try {
       const { unchanged } = await addEntries(listId, entries);
       if (unchanged.length === entries.length) return showNotice(tr.items.alreadyListed(unchanged));
@@ -489,28 +509,36 @@ function QuickAdd({
 
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-      <QuickAddRow
-        ref={field}
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={() => add(parseEntry(text, knowsProduct([...items, ...purchases])))}
-        accessibilityLabel={tr.items.addLabel}
-        examples={tr.placeholders.itemAdd}
-        maxLength={ENTRY_MAX}
-      >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
         {canScan ? <ScanButton listId={listId} /> : null}
-        <IconButton icon={LayoutGrid} label={tr.catalogue.open} field onPress={() => setBrowsing(true)} />
-        <IconButton icon={Plus} label={tr.items.add} tone="primary" field onPress={() => add(parseEntry(text, knowsProduct([...items, ...purchases])))} />
-      </QuickAddRow>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <QuickAddRow
+            ref={field}
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => add(parseEntry(text, knowsProduct([...items, ...purchases])))}
+            accessibilityLabel={tr.items.addLabel}
+            examples={tr.placeholders.itemAdd}
+            maxLength={ENTRY_MAX}
+          >
+            <IconButton icon={LayoutGrid} label={tr.catalogue.open} field onPress={() => setBrowsing(true)} />
+            <View ref={plus} collapsable={false}>
+              <IconButton icon={Plus} label={tr.items.add} tone="primary" field onPress={() => add(parseEntry(text, knowsProduct([...items, ...purchases])))} />
+            </View>
+          </QuickAddRow>
+        </View>
+      </View>
       {asking ? (
         <SlideUp distance={motion.travel.rise}>
-          <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
-            <Text style={[type.small, { color: palette.textSecondary }]}>{tr.catalogue.didYouMean(asking.product.name)}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-              <Button label={asking.product.name} size="sm" onPress={() => answer(true)} />
-              <Button label={tr.catalogue.keep(asking.entries[asking.at]!.name)} variant="ghost" size="sm" onPress={() => answer(false)} />
+          <Card style={{ marginBottom: 0 }}>
+            <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
+              <Text style={[type.small, { color: palette.textSecondary }]}>{tr.catalogue.didYouMean(asking.product.name)}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                <Button label={asking.product.name} size="sm" onPress={() => answer(true)} />
+                <Button label={tr.catalogue.keep(asking.entries[asking.at]!.name)} variant="ghost" size="sm" onPress={() => answer(false)} />
+              </View>
             </View>
-          </View>
+          </Card>
         </SlideUp>
       ) : null}
       {browsing ? (
@@ -642,7 +670,6 @@ function ItemRow({
   trailing,
   onLongPress,
   selected,
-  lifted = false,
   readOnly = false,
   people,
 }: {
@@ -656,37 +683,27 @@ function ItemRow({
   onLongPress?: () => void;
   /** Defined while a selection is under way: whether this row is in it. */
   selected?: boolean;
-  lifted?: boolean;
   readOnly?: boolean;
 }) {
-  const { palette, scheme } = useTheme();
+  const { palette } = useTheme();
   const checked = item.checkedAt != null;
   // What an entry can merge into a row; a tick moves the row, which says enough.
   const flash = useValueFlash(`${item.quantityMilli}|${item.unit}|${item.note}|${item.urgent}`);
   const shown = people ? { ...item, fresh: people.fresh, people: tr.sharing.by(people.added, people.checked) } : item;
   return (
-    <View
-      style={{
-        ...cardEdge(scheme),
-        ...(lifted && themeShadow.overlay(palette)),
-        padding: 0,
-        flexDirection: "row",
-        backgroundColor: palette.surface,
-        overflow: lifted ? "visible" : "hidden",
-      }}
-    >
+    <Card bleed style={{ flexDirection: "row", marginBottom: 0 }}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: palette.primarySoft, opacity: flash }]} />
       <RowOpen label={tr.common.withDetail(item.name, itemDetail(shown))} hint={tr.items.openHint} onPress={onOpen} onLongPress={onLongPress} selected={selected} disabled={readOnly}>
         <ItemLabel item={shown} struck={checked} />
       </RowOpen>
       {trailing ?? <RowTick checked={checked} selected={selected} label={item.name} onToggle={onToggle} disabled={readOnly} />}
-    </View>
+    </Card>
   );
 }
 
-/** The basket's header, its subtotal counting across each price typed. */
+/** The basket's header, with what its priced items come to on the name's own line. */
 function BasketHeader({ spentMinor }: { spentMinor: number | null }) {
-  const shown = useCountUp(spentMinor ?? 0);
-  return <SectionHeader>{tr.items.basket(spentMinor == null ? null : shown)}</SectionHeader>;
+  const { palette } = useTheme();
+  const figure = spentMinor == null ? null : <Figure value={formatMinor(spentMinor)} label={tr.items.basket(spentMinor)} style={{ ...type.sectionTitle, color: palette.textStrong }} />;
+  return <SectionHeader trailing={figure}>{tr.items.basket(null)}</SectionHeader>;
 }
-
