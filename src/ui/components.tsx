@@ -1,23 +1,21 @@
 /** The primitives every screen is built from: screens, cards, fields, rows, tiles, buttons and notices. */
 
-import { type ComponentProps, createContext, Fragment, type ReactNode, useContext, useEffect, useState } from "react";
-import type { LucideIcon } from "lucide-react-native";
-import { alpha, circle, controlSize, density, font, iconSize, iconStroke, illustrationShare, itemRow, LIST_HUES, listCard, motion, offset, radius, spacing, strike, tileRadius, type, useTheme } from "./theme";
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { Press } from "../kit/ui/press";
-import { tr } from "../i18n/tr";
-import { interactionBleed, interactionSurface } from "../kit/ui/interaction";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Animated, Easing, Image, Platform, Text, View } from "react-native";
+import ArrowUpDown from "lucide-react-native/icons/arrow-up-down";
+import Check from "lucide-react-native/icons/check";
+
+import { type Aisle, pictureOf, type ProductPicture, type Section } from "../domain/catalogue";
+import { foldName, formatQuantity, type ItemChange } from "../domain/items";
 import type { ListColor, ListIcon } from "../domain/lists";
-import { type Aisle, pictureOf, type ProductPicture } from "../domain/catalogue";
+import { formatMinor } from "../domain/money";
+import { tr } from "../i18n/tr";
 import { initialOf, tileTone } from "../kit/domain/names";
+import { IconButton, ScopePainted, SectionHeader } from "../kit/ui/components";
+import { useReducedMotion } from "../kit/ui/motion";
 import { LIST_PICTURES } from "./list-look";
 import { PRODUCT_IMAGES } from "./product-pictures";
-import { foldName, formatQuantity, type ItemChange } from "../domain/items";
-import { formatMinor } from "../domain/money";
-import { useReducedMotion } from "../kit/ui/motion";
-import { webKeys } from "../kit/ui/keys";
-import { CheckMark, ScopePainted, SectionHeader, TextField, Toggle, cardEdge } from "../kit/ui/components";
+import { circle, illustrationShare, itemRow, LIST_HUES, motion, offset, strike, tileRadius, type, useTheme, weight } from "./theme";
 
 export * from "../kit/ui/components";
 
@@ -36,110 +34,6 @@ export function ArrivalScope({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(frame);
   }, []);
   return <ScopePainted.Provider value={painted}>{children}</ScopePainted.Provider>;
-}
-
-/** A card heading: its mark in a soft square, a name, and a line on what the card does, over the card's own controls. */
-export function PanelHeader({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description?: string }) {
-  const { palette } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginBottom: spacing.md }}>
-      <View
-        accessible={false}
-        style={{
-          width: PANEL_MARK,
-          height: PANEL_MARK,
-          borderRadius: radius.sm,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: palette.primarySoft,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: palette.primary + alpha.edge,
-        }}
-      >
-        <Icon accessible={false} size={iconSize.control} color={palette.accentText} strokeWidth={iconStroke.regular} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" aria-level={2} style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}>
-          {title}
-        </Text>
-        {description ? <Text style={[type.small, { color: palette.textSecondary, marginTop: offset.tight }]}>{description}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
-/** The mark beside a card's heading. */
-const PANEL_MARK = controlSize.compact;
-
-/**
- * A settings row: a mark, a name, one line under it, and what it does at the trailing edge — a chevron to open, a switch, a button.
- * Inside a `rows` card the pressed fill bleeds to the card's sides.
- */
-export function ListRow({
-  icon: Icon,
-  iconColor,
-  title,
-  subtitle,
-  right,
-  chevron = false,
-  onPress,
-}: {
-  icon?: LucideIcon;
-  iconColor?: string;
-  title: string;
-  subtitle?: string;
-  right?: ReactNode;
-  chevron?: boolean;
-  onPress?: () => void;
-}) {
-  const { palette } = useTheme();
-  // A row that opens something holds its own control beside it, not inside:
-  // inside, a screen reader reads the row as one button and never reaches it,
-  // and the web nests a button in a button.
-  const beside = onPress != null && right != null;
-  const content = (
-    <View style={{ paddingVertical: spacing.md - 2 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-        {Icon ? <Icon accessible={false} size={iconSize.control} color={iconColor ?? palette.accentText} strokeWidth={iconStroke.regular} /> : null}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[type.body, { color: palette.text, fontFamily: font.medium }]}>{title}</Text>
-          {subtitle ? <Text style={[type.small, { color: palette.textSecondary, marginTop: offset.hair }]}>{subtitle}</Text> : null}
-        </View>
-        {beside ? null : right}
-        {chevron ? <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} /> : null}
-      </View>
-    </View>
-  );
-  if (!onPress) return content;
-  const row = (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={tr.common.withDetail(title, subtitle ?? "")}
-      onPress={onPress}
-      style={(state) => ({ ...interactionBleed(), borderRadius: radius.sm, ...interactionSurface(palette, state) })}
-    >
-      {content}
-    </Press>
-  );
-  if (!beside) return row;
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-      <View style={{ flex: 1, minWidth: 0 }}>{row}</View>
-      {right}
-    </View>
-  );
-}
-
-/** A switch in a settings row: the row names it, the switch is the control. */
-export function ToggleRow({ icon, title, subtitle, value, onValueChange, disabled }: {
-  icon?: LucideIcon;
-  title: string;
-  subtitle?: string;
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  disabled?: boolean;
-}) {
-  return <ListRow icon={icon} title={title} subtitle={subtitle} right={<Toggle label={title} value={value} onValueChange={onValueChange} disabled={disabled} />} />;
 }
 
 /** How a tile is dressed: a list's own colour and picture, when it has them (SPEC 1.8). */
@@ -250,7 +144,7 @@ export function ItemLabel({ item, struck = false }: { item: ShownItem; struck?: 
             {parts.map((part, at) => (
               <Fragment key={at}>
                 {at > 0 ? tr.common.separator : null}
-                {part.tone ? <Text style={{ fontFamily: font.semibold, color: palette[part.tone] }}>{part.text}</Text> : part.text}
+                {part.tone ? <Text style={{ fontWeight: weight.semibold, color: palette[part.tone] }}>{part.text}</Text> : part.text}
               </Fragment>
             ))}
           </Text>
@@ -288,7 +182,7 @@ function ItemName({ name, struck, checkedAt }: { name: string; struck: boolean; 
         style={[
           type.body,
           {
-            fontFamily: font.medium,
+            fontWeight: weight.medium,
             color: struck ? palette.textSecondary : palette.textStrong,
             textDecorationLine: struck && !measured ? "line-through" : "none",
           },
@@ -318,240 +212,18 @@ function ItemName({ name, struck, checkedAt }: { name: string; struck: boolean; 
   );
 }
 
-/** What a swipe to one side does: its mark and colour while the thumb pulls, and what it runs on release. */
-export interface RowAction {
-  icon: LucideIcon;
-  tone: "secondary" | "primary" | "destructive";
-  /** What a screen reader is offered in place of the swipe. */
-  label: string;
-  run: () => void;
-}
-
-/**
- * The sides of the `RowSwipe` a row sits in, so its press offers them to a
- * screen reader as well: a gesture is never the only way (`docs/UI.md`
- * section 8). Empty outside a swipe, and while a selection holds it still.
- */
-export const SwipeSides = createContext<{ right?: RowAction; left?: RowAction }>({});
-
-/**
- * A row's press besides the tap: long press on a phone and right-click on the
- * web both choose it, with the browser's menu kept out of it, and a screen
- * reader is offered its swipes and "Seç".
- */
-function useRowPress(onLongPress: (() => void) | undefined): object {
-  const { right, left } = useContext(SwipeSides);
-  const actions = [
-    right ? { name: "swipeRight", label: right.label, run: right.run } : null,
-    left ? { name: "swipeLeft", label: left.label, run: left.run } : null,
-    onLongPress ? { name: "select", label: tr.selection.select, run: onLongPress } : null,
-  ].filter((action) => action != null);
-  return {
-    onLongPress,
-    ...(onLongPress && typeof document !== "undefined"
-      ? { onContextMenu: (event: { preventDefault: () => void }) => { event.preventDefault(); onLongPress(); } }
-      : null),
-    ...(actions.length
-      ? {
-          accessibilityActions: actions.map(({ name, label }) => ({ name, label })),
-          onAccessibilityAction: (event: { nativeEvent: { actionName: string } }) =>
-            actions.find((action) => action.name === event.nativeEvent.actionName)?.run(),
-        }
-      : null),
-  };
-}
-
-/**
- * A row card's leading half: its tile and text, opening the thing's panel. A
- * plain Pressable, since shrinking half a card opens a gap at its edge
- * (`src/kit/ui/press.tsx`); it takes the card's left corners, so a press fill and
- * the focus ring follow them rather than being cut.
- */
-// `disabled` is a viewer's row on a shared list (SPEC 1.4): read, never changed.
-export function RowOpen({
-  label,
-  hint,
-  onPress,
-  onLongPress,
-  selected,
-  disabled = false,
-  children,
-}: {
-  label: string;
-  hint: string;
-  onPress: () => void;
-  onLongPress?: () => void;
-  /** Defined while a selection is under way: whether this row is in it. */
-  selected?: boolean;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  const { palette } = useTheme();
-  const press = useRowPress(onLongPress);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled, selected }}
-      disabled={disabled}
-      onPress={onPress}
-      {...press}
-      style={(state) => ({
-        flex: 1,
-        minWidth: 0,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        padding: density.list.cardPadding,
-        borderTopLeftRadius: radius.lg,
-        borderBottomLeftRadius: radius.lg,
-        ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : undefined }),
-      })}
-    >
-      {children}
-    </Pressable>
+/** Sorting is a mode: the grips would crowd every row in the aisle. */
+export function SortToggle({ sorting, canSort, onChange }: { sorting: boolean; canSort: boolean; onChange: (sorting: boolean) => void }) {
+  return sorting ? (
+    <IconButton icon={Check} text={tr.items.sortDone} label={tr.items.sortDone} tone="primary" onPress={() => onChange(false)} />
+  ) : (
+    <IconButton icon={ArrowUpDown} label={tr.items.sort} disabled={!canSort} onPress={() => onChange(true)} />
   );
 }
 
-/**
- * A row card's tick at its trailing edge, a checkbox that Space presses on the
- * web. While a selection is under way, `selected` is what it ticks, in the
- * accent; a row with nothing to finish, Kiler's, has a tick only then.
- */
-export function RowTick({
-  checked = false,
-  selected,
-  label,
-  onToggle,
-  disabled = false,
-}: {
-  checked?: boolean;
-  selected?: boolean;
-  label: string;
-  onToggle: () => void;
-  disabled?: boolean;
-}) {
-  const { palette } = useTheme();
-  const choosing = selected !== undefined;
-  const ticked = selected ?? checked;
-  const off = disabled && !choosing;
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      aria-checked={ticked}
-      accessibilityState={{ checked: ticked, disabled: off }}
-      accessibilityLabel={label}
-      disabled={off}
-      onPress={onToggle}
-      {...(off ? null : webKeys({ " ": onToggle }, { repeats: false }))}
-      style={(state) => ({
-        minWidth: controlSize.minimumTarget,
-        paddingHorizontal: spacing.md,
-        alignItems: "center",
-        justifyContent: "center",
-        borderTopRightRadius: radius.lg,
-        borderBottomRightRadius: radius.lg,
-        ...interactionSurface(palette, state),
-      })}
-    >
-      <CheckMark checked={ticked} tone={choosing ? "select" : "done"} />
-    </Pressable>
-  );
-}
-
-/**
- * A card that opens a screen: its tile, its name, one line under it and a
- * chevron. A list on Listeler, a finished shop on Geçmiş. A `figure`, what a
- * shop cost, ends the name's line as a receipt's total does: at the end of
- * the line under it, or beside both lines, that line wrapped at 360 dp.
- */
-export function LinkCard({
-  tileId,
-  look,
-  title,
-  detail,
-  figure,
-  accessory,
-  badge,
-  hint,
-  onOpen,
-  onLongPress,
-  selected,
-}: {
-  onLongPress?: () => void;
-  /** Defined while a selection is under way: the chevron gives way to the circle that says whether this card is in it. */
-  selected?: boolean;
-  figure?: string;
-  /** Beside the title, in the accent: what is new on a shared list (SPEC 1.9). */
-  badge?: string | null;
-  /** Drawn before the chevron: a list's ring of its shop so far. */
-  accessory?: ReactNode;
-  look?: TileLook;
-  /** What the tile's tone is taken from, so a shop wears its list's tone. */
-  tileId: string;
-  title: string;
-  detail: string;
-  hint: string;
-  onOpen: () => void;
-}) {
-  const { palette } = useTheme();
-  const press = useRowPress(onLongPress);
-  return (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={tr.common.withDetail(title, tr.common.withDetail(badge ?? "", tr.common.withDetail(detail, figure ?? "")))}
-      accessibilityHint={hint}
-      accessibilityState={{ selected }}
-      onPress={onOpen}
-      {...press}
-      style={(state) => ({
-        ...cardEdge(palette),
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surface }),
-      })}
-    >
-      <Tile id={tileId} name={title} size={listCard.tile} color={look?.color} icon={look?.icon} />
-      <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold, flex: 1 }]}>{title}</Text>
-          {/* Helix's badge: a view for the pill, its words centred in it. A Text
-              wearing the fill was its bare line box, unrounded on iOS and with
-              Android's font padding above the glyphs, so its words sat off the title's line. */}
-          {badge ? (
-            <View style={{ backgroundColor: palette.primarySoft, borderRadius: radius.full, paddingHorizontal: spacing.sm, paddingVertical: offset.tuck }}>
-              <Text style={[type.small, { color: palette.accentText, fontFamily: font.semibold }]}>{badge}</Text>
-            </View>
-          ) : null}
-          {figure ? <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}>{figure}</Text> : null}
-        </View>
-        <Text style={[type.small, { color: palette.textSecondary }]}>{detail}</Text>
-      </View>
-      {accessory}
-      {selected === undefined ? (
-        <ChevronRight accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />
-      ) : (
-        <CheckMark checked={selected} tone="select" />
-      )}
-    </Press>
-  );
-}
-
-/**
- * The add row atop a list: the field takes the width and its buttons follow
- * at its height. Enter adds and keeps the keyboard up (SPEC 2.1); React Native
- * Web reads `blurOnSubmit` and not `submitBehavior`, so the older prop.
- */
-export function EntryRow({ children, ...field }: ComponentProps<typeof TextField> & { children: ReactNode }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-      <TextField blurOnSubmit={false} returnKeyType="done" style={{ flex: 1 }} {...field} />
-      {children}
-    </View>
-  );
-}
+/** `SortSections` with each aisle's heading over its rows. */
+export const headed = <T,>(sections: readonly Section<T>[]) =>
+  sections.map(({ key, aisle, items }, at) => ({ key, items, header: aisle ? <AisleHeader aisle={aisle} first={at === 0} /> : null }));
 
 export function AisleHeader({ aisle, first }: { aisle: Aisle | "other"; first: boolean }) {
   return <SectionHeader flush={first}>{tr.catalogue.aisles[aisle]}</SectionHeader>;

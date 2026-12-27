@@ -28,7 +28,7 @@ export interface ShopSummary {
 }
 
 export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo: () => Promise<void> }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const [undoing, setUndoing] = useState(false);
   // The month is read here, once the finish has written its shop: the list
   // screen has no reason to watch every shop.
@@ -49,7 +49,7 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         style={{
-          ...cardEdge(palette),
+          ...cardEdge(scheme),
           alignSelf: "center",
           width: "100%",
           maxWidth: celebration.cardWidth,

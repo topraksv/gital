@@ -19,65 +19,55 @@ import type { ShoppingDay } from "../../domain/reminders";
 import { tr } from "../../i18n/tr";
 import { readReminderPreferences, saveShoppingDay, type ReminderPreferences } from "../../services/reminder-preferences";
 import { disableReminders, enableReminders, remindersAvailable, replanReminders } from "../../kit/services/reminders";
-import { isSupabaseConfigured } from "../../kit/sync/supabase";
 import { BrandMark } from "../../ui/brand";
 import { setShoppingNoticesAllowed, useShoppingNoticesAllowed } from "../../ui/members-sheet";
 import { setStayAwakeAllowed, stayAwakeAvailable, useStayAwakeAllowed } from "../../ui/stay-awake";
-import { Body, Card, ChoiceTile, ListRow, Screen, SectionHeader, ToggleRow, rowsOf } from "../../ui/components";
+import { Body, Card, ChoiceTile, ListRow, ToggleRow, rowsOf } from "../../ui/components";
 import { appError, appPrompt } from "../../kit/ui/dialog";
 import { TourModal } from "../../kit/ui/tour";
-import { Appearance, SyncCard } from "../../kit/ui/settings-blocks";
+import { SettingsPage } from "../../kit/ui/settings-page";
+import { Chips } from "../../kit/ui/tiles";
 import { authHero, controlSize, spacing, type, useTheme } from "../../ui/theme";
 import { radioGroupKeys } from "../../kit/ui/keys";
 import { leaveAccount } from "../../kit/ui/operation-wait";
 
-/** Cards of rows, each a mark, a name, a line and its control at the trailing edge (`docs/UI.md`
- *  section 1); what changes the account lives a row away, on Hesap Güvenliği. */
+/** The family's settings page, with Gital's rows in it (`docs/UI.md` section 12). */
 export default function SettingsScreen() {
   const [touring, setTouring] = useState(false);
   return (
-    <Screen title={tr.tabs.settings} width="workspace">
-      <Greeting />
-      <SectionHeader>{tr.settings.appSection}</SectionHeader>
-      <Appearance>
-        {/* What only a phone can do is left off the web rather than explained there. */}
-        {remindersAvailable ? <Reminders /> : null}
-      </Appearance>
-      <Card rows>
-        {stayAwakeAvailable ? <StayAwakeRow /> : null}
-        <ShoppingNoticesRow />
-      </Card>
-      {isSupabaseConfigured ? (
-        <>
-          <SectionHeader>{tr.settings.syncSection}</SectionHeader>
-          <SyncCard />
-        </>
-      ) : null}
-      <Card rows>
-        <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTouring(true)} />
-        <ListRow icon={ShieldCheck} title={tr.legal.title} subtitle={tr.legal.subtitle} chevron onPress={() => router.push("/privacy")} />
-      </Card>
-      {isSupabaseConfigured ? (
-        <>
-          <SectionHeader>{tr.account.section}</SectionHeader>
-          <Card rows>
-            <NameRow />
-            <ListRow icon={KeyRound} title={tr.account.security} subtitle={tr.account.securityDesc} chevron onPress={() => router.push("/account-security")} />
-          </Card>
-          <Card rows>
-            <ListRow icon={LogOut} title={tr.account.signOut} subtitle={tr.account.signOutDescription} chevron onPress={() => void leaveAccount()} />
-          </Card>
-        </>
-      ) : null}
-      {/* Last: the one row here that changes nothing, and a person looking for
-          it is looking for the bottom of the page. */}
-      <SectionHeader>{tr.feedback.title}</SectionHeader>
-      <Card rows>
-        <ListRow icon={MessageSquare} title={tr.feedback.title} subtitle={tr.feedback.settingsDesc} chevron onPress={() => router.push("/feedback")} />
-      </Card>
-      <Body muted style={{ fontSize: type.small.fontSize, textAlign: "center", marginTop: spacing.md }}>{tr.settings.footer}</Body>
+    <>
+      <SettingsPage
+        greeting={<Greeting />}
+        device={
+          <>
+            {/* What only a phone can do is left off the web rather than explained there. */}
+            {stayAwakeAvailable ? <StayAwakeRow /> : null}
+            <ShoppingNoticesRow />
+            {remindersAvailable ? <Reminders /> : null}
+          </>
+        }
+        account={
+          <>
+            <Card rows>
+              <NameRow />
+              <ListRow icon={KeyRound} title={tr.account.security} subtitle={tr.account.securityDesc} chevron onPress={() => router.push("/account-security")} />
+            </Card>
+            <Card rows>
+              <ListRow icon={LogOut} title={tr.account.signOut} subtitle={tr.account.signOutDescription} chevron onPress={() => void leaveAccount()} />
+            </Card>
+          </>
+        }
+        help={
+          <>
+            <ListRow icon={BookOpen} title={tr.tour.replay} subtitle={tr.tour.replayDesc} chevron onPress={() => setTouring(true)} />
+            <ListRow icon={ShieldCheck} title={tr.legal.title} subtitle={tr.legal.subtitle} chevron onPress={() => router.push("/privacy")} />
+            <ListRow icon={MessageSquare} title={tr.feedback.title} subtitle={tr.feedback.settingsDesc} chevron onPress={() => router.push("/feedback")} />
+          </>
+        }
+        footer={tr.settings.footer}
+      />
       {touring ? <TourModal onClose={() => setTouring(false)} /> : null}
-    </Screen>
+    </>
   );
 }
 
@@ -163,10 +153,10 @@ function Reminders() {
   };
   const days = [[null, tr.reminders.noDay, tr.reminders.noDay] as const, ...tr.reminders.weekdays];
   return (
-    <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
+    <View>
       <ToggleRow icon={Bell} title={tr.reminders.title} subtitle={tr.reminders.hint} value={on} onValueChange={turn} />
       {on ? (
-        <>
+        <View style={{ gap: spacing.sm, paddingBottom: spacing.md }}>
           <Body>{tr.reminders.day}</Body>
           <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.reminders.day} style={{ gap: spacing.sm }}>
             {rowsOf(days, DAY_COLUMNS).map((row, at) => (
@@ -188,21 +178,15 @@ function Reminders() {
           {day ? (
             <>
               <Body>{tr.reminders.time}</Body>
-              <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.reminders.time} style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {HOURS.map((hour) => (
-                  <ChoiceTile
-                    key={hour}
-                    label={`${String(hour).padStart(2, "0")}:00`}
-                    selected={day.hour === hour}
-                    minHeight={controlSize.minimumTarget}
-                    basis="15%"
-                    onPress={() => choose({ ...day, hour, minute: 0 })}
-                  />
-                ))}
-              </View>
+              <Chips
+                label={tr.reminders.time}
+                options={HOURS.map((hour) => ({ id: hour, name: `${String(hour).padStart(2, "0")}.00` }))}
+                chosen={day.hour as (typeof HOURS)[number]}
+                onChoose={(hour) => choose({ ...day, hour, minute: 0 })}
+              />
             </>
           ) : null}
-        </>
+        </View>
       ) : null}
     </View>
   );

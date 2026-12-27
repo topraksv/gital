@@ -53,7 +53,7 @@ export function PriceWatcher() {
 }
 
 export function PriceSearch({ name, links }: PriceSearchProps) {
-  const { palette } = useTheme();
+  const { scheme } = useTheme();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     void extensionPresent().then(setShown);
@@ -62,7 +62,7 @@ export function PriceSearch({ name, links }: PriceSearchProps) {
   const low = leadOf(links)?.priceMinor;
   const search = () => runtime()?.sendMessage(EXTENSION_ID, { type: "gital-search", title: name.trim(), pageUrl: links[0]?.url, price: low == null ? undefined : low / 100 }, () => {});
   return (
-    <View style={{ ...cardEdge(palette), gap: spacing.sm, marginTop: spacing.lg }}>
+    <View style={{ ...cardEdge(scheme), gap: spacing.sm, marginTop: spacing.lg }}>
       <Button label={tr.wishes.searchStores} icon={Search} variant="secondary" disabled={name.trim() === ""} onPress={search} />
       <Body muted>{tr.wishes.searchStoresHint}</Body>
     </View>

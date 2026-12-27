@@ -13,17 +13,18 @@ import { addWish, deleteWishes, restoreWish, saveWish, toggleWishBought, type Co
 import { LINK_MAX, WISH_ORDERS, leadOf, shopOf, sortWishes, type Wish, type WishOrder } from "../../domain/wishes";
 import { formatMinor } from "../../domain/money";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, Body, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, EntryRow, Tile, cardEdge, RowOpen, RowTick } from "../../ui/components";
+import { ArrivalScope, Body, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile, cardEdge } from "../../ui/components";
+import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, emptyHintFor, useShare } from "../../ui/members-sheet";
 import { RowMotion } from "../../kit/ui/layout-motion";
-import { RowSwipe } from "../../ui/list-motion";
+import { RowSwipe } from "../../kit/ui/row-swipe";
 import { useCountUp } from "../../ui/figure-motion";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
-import { density, font, itemRow, motion, offset, spacing, type, useTheme } from "../../ui/theme";
+import { density, itemRow, motion, offset, spacing, type, useTheme, weight } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";
 import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
@@ -241,7 +242,7 @@ function AddWish({ listId, open }: { listId: string; open: readonly { name: stri
   };
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-      <EntryRow
+      <QuickAddRow
         ref={field}
         value={text}
         onChangeText={setText}
@@ -252,7 +253,7 @@ function AddWish({ listId, open }: { listId: string; open: readonly { name: stri
         maxLength={LINK_MAX}
       >
         <IconButton icon={Plus} label={tr.wishes.add} tone="primary" field onPress={() => void add()} />
-      </EntryRow>
+      </QuickAddRow>
       {text ? (
         <WishSuggestions
           text={text}
@@ -296,19 +297,19 @@ function WishRow({
   selected?: boolean;
   readOnly?: boolean;
 }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const done = wish.boughtAt != null;
   const parts = detailOf(wish);
   if (useReadingWish(wish.id)) parts.push({ text: tr.wishes.reading });
   return (
-    <View style={{ ...cardEdge(palette), padding: 0, flexDirection: "row", backgroundColor: palette.surface, overflow: "hidden" }}>
+    <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", backgroundColor: palette.surface, overflow: "hidden" }}>
       <RowOpen label={tr.common.withDetail(wish.name, parts.map((part) => part.text).join(", "))} hint={readOnly ? tr.wishes.viewWishHint : tr.wishes.openWishHint} onPress={onOpen} onLongPress={onLongPress} selected={selected}>
         <Tile id={wish.id} name={wish.name} photo={wish.photo} size={itemRow.tile} />
         <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
           <Text
             style={[
               type.body,
-              { fontFamily: font.medium, color: done ? palette.textSecondary : palette.textStrong, textDecorationLine: done ? "line-through" : "none" },
+              { fontWeight: weight.medium, color: done ? palette.textSecondary : palette.textStrong, textDecorationLine: done ? "line-through" : "none" },
             ]}
           >
             {wish.name}
@@ -316,7 +317,7 @@ function WishRow({
           {parts.length > 0 ? (
             <Text style={[type.small, { color: palette.textSecondary }]}>
               {parts.map((part, at) => (
-                <Text key={at} style={part.wanted ? { fontFamily: font.semibold, color: palette.warningText } : null}>
+                <Text key={at} style={part.wanted ? { fontWeight: weight.semibold, color: palette.warningText } : null}>
                   {at > 0 ? tr.common.separator : null}
                   {part.text}
                 </Text>

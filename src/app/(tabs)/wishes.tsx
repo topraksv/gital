@@ -7,7 +7,7 @@ import Plus from "lucide-react-native/icons/plus";
 import { useCollections } from "../../data/hooks";
 import { deleteLists, restoreList } from "../../data/lists";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, Button, EmptyState, IconButton, ReadFailed, Screen } from "../../ui/components";
+import { ArrivalScope, Button, EmptyState, IconButton, ReadFailed, Screen, Tile } from "../../ui/components";
 import { createNamedList } from "../../ui/list-sheet";
 import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
@@ -62,8 +62,7 @@ export default function Wishes() {
                   deleteLabel={tr.wishes.delete(collection.name)}
                   onDelete={() => void removeCollections([collection])}
                   open={() => router.push({ pathname: "/collection/[id]", params: { id: collection.id } })}
-                  tileId={collection.id}
-                  look={collection}
+                  leading={<Tile id={collection.id} name={collection.name} size={listCard.tile} color={collection.color} icon={collection.icon} />}
                   title={collection.name}
                   detail={tr.wishes.summary(collection.open, collection.openTotalMinor)}
                   hint={tr.wishes.openHint}

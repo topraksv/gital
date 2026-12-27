@@ -18,7 +18,7 @@ import { clipboardOffer } from "../services/clipboard-link";
 import { followReminderTaps, remindersAvailable, replanReminders } from "../kit/services/reminders";
 import { inviteTokenFrom } from "../sync/sharing";
 import { appConfirm, appError, appPrompt } from "../kit/ui/dialog";
-import { GestureRoot } from "../ui/list-motion";
+import { GestureRoot } from "../kit/ui/row-swipe";
 import { PageReaderHost, readLinkPages } from "../ui/page-reader";
 import { PriceReaderHost, PriceWatcher } from "../ui/price-search";
 import { useStayAwake } from "../ui/stay-awake";

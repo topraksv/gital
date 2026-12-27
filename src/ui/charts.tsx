@@ -18,7 +18,7 @@ import { formatMinor, formatMinorShort } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { useArrivesMoving } from "./components";
 import { useSpringTo } from "../kit/ui/motion";
-import { borderWidth, chart, circle, font, radius, spacing, type, useTheme } from "./theme";
+import { borderWidth, chart, circle, radius, spacing, type, useTheme, weight } from "./theme";
 
 type Month = { start: string; spentMinor: number | null };
 
@@ -53,7 +53,7 @@ export function MonthBars({ months }: { months: readonly Month[] }) {
 function MonthBar({ month, share, current }: { month: Month; share: number; current: boolean }) {
   const { palette } = useTheme();
   const grown = useShare(share);
-  const figure = [type.small, { color: current ? palette.textStrong : palette.textSecondary, fontFamily: current ? font.semibold : font.regular, textAlign: "center" as const }];
+  const figure = [type.small, { color: current ? palette.textStrong : palette.textSecondary, fontWeight: current ? weight.semibold : weight.regular, textAlign: "center" as const }];
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: spacing.xs }}>
       {/* Slid up inside a clipped column rather than grown, so the spring runs
@@ -102,7 +102,7 @@ function AisleShare({ row, share }: { row: { name: string; spentMinor: number };
         <Text numberOfLines={1} style={[type.small, { flex: 1, minWidth: 0, color: palette.text }]}>
           {row.name}
         </Text>
-        <Text style={[type.small, { color: palette.textStrong, fontFamily: font.semibold }]}>{formatMinorShort(row.spentMinor)}</Text>
+        <Text style={[type.small, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinorShort(row.spentMinor)}</Text>
       </View>
       <View style={{ height: chart.track, borderRadius: circle(chart.track), backgroundColor: palette.surfaceAlt, overflow: "hidden" }}>
         <Animated.View
@@ -160,7 +160,7 @@ export function PriceLine({ prices }: { prices: readonly number[] }) {
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={ends}>{formatMinor(prices[0]!)}</Text>
-        <Text style={[ends, { color: palette.textStrong, fontFamily: font.semibold }]}>{formatMinor(prices.at(-1)!)}</Text>
+        <Text style={[ends, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(prices.at(-1)!)}</Text>
       </View>
     </View>
   );

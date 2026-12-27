@@ -8,7 +8,8 @@ import { aisleShares } from "../../domain/catalogue";
 import { spentByMonth } from "../../domain/money";
 import { tr } from "../../i18n/tr";
 import { AisleShares, MONTHS, MonthBars } from "../../ui/charts";
-import { ArrivalScope, Button, Card, EmptyState, LinkCard, ReadFailed, Screen, SectionHeader, SlideUp } from "../../ui/components";
+import { ArrivalScope, Button, Card, EmptyState, ReadFailed, Screen, SectionHeader, SlideUp, Tile } from "../../ui/components";
+import { LinkCard } from "../../kit/ui/record-row";
 import { density, listCard, motion } from "../../ui/theme";
 
 /** Shops drawn a page at a time; the read stays whole, since the month chart reads the same query
@@ -48,8 +49,7 @@ export default function History() {
               {shops.data.slice(0, shown).map((shop) => (
                 <SlideUp key={shop.id} distance={motion.travel.bar}>
                   <LinkCard
-                    tileId={shop.listId}
-                    look={shop}
+                    leading={<Tile id={shop.listId} name={shop.listName} size={listCard.tile} color={shop.color} icon={shop.icon} />}
                     title={shop.listName}
                     detail={tr.history.summary(shop.finishedAt, shop.bought)}
                     figure={tr.history.spent(shop.spentMinor)}

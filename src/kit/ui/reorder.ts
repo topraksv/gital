@@ -1,4 +1,4 @@
-/** The drag list's arithmetic, apart from React Native so it can be tested (`src/ui/draggable-list.tsx`). */
+/** The drag list's arithmetic, apart from React Native so it can be tested (`src/kit/ui/drag-list.tsx`). */
 
 /**
  * Where the dragged row belongs once the finger is `dy` from where it took

@@ -8,6 +8,7 @@
     "node": "^22"
   },
   "dependencies": {
+    "@shopify/react-native-skia": "2.14.0",
     "@supabase/realtime-js": "^2.117.2",
     "@supabase/supabase-js": "^2.120.0",
     "babel-preset-expo": "~58.0.0",
@@ -17,7 +18,6 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.9",
-    "expo-font": "~58.0.9",
     "expo-haptics": "~58.0.8",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",

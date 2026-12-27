@@ -40,7 +40,7 @@ import { interactionSurface } from "../kit/ui/interaction";
 import { radioGroupKeys } from "../kit/ui/keys";
 import type { PriceSearchProps } from "./price-search";
 import { Press } from "../kit/ui/press";
-import { controlSize, font, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme } from "./theme";
+import { controlSize, iconSize, iconStroke, listCard, offset, pageReader, spacing, type, useTheme, weight } from "./theme";
 
 
 // ---- The pages: two hidden WebViews, a queue in front of them ----
@@ -304,7 +304,7 @@ function openLink(stored: string): void {
 // ---- The card under the wish's links ----
 
 export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const search = useSyncExternalStore(subscribe, () => searches.get(wishId));
   const [open, setOpen] = useState(false);
   const request = useMemo(() => searchRequest(name, links), [name, links]);
@@ -320,7 +320,7 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
   const outcome = typed ? { label: prices.showModels(models.length), empty: prices.noModels } : { label: prices.show(stores), empty: prices.none };
 
   return (
-    <View style={{ ...cardEdge(palette), gap: spacing.sm, marginTop: spacing.lg }}>
+    <View style={{ ...cardEdge(scheme), gap: spacing.sm, marginTop: spacing.lg }}>
       {!search ? (
         <Start name={name} ready={request != null} onPress={start} />
       ) : !search.done ? (
@@ -375,7 +375,7 @@ function SearchProgress({ share, text }: { share: number; text: string }) {
   const { palette } = useTheme();
   return (
     <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
-      <Text style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>{prices.searching}</Text>
+      <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{prices.searching}</Text>
       <ProgressBar value={share} />
       <Text style={[type.small, { color: palette.textSecondary }]}>{text}</Text>
     </View>
@@ -434,7 +434,7 @@ type Tab = "same" | "similar";
 
 /** Keyed by its search, so a model picked after another opens on its own first tab. */
 function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const [tab, setTab] = useState<Tab>(view.same.length > 0 ? "same" : "similar");
   const [weakOpen, setWeakOpen] = useState(false);
   const rows = tab === "same" ? view.same : view.similar;
@@ -443,11 +443,11 @@ function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => v
   return (
     <>
       {cheapest ? (
-        <View style={{ ...cardEdge(palette), backgroundColor: palette.primarySoft, gap: offset.tight, marginTop: spacing.lg }}>
+        <View style={{ ...cardEdge(scheme), backgroundColor: palette.primarySoft, gap: offset.tight, marginTop: spacing.lg }}>
           <Text style={[type.label, { color: palette.accentText }]}>{prices.cheapest}</Text>
           <Text style={[type.amount, { color: palette.textStrong }]}>{formatMinor(cheapest.priceMinor)}</Text>
           <Text style={[type.small, { color: palette.textSecondary }]}>{tr.common.joined(cheapest.shop, cheapest.freeShipping ? prices.freeShipping : undefined)}</Text>
-          {view.savingMinor ? <Text style={[type.small, { color: palette.successText, fontFamily: font.medium }]}>{prices.saving(view.savingMinor)}</Text> : null}
+          {view.savingMinor ? <Text style={[type.small, { color: palette.successText, fontWeight: weight.medium }]}>{prices.saving(view.savingMinor)}</Text> : null}
         </View>
       ) : null}
       <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={prices.tabsLabel} style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg }}>
@@ -479,7 +479,7 @@ function Results({ view, onAdd }: { view: PriceView; onAdd: (row: PriceRow) => v
 
 /** One model of a typed name: what it is, how widely it sells, its cheapest price; a tap reads its prices. */
 function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const detail = prices.modelDetail(model.stores, model.offers);
   return (
     <Press
@@ -487,10 +487,10 @@ function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void
       accessibilityLabel={tr.common.withDetail(model.title, tr.common.withDetail(detail, prices.from(formatMinor(model.priceMinor))))}
       accessibilityHint={prices.openModel}
       onPress={onPress}
-      style={(state) => ({ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
+      style={(state) => ({ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
     >
       <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
-        <Text numberOfLines={2} style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>
+        <Text numberOfLines={2} style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>
           {model.title}
         </Text>
         <Text numberOfLines={1} style={[type.small, { color: palette.textSecondary }]}>
@@ -498,7 +498,7 @@ function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void
         </Text>
       </View>
       <View style={{ alignItems: "flex-end", gap: offset.tight }}>
-        <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}>{formatMinor(model.priceMinor)}</Text>
+        <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(model.priceMinor)}</Text>
         <Text style={[type.small, { color: palette.textSecondary }]}>{prices.cheapestShort}</Text>
       </View>
       <View style={{ width: controlSize.minimumTarget, alignItems: "center" }}>
@@ -513,7 +513,7 @@ function ModelCard({ model, onPress }: { model: ModelChoice; onPress: () => void
  * one of its links says so; the others only open. The trailing column is always there, so every price lines up.
  */
 function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: () => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const detail = same ? row.title : tr.common.joined(row.difference ?? undefined, row.shop);
   return (
     <Press
@@ -521,11 +521,11 @@ function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: 
       accessibilityLabel={tr.common.withDetail(same ? row.shop : row.title, tr.common.withDetail(detail, formatMinor(row.priceMinor)))}
       accessibilityHint={prices.open(row.shop)}
       onPress={() => openLink(row.url)}
-      style={(state) => ({ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
+      style={(state) => ({ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, ...interactionSurface(palette, state, { base: palette.surface }) })}
     >
       {same ? <Tile id={row.shop} name={row.shop} size={listCard.tile} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
-        <Text numberOfLines={same ? 1 : 2} style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>
+        <Text numberOfLines={same ? 1 : 2} style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>
           {same ? row.shop : row.title}
         </Text>
         <Text numberOfLines={2} style={[type.small, { color: palette.textSecondary }]}>
@@ -533,9 +533,9 @@ function PriceCard({ row, same, onAdd }: { row: PriceRow; same: boolean; onAdd: 
         </Text>
       </View>
       <View style={{ alignItems: "flex-end", gap: offset.tight }}>
-        <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold }]}>{formatMinor(row.priceMinor)}</Text>
+        <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinor(row.priceMinor)}</Text>
         {row.freeShipping ? <Text style={[type.small, { color: palette.successText }]}>{prices.freeShipping}</Text> : null}
-        {row.mine ? <Text style={[type.small, { color: palette.accentText, fontFamily: font.medium }]}>{prices.mine}</Text> : null}
+        {row.mine ? <Text style={[type.small, { color: palette.accentText, fontWeight: weight.medium }]}>{prices.mine}</Text> : null}
       </View>
       <View style={{ width: controlSize.minimumTarget, alignItems: "center" }}>
         {same && row.mine ? (

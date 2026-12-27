@@ -1,12 +1,12 @@
 /**
  * Where a dragged row lands among rows of their own heights
- * (`src/ui/reorder.ts`): past half of a neighbour and the gap it takes that
+ * (`src/kit/ui/reorder.ts`): past half of a neighbour and the gap it takes that
  * neighbour's place, and it never trades back and forth at the line.
  */
 
 import { describe, expect, it } from "vitest";
 
-import { follow } from "../../src/ui/reorder";
+import { follow } from "../../src/kit/ui/reorder";
 
 const GAP = 8;
 

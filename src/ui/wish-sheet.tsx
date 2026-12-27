@@ -28,7 +28,7 @@ import { confirmDiscard, useDraftDirty } from "../kit/ui/dirty-exit";
 import { selectionTap } from "../kit/ui/haptics";
 import { PhotoField } from "../kit/ui/photo-field";
 import { PriceSearch } from "./price-search";
-import { controlSize, font, spacing, type, useTheme } from "./theme";
+import { controlSize, spacing, type, useTheme, weight } from "./theme";
 import { radioGroupKeys } from "../kit/ui/keys";
 
 type LinkDraft = { key: string; id?: string; url: string; price: string };
@@ -51,7 +51,7 @@ export function WishSheet({
   onDelete: () => void;
   onClose: () => void;
 }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const titleRef = useModalAccessibility(true, wish.id);
   const [name, setName] = useState(wish.name);
   const [note, setNote] = useState(wish.note ?? "");
@@ -147,10 +147,10 @@ export function WishSheet({
         {links.map((link, at) => {
           const shop = shopOf(link.url);
           return (
-            <View key={link.key} style={{ ...cardEdge(palette), gap: spacing.sm }}>
+            <View key={link.key} style={{ ...cardEdge(scheme), gap: spacing.sm }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>{shop}</Text>
+                  <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
                   <Text numberOfLines={1} style={[type.small, { color: palette.textSecondary }]}>
                     {links.length > 1 && lead?.key === link.key && lead.priceMinor != null ? tr.common.joined(tr.wishes.cheapest, link.url) : link.url}
                   </Text>
@@ -215,7 +215,7 @@ export function WishSheet({
  * viewer is the one buying a gift, and the links are what they need.
  */
 export function WishView({ wish, onClose }: { wish: Wish; onClose: () => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const titleRef = useModalAccessibility(true, wish.id);
   const lead = leadOf(wish.links.map((link) => ({ key: link.id, priceMinor: link.priceMinor })));
   return (
@@ -227,9 +227,9 @@ export function WishView({ wish, onClose }: { wish: Wish; onClose: () => void })
             const shop = shopOf(link.url);
             const price = link.priceMinor == null ? null : formatMinor(link.priceMinor);
             return (
-              <View key={link.id} style={{ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <View key={link.id} style={{ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[type.body, { color: palette.textStrong, fontFamily: font.medium }]}>{shop}</Text>
+                  <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
                   {price ? (
                     <Text style={[type.small, { color: palette.textSecondary }]}>
                       {wish.links.length > 1 && lead?.key === link.id ? tr.common.joined(tr.wishes.cheapest, price) : price}

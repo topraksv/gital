@@ -79,9 +79,9 @@ export default function ShopScreen() {
  * wait for it.
  */
 function ReceiptCard({ shop, viewer }: { shop: Shop; viewer: boolean }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   return (
-    <View style={{ ...cardEdge(palette), marginTop: spacing.lg, backgroundColor: palette.surface }}>
+    <View style={{ ...cardEdge(scheme), marginTop: spacing.lg, backgroundColor: palette.surface }}>
       <PhotoField
         title={tr.history.receipt}
         name={tr.history.receiptOf(shop.listName)}
@@ -145,9 +145,9 @@ function ReceiptTotal({ shop }: { shop: Shop }) {
 
 /** `onAddBack` is `null` for a viewer, who is offered nothing to press. */
 function BoughtRow({ item, added, onAddBack }: { item: ShownItem & { name: string }; added: boolean; onAddBack: (() => void) | null }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   return (
-    <View style={{ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
+    <View style={{ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
       <ItemLabel item={item} />
       {added ? (
         // The control's own box, so the row does not move when the mark replaces it.

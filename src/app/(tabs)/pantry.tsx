@@ -29,17 +29,18 @@ import { tr } from "../../i18n/tr";
 import { useModalAccessibility } from "../../kit/ui/accessibility";
 import { QuantityFace, useCalculator } from "../../ui/calculator";
 import { DateField } from "../../ui/calendar";
-import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, ReadFailed, Screen, SlideUp, cardEdge, itemDetail, RowOpen, RowTick, EntryRow } from "../../ui/components";
+import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, ReadFailed, Screen, SlideUp, cardEdge, itemDetail, QuickAddRow, SortToggle, headed } from "../../ui/components";
+import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
 import { Actions, DialogShell, appError, appPrompt } from "../../kit/ui/dialog";
-import { SortSections, SortToggle } from "../../ui/draggable-list";
+import { SortSections } from "../../kit/ui/drag-list";
 import { HouseholdActions } from "../../ui/members-sheet";
 import { mediumTap, selectionTap } from "../../kit/ui/haptics";
 import { isReducedMotion } from "../../kit/ui/motion";
 import { flightTo, landTab, tabCentre } from "../../kit/ui/tab-landing";
 import { ProductSuggestions } from "../../ui/suggestions";
 import { RowMotion } from "../../kit/ui/layout-motion";
-import { RowSwipe } from "../../ui/list-motion";
+import { RowSwipe } from "../../kit/ui/row-swipe";
 import { deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { showNotice, showUndo } from "../../kit/ui/undo";
@@ -152,7 +153,7 @@ export default function Pantry() {
           {pantry.data.length === 0 ? (
             <EmptyState icon={Refrigerator} title={tr.pantry.emptyTitle} hint={tr.pantry.emptyHint} skeleton={itemRow.tile} />
           ) : sorting ? (
-            <SortSections sections={sections} reorder={reorderPantry} renderRow={row} onDragging={setDragging} />
+            <SortSections sections={headed(sections)} gripLabel={(item) => tr.items.reorder(item.name)} reorder={reorderPantry} renderRow={row} onDragging={setDragging} />
           ) : (
             <View style={{ gap: density.list.rowGap }}>
               {sections.map((section, at) => (
@@ -208,7 +209,7 @@ function PantryAdd({ held }: { held: readonly PantryItem[] }) {
   };
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-      <EntryRow
+      <QuickAddRow
         ref={field}
         value={text}
         onChangeText={setText}
@@ -220,7 +221,7 @@ function PantryAdd({ held }: { held: readonly PantryItem[] }) {
         {/* The list's order, so the two fields read as one. */}
         <IconButton icon={LayoutGrid} label={tr.catalogue.open} field onPress={() => setBrowsing(true)} />
         <IconButton icon={Plus} label={tr.pantry.add} tone="primary" field onPress={() => void add()} />
-      </EntryRow>
+      </QuickAddRow>
       {browsing ? (
         <CatalogueSheet
           items={held}
@@ -337,7 +338,7 @@ function PantryCard({
   onSelect,
   onToggle,
 }: Omit<Parameters<typeof PantryRow>[0], "onFinish"> & { onFinish: () => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const [open, setOpen] = useState(false);
   const shown = {
     ...item,
@@ -353,7 +354,7 @@ function PantryCard({
   const swipes = grip || choosing ? {} : { right: { icon: ListPlus, tone: "primary" as const, label: tr.pantry.finish(item.name), run: onFinish }, left: { icon: Trash, tone: "destructive" as const, label: tr.items.delete(item.name), run: onRemove } };
   return (
     <RowSwipe {...swipes}>
-      <View style={{ ...cardEdge(palette), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
+      <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
         <RowOpen
           label={tr.common.withDetail(item.name, itemDetail(shown))}
           hint={tr.pantry.openHint}

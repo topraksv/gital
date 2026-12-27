@@ -8,28 +8,11 @@
 
 import type { ListColor } from "../domain/lists";
 import { createContext, useContext } from "react";
-import { type Palette, type ThemePreference, amberDark, amberLight, controlSize, petrolDark, petrolLight, serviDark, serviLight } from "../kit/ui/theme";
+import { controlSize, type Palette, type PaletteId, PALETTES, type ThemePreference } from "../kit/ui/theme";
 
 export * from "../kit/ui/theme";
 
-export type PaletteId = "clay" | "ocean" | "forest";
-
 export const DEFAULT_PALETTE_ID: PaletteId = "clay";
-
-export const PALETTES: Record<PaletteId, { light: Palette; dark: Palette }> = {
-  clay: { light: amberLight, dark: amberDark },
-  ocean: { light: petrolLight, dark: petrolDark },
-  forest: { light: serviLight, dark: serviDark },
-};
-
-/** A stored preference that names no palette falls back rather than blanking the theme. */
-export function resolvePaletteId(value: string | null): PaletteId {
-  // `hasOwn`, not `in`: "constructor" is `in` every object.
-  return value != null && Object.hasOwn(PALETTES, value) ? (value as PaletteId) : DEFAULT_PALETTE_ID;
-}
-
-/** A held row: lifted a little over its neighbours, and drawn above them. */
-export const drag = { scale: 1.03, layer: 10 } as const;
 
 /** A list's card on Listeler: its initial on a tone. */
 export const listCard = { tile: 46 } as const;
@@ -139,12 +122,8 @@ export const brandMark = {
   wordAt: 450,
   word: 670,
   wordCap: 44,
-  /**
-   * A cold start's mark: the same timeline stretched to `draw`, the finished
-   * mark held for `rest`, then a fade. At the kit's own 1120 ms and a 120 ms
-   * fade it was gone before it was seen (owner, 2026-10-02).
-   */
-  launch: { draw: 2000, rest: 300, fade: 400 },
+  /** A cold start's mark: the same timeline stretched to `draw`; what follows is the kit's `launchMelt`. */
+  launch: { draw: 2000 },
   /** The kit's own inks; only the G follows the palette. */
   weave: "#C98D4C",
   weaveShade: "#B87C40",

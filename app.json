@@ -89,16 +89,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F1EDE8",
+          "backgroundColor": "#EEF0EE",
           "image": "./assets/brand/splash-blank.png",
           "imageWidth": 150,
           "dark": {
-            "backgroundColor": "#090807"
+            "backgroundColor": "#0F1419"
           }
         }
       ],
       "expo-secure-store",
-      "expo-font",
       "expo-sqlite",
       [
         "expo-image-picker",

@@ -29,18 +29,19 @@ import { tr } from "../../i18n/tr";
 import { lookUpBarcode, type ScannedProduct } from "../../services/barcode";
 import { canScan, launchScanner, onScanned } from "../../kit/services/barcode-scan";
 import { shareText } from "../../kit/services/share";
-import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, EntryRow, announce, cardEdge, RowOpen, RowTick } from "../../ui/components";
+import { AisleHeader, ArrivalScope, Body, Button, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, cardEdge, SortToggle, headed } from "../../ui/components";
+import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { appError, appPrompt } from "../../kit/ui/dialog";
 import { selectionTap, successNotice } from "../../kit/ui/haptics";
 import { FinishedCard, type ShopSummary } from "../../ui/celebration";
-import { SortSections, SortToggle } from "../../ui/draggable-list";
+import { SortSections } from "../../kit/ui/drag-list";
 import { CarrySheet, ItemSheet, type ItemDestination } from "../../ui/item-sheet";
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
 import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
 import { EditorsOnly, PeopleActions, ShoppersNote, emptyHintFor, useShare } from "../../ui/members-sheet";
 import { RowMotion } from "../../kit/ui/layout-motion";
-import { RowSwipe } from "../../ui/list-motion";
+import { RowSwipe } from "../../kit/ui/row-swipe";
 import { useCountUp, useValueFlash } from "../../ui/figure-motion";
 import { density, motion, spacing, themeShadow, type, useTheme } from "../../ui/theme";
 import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
@@ -219,7 +220,8 @@ export default function ListScreen() {
                     ? [
                         <SortSections
                           key="sort"
-                          sections={sections}
+                          sections={headed(sections)}
+                          gripLabel={(item) => tr.items.reorder(item.name)}
                           reorder={(ids) => reorderItems(list.id, ids)}
                           renderRow={(item, grip, handle) => <ItemRow item={item} onOpen={() => setEditing(item)} onToggle={() => undefined} lifted={handle.lifted} trailing={grip} />}
                           onDragging={setDragging}
@@ -487,7 +489,7 @@ function QuickAdd({
 
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-      <EntryRow
+      <QuickAddRow
         ref={field}
         value={text}
         onChangeText={setText}
@@ -499,7 +501,7 @@ function QuickAdd({
         {canScan ? <ScanButton listId={listId} /> : null}
         <IconButton icon={LayoutGrid} label={tr.catalogue.open} field onPress={() => setBrowsing(true)} />
         <IconButton icon={Plus} label={tr.items.add} tone="primary" field onPress={() => add(parseEntry(text, knowsProduct([...items, ...purchases])))} />
-      </EntryRow>
+      </QuickAddRow>
       {asking ? (
         <SlideUp distance={motion.travel.rise}>
           <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm }}>
@@ -657,7 +659,7 @@ function ItemRow({
   lifted?: boolean;
   readOnly?: boolean;
 }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const checked = item.checkedAt != null;
   // What an entry can merge into a row; a tick moves the row, which says enough.
   const flash = useValueFlash(`${item.quantityMilli}|${item.unit}|${item.note}|${item.urgent}`);
@@ -665,7 +667,7 @@ function ItemRow({
   return (
     <View
       style={{
-        ...cardEdge(palette),
+        ...cardEdge(scheme),
         ...(lifted && themeShadow.overlay(palette)),
         padding: 0,
         flexDirection: "row",

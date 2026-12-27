@@ -24,7 +24,7 @@ import { selectionTap } from "../kit/ui/haptics";
 import { showNotice, showUndo } from "../kit/ui/undo";
 import { interactionSurface } from "../kit/ui/interaction";
 import { radioGroupKeys, webKeys } from "../kit/ui/keys";
-import { borderWidth, catalogueSheet, controlSize, font, iconSize, iconStroke, offset, radius, spacing, themeShadow, type, useTheme } from "./theme";
+import { borderWidth, catalogueSheet, controlSize, iconSize, iconStroke, offset, radius, spacing, themeShadow, type, useTheme, weight } from "./theme";
 import { Press } from "../kit/ui/press";
 
 /** What a tile needs: a product outside the catalogue has its head noun's picture, or none (`pictureOf`). */
@@ -235,10 +235,10 @@ function SetsShelf({
 }
 
 function SetRow({ set, onAdd, onDelete }: { set: ProductSet; onAdd: () => void; onDelete: () => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   const holds = set.entries.map((entry) => entry.name).join(", ");
   return (
-    <View style={{ ...cardEdge(palette), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
+    <View style={{ ...cardEdge(scheme), padding: 0, flexDirection: "row", alignItems: "center", backgroundColor: palette.surface, overflow: "hidden" }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr.common.withDetail(set.name, holds)}
@@ -246,7 +246,7 @@ function SetRow({ set, onAdd, onDelete }: { set: ProductSet; onAdd: () => void; 
         onPress={onAdd}
         style={(state) => ({ flex: 1, minWidth: 0, padding: spacing.md, gap: offset.tight, ...interactionSurface(palette, state) })}
       >
-        <Text style={[type.body, { fontFamily: font.semibold, color: palette.textStrong }]}>{set.name}</Text>
+        <Text style={[type.body, { fontWeight: weight.semibold, color: palette.textStrong }]}>{set.name}</Text>
         <Text style={[type.small, { color: palette.textSecondary }]}>{holds}</Text>
       </Pressable>
       <View style={{ paddingRight: spacing.sm }}>
@@ -270,7 +270,7 @@ function ShelfChoice({ label, selected, onPress }: Chip) {
         ...(selected ? { backgroundColor: palette.surface, ...themeShadow.card(palette) } : interactionSurface(palette, state, { base: palette.surfaceAlt })),
       })}
     >
-      <Text style={[type.small, { fontFamily: selected ? font.semibold : font.medium, color: selected ? palette.textStrong : palette.textSecondary }]}>{label}</Text>
+      <Text style={[type.small, { fontWeight: selected ? weight.semibold : weight.medium, color: selected ? palette.textStrong : palette.textSecondary }]}>{label}</Text>
     </Press>
   );
 }
@@ -290,7 +290,7 @@ export function AisleChip({ label, selected, onPress }: Chip) {
         ...interactionSurface(palette, state, { base: selected ? palette.primarySoft : palette.surface }),
       })}
     >
-      <Text style={[type.small, { fontFamily: font.semibold, color: selected ? palette.primaryText : palette.text }]}>{label}</Text>
+      <Text style={[type.small, { fontWeight: weight.semibold, color: selected ? palette.primaryText : palette.text }]}>{label}</Text>
     </Press>
   );
 }
@@ -324,7 +324,7 @@ function ProductTile({ product, added, onPress }: { product: Shown; added: boole
           </View>
         ) : null}
       </View>
-      <Text numberOfLines={2} style={[type.small, { minHeight: catalogueSheet.name, textAlign: "center", color: added ? palette.textStrong : palette.text, fontFamily: added ? font.semibold : font.regular }]}>
+      <Text numberOfLines={2} style={[type.small, { minHeight: catalogueSheet.name, textAlign: "center", color: added ? palette.textStrong : palette.text, fontWeight: added ? weight.semibold : weight.regular }]}>
         {product.name}
       </Text>
     </Press>

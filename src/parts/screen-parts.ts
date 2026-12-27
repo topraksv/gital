@@ -9,9 +9,10 @@ import ShoppingCart from "lucide-react-native/icons/shopping-cart";
 import type { LucideIcon } from "lucide-react-native";
 
 import { tr } from "../i18n/tr";
+import type { TabMotion } from "../kit/ui/tab-bar";
 
 /** The tabs before Settings, which every app ends on. */
-export const TABS: readonly { name: string; title: string; Icon: LucideIcon }[] = [
+export const TABS: readonly { name: string; title: string; Icon: LucideIcon; moves?: TabMotion; startsOver?: boolean }[] = [
   { name: "index", title: tr.tabs.lists, Icon: ListChecks },
   { name: "pantry", title: tr.tabs.pantry, Icon: Refrigerator },
   { name: "wishes", title: tr.tabs.wishes, Icon: Heart },

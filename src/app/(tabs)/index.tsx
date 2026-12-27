@@ -13,14 +13,14 @@ import { setListOrder } from "../../data/settings";
 import { tr } from "../../i18n/tr";
 import { useOffers } from "../../sync/sharing";
 import { ProgressRing } from "../../ui/charts";
-import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, cardEdge } from "../../ui/components";
-import { DraggableList, ReorderGrip, SortToggle } from "../../ui/draggable-list";
+import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, cardEdge, SortToggle } from "../../ui/components";
+import { DraggableList, ReorderGrip } from "../../kit/ui/drag-list";
 import { createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
 import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { FirstRunTour } from "../../kit/ui/tour";
-import { density, font, listCard, motion, spacing, type, useTheme } from "../../ui/theme";
+import { density, listCard, motion, spacing, type, useTheme, weight } from "../../ui/theme";
 
 /** Offers waiting on this person (SPEC 1.4); each opens the invitation screen, where it is joined or declined. */
 function OffersWaiting() {
@@ -53,7 +53,7 @@ function OffersWaiting() {
  * any member orders a shared list among their own, for themselves.
  */
 function SortLists({ lists, onDragging }: { lists: readonly ListSummary[]; onDragging: (dragging: boolean) => void }) {
-  const { palette } = useTheme();
+  const { palette, scheme } = useTheme();
   return (
     <DraggableList
       items={lists}
@@ -62,10 +62,10 @@ function SortLists({ lists, onDragging }: { lists: readonly ListSummary[]; onDra
       onReorder={(keys) => setListOrder(keys)}
       onDragging={onDragging}
       renderRow={(list, handle, position) => (
-        <View style={{ ...cardEdge(palette), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
+        <View style={{ ...cardEdge(scheme), flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: palette.surface }}>
           <Tile id={list.id} name={list.name} size={listCard.tile} color={list.color} icon={list.icon} />
-          <Text style={[type.body, { color: palette.textStrong, fontFamily: font.semibold, flex: 1 }]}>{list.name}</Text>
-          <ReorderGrip handle={handle} name={list.name} position={position + 1} count={lists.length} />
+          <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, flex: 1 }]}>{list.name}</Text>
+          <ReorderGrip handle={handle} label={tr.items.reorder(list.name)} position={position + 1} count={lists.length} />
         </View>
       )}
     />
@@ -139,8 +139,7 @@ export default function Lists() {
                   deleteLabel={tr.lists.delete(list.name)}
                   onDelete={() => void removeLists([list])}
                   open={() => router.push({ pathname: "/list/[id]", params: { id: list.id } })}
-                  tileId={list.id}
-                  look={list}
+                  leading={<Tile id={list.id} name={list.name} size={listCard.tile} color={list.color} icon={list.icon} />}
                   title={list.name}
                   detail={detail(list)}
                   badge={fresh.has(list.id) ? tr.sharing.freshCount(fresh.get(list.id)!) : null}

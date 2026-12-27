@@ -16,7 +16,7 @@ import { IconButton, rowsOf } from "./components";
 import { DialogShell } from "../kit/ui/dialog";
 import { selectionTapIfChanged } from "../kit/ui/haptics";
 import { interactionSurface } from "../kit/ui/interaction";
-import { circle, controlSize, font, iconSize, iconStroke, offset, radius, spacing, type, useTheme } from "./theme";
+import { circle, controlSize, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "./theme";
 import { Press } from "../kit/ui/press";
 
 const WEEK = 7;
@@ -47,7 +47,7 @@ export function DateField({ label, value, onChange }: { label: string; value: IS
           ...interactionSurface(palette, state, { base: palette.surfaceAlt }),
         })}
       >
-        <Text style={[type.field, { fontFamily: font.regular, color: value ? palette.text : palette.textSecondary }]}>
+        <Text style={[type.field, { fontWeight: weight.regular, color: value ? palette.text : palette.textSecondary }]}>
           {value ? tr.calendar.day(value) : tr.calendar.pick}
         </Text>
         <CalendarDays accessible={false} size={iconSize.control} color={palette.textSecondary} strokeWidth={iconStroke.regular} />

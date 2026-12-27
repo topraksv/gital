@@ -14,11 +14,12 @@ import X from "lucide-react-native/icons/x";
 
 import { deleteLists, restoreList } from "../data/lists";
 import { tr } from "../i18n/tr";
-import { IconButton, LinkCard, SlideUp } from "./components";
+import { IconButton, SlideUp } from "./components";
+import { LinkCard } from "../kit/ui/record-row";
 import { appError } from "../kit/ui/dialog";
 import { mediumTap } from "../kit/ui/haptics";
 import { RowMotion } from "../kit/ui/layout-motion";
-import { RowSwipe } from "./list-motion";
+import { RowSwipe } from "../kit/ui/row-swipe";
 import { navigateBack } from "../kit/ui/navigation";
 import type { Selection } from "../kit/ui/selection";
 import { showUndo } from "../kit/ui/undo";

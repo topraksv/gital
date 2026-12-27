@@ -17,7 +17,7 @@ import { FieldError, FieldLabel, TextField, fieldAccessoryStyle } from "./compon
 import { appError } from "../kit/ui/dialog";
 import { interactionSurface } from "../kit/ui/interaction";
 import { Press } from "../kit/ui/press";
-import { controlSize, font, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme } from "./theme";
+import { controlSize, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme, weight } from "./theme";
 
 type Sheet = typeof import("./calculator-sheet").default;
 const loadSheet = () => import("./calculator-sheet").then((module) => module.default);
@@ -113,7 +113,7 @@ export function QuantityFace({ quantity, quiet = false, onPress }: { quantity: Q
         >
           <Text
             accessibilityLiveRegion="polite"
-            style={[type.body, { fontFamily: font.medium, textAlign: "center", color: quiet ? palette.textSecondary : palette.text }]}
+            style={[type.body, { fontWeight: weight.medium, textAlign: "center", color: quiet ? palette.textSecondary : palette.text }]}
           >
             {formatQuantity(quantity)}
           </Text>
