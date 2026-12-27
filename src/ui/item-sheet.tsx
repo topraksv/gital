@@ -19,7 +19,7 @@ import { tr } from "../i18n/tr";
 import { PriceField, QuantityFace, useCalculator } from "./calculator";
 import { AisleChip } from "./catalogue-sheet";
 import { PriceLine } from "./charts";
-import { Body, Card, ChoiceTile, IconButton, TextField, ToggleRow, rowsOf, type ShownItem } from "./components";
+import { Body, Card, ChoiceTile, IconButton, TextField, ToggleRow, rowsOf, type ShownItem, FieldLabel } from "./components";
 import { appError } from "../kit/ui/dialog";
 import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { selectionTap } from "../kit/ui/haptics";
@@ -227,7 +227,7 @@ export function ItemSheet({
       {lists.length > 1 ? (
         <PanelPart>
           <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-            <Body>{tr.items.list}</Body>
+            <FieldLabel>{tr.items.list}</FieldLabel>
             <ListPicker lists={lists} value={to ? to.id : listId} onChange={setDestination} />
             {to ? (
               <PanelPart appears>
@@ -255,7 +255,7 @@ function AislePicker({ name, value, onChange }: { name: string; value: Aisle | "
   const shelves = catalogueProduct(name) ? AISLES : [...AISLES, "other" as const];
   return (
     <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-      <Body>{tr.items.aisle}</Body>
+      <FieldLabel>{tr.items.aisle}</FieldLabel>
       <ScrollView
         horizontal
         role="radiogroup" {...radioGroupKeys()}

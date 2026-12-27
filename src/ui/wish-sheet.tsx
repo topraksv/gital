@@ -20,7 +20,7 @@ import { NAME_MAX } from "../kit/domain/names";
 import { LINK_MAX, PRIORITIES, leadOf, linkFrom, shopOf, type Priority, type Wish } from "../domain/wishes";
 import { tr } from "../i18n/tr";
 import { PriceField } from "./calculator";
-import { Body, Card, ChoiceTile, FieldError, IconButton, TextField } from "./components";
+import { Body, Card, ChoiceTile, FieldError, IconButton, TextField, FieldLabel } from "./components";
 import { DateField } from "../kit/ui/date-field";
 import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { selectionTap } from "../kit/ui/haptics";
@@ -118,7 +118,7 @@ export function WishSheet({
       />
       <PhotoField name={wish.name} photoId={wish.photoId} thumb={wish.photo} value={photo} onChange={setPhoto} />
       <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Body>{tr.wishes.priority}</Body>
+        <FieldLabel>{tr.wishes.priority}</FieldLabel>
         <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.wishes.priority} style={{ flexDirection: "row", gap: spacing.sm }}>
           {PRIORITIES.map((level) => (
             <ChoiceTile
@@ -145,7 +145,7 @@ export function WishSheet({
         style={{ marginTop: spacing.lg }}
       />
       <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Body>{tr.wishes.links}</Body>
+        <FieldLabel>{tr.wishes.links}</FieldLabel>
         {links.map((link, at) => {
           const shop = shopOf(link.url);
           return (
@@ -215,7 +215,7 @@ export function WishView({ wish, onClose }: { wish: Wish; onClose: () => void })
       {wish.note ? <Body muted>{wish.note}</Body> : null}
       {wish.links.length > 0 ? (
         <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-          <Body>{tr.wishes.links}</Body>
+          <FieldLabel>{tr.wishes.links}</FieldLabel>
           {wish.links.map((link) => {
             const shop = shopOf(link.url);
             const price = link.priceMinor == null ? null : formatMinor(link.priceMinor);

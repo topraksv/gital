@@ -9,7 +9,7 @@ import { createList, editList } from "../data/lists";
 import { LIST_COLORS, LIST_ICONS, type ListColor, type ListIcon, type ListLook } from "../domain/lists";
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { Body, IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf } from "./components";
+import { IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf, FieldLabel } from "./components";
 import { appError, appPrompt } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
 import { borderWidth, circle, iconSize, iconStroke, listSheet, spacing, tileRadius, useTheme } from "./theme";
@@ -53,7 +53,7 @@ function ListSheet({
         style={{ marginTop: spacing.lg }}
       />
       <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Body>{tr.lists.color}</Body>
+        <FieldLabel>{tr.lists.color}</FieldLabel>
         <Grid label={tr.lists.color}>
           {([null, ...LIST_COLORS] as (ListColor | null)[]).map((hue) => (
             <Choice key={hue ?? "auto"} label={hue ? tr.lists.colors[hue] : tr.lists.colorAuto} selected={hue === color} round onPress={() => setColor(hue)}>
@@ -63,7 +63,7 @@ function ListSheet({
         </Grid>
       </View>
       <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Body>{tr.lists.picture}</Body>
+        <FieldLabel>{tr.lists.picture}</FieldLabel>
         <Grid label={tr.lists.picture}>
           {([null, ...LIST_ICONS] as (ListIcon | null)[]).map((picture) => (
             <Choice
