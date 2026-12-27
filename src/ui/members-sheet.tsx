@@ -39,10 +39,10 @@ import { clearUndo, showNotice } from "../kit/ui/undo";
 
 /**
  * From where a record's header holds the word "Davet et" beside the invite
- * mark (about 50 px more), measured in the browser on 2026-10-02: a list's six
- * controls leave 0 px free at 360, 20 at 390 and 60 at 430; a collection's
- * four, its order labelled, leave about 75 at 390. Kiler's has room at 360.
- * Measured at the system's text size: a larger one grows the words and not the
+ * mark (about 50 px more): a list's back button and six 44-point controls take
+ * 308 of the 328 a 360-point phone has, and of the 398 at 430; a collection has
+ * four, its order labelled. Kiler's has room at 360.
+ * Read at the system's text size: a larger one grows the words and not the
  * marks, so the width is read in its units, which errs toward the mark alone.
  */
 const INVITE_WORD_WIDTH = { list: 430, collection: 390, household: 360 } as const;
@@ -145,15 +145,13 @@ async function confirmLeave(title: string, message: string, listId: string, user
 }
 
 /**
- * A shared record's header actions. `crowded`: another control has put its word in the header, so the
- * invite mark drops its own. The server forgets a leaver at once; the device lets go at the next sync.
+ * A shared record's header actions. The server forgets a leaver at once; the device lets go at the next sync.
  */
 export function PeopleActions({
   list,
   userId,
   role,
   back,
-  crowded = false,
   deleteLabel,
   onDelete,
   children,
@@ -162,7 +160,6 @@ export function PeopleActions({
   userId: string;
   role: MemberRole;
   back: "/" | "/wishes";
-  crowded?: boolean;
   deleteLabel: string;
   onDelete: () => void;
   children: ReactNode;
@@ -177,7 +174,7 @@ export function PeopleActions({
       {/* The owner's sheet is where an invitation is made, so its mark says so, in a word where the header has room; anyone else's only lists the people. */}
       <IconButton
         icon={role === "owner" ? UserPlus : Users}
-        text={role === "owner" && !crowded && inviteWordFits(viewport, back === "/" ? "list" : "collection") ? tr.sharing.invite : undefined}
+        text={role === "owner" && inviteWordFits(viewport, back === "/" ? "list" : "collection") ? tr.sharing.invite : undefined}
         label={role === "owner" ? tr.sharing.inviteOpen(list.name) : tr.sharing.open(list.name)}
         onPress={() => setOpen(true)}
       />
@@ -196,8 +193,9 @@ export function PeopleActions({
  * Kiler's people (SPEC 12.13): the household this device holds, whose id is
  * its owner's. The owner invites and removes; a member leaves, and goes on
  * with an empty Kiler of their own. Nobody deletes it, and it has no viewers.
+ * `sorting` is a mode with one way out, so these stand back while it lasts.
  */
-export function HouseholdActions({ userId, crowded = false, children }: { userId: string; crowded?: boolean; children: ReactNode }) {
+export function HouseholdActions({ userId, sorting, children }: { userId: string; sorting: boolean; children: ReactNode }) {
   const held = useHeldPantry(userId);
   const home = held.data[0]?.id ?? userId;
   // An undo offered in the last Kiler would take back rows that went with it,
@@ -210,9 +208,10 @@ export function HouseholdActions({ userId, crowded = false, children }: { userId
   }, [held.data]);
   const viewport = useWindowDimensions();
   // The word waits for the read: until then a member's Kiler would wear the owner's.
-  const word = home === userId && held.updatedAt != null && !crowded && inviteWordFits(viewport, "household");
+  const word = home === userId && held.updatedAt != null && inviteWordFits(viewport, "household");
   const [open, setOpen] = useState(false);
   const leave = () => confirmLeave(tr.sharing.leaveHousehold, tr.sharing.leaveHouseholdMessage, home, userId, tr.sharing.leftHousehold);
+  if (sorting) return children;
   return (
     <>
       {children}

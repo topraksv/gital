@@ -1,7 +1,7 @@
 /** One person's access to what the signed-in person owns (SPEC 1.4). Not in yet, a choice is an
  *  offer; in, it is their role, and none removes them. */
 
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
@@ -11,7 +11,7 @@ import { removeMember, setMemberRole, type Member } from "../../data/members";
 import { tr } from "../../i18n/tr";
 import { syncNow } from "../../sync/engine";
 import { listOffers, offerList, type InviteRole, type ListOffer } from "../../sync/sharing";
-import { Body, Card, ChoiceTile, Divider, ListRow, Notice, Screen, SectionHeader } from "../../ui/components";
+import { Body, Card, ChoiceTile, ListRow, Notice, Screen, SectionHeader } from "../../ui/components";
 import { appConfirm, appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import { radioGroupKeys } from "../../kit/ui/keys";
@@ -52,19 +52,17 @@ export default function PersonScreen() {
       <View>
         <SectionHeader>{title}</SectionHeader>
         <Card rows style={{ marginBottom: spacing.sm }}>
-          {owned.map((item, index) => (
-            <Fragment key={item.id}>
-              {index > 0 ? <Divider flush /> : null}
-              <AccessRow
-                owned={item}
-                person={person}
-                member={places.data.find((place) => place.listId === item.id)}
-                name={name}
-                choices={choices}
-                offers={offers}
-                reload={reload}
-              />
-            </Fragment>
+          {owned.map((item) => (
+            <AccessRow
+              key={item.id}
+              owned={item}
+              person={person}
+              member={places.data.find((place) => place.listId === item.id)}
+              name={name}
+              choices={choices}
+              offers={offers}
+              reload={reload}
+            />
           ))}
         </Card>
       </View>

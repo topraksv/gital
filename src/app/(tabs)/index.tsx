@@ -13,7 +13,7 @@ import { setListOrder } from "../../data/settings";
 import { tr } from "../../i18n/tr";
 import { useOffers } from "../../sync/sharing";
 import { ProgressRing } from "../../ui/charts";
-import { ArrivalScope, Button, Card, Divider, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, SortToggle } from "../../ui/components";
+import { ArrivalScope, Button, Card, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, SortToggle } from "../../ui/components";
 import { DraggableList, ReorderGrip } from "../../kit/ui/drag-list";
 import { createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
@@ -31,17 +31,15 @@ function OffersWaiting() {
     <SlideUp distance={motion.travel.bar}>
       <SectionHeader flush>{tr.sharing.offers}</SectionHeader>
       <Card rows>
-        {offers.map((offer, index) => (
-          <View key={offer.listId}>
-            {index > 0 ? <Divider /> : null}
-            <ListRow
-              icon={Mail}
-              title={tr.sharing.invitedTo(offer.fromName, offer.kind, offer.listName)}
-              subtitle={tr.sharing.roles[offer.role]}
-              chevron
-              onPress={() => router.push({ pathname: "/invite", params: { offer: offer.listId } })}
-            />
-          </View>
+        {offers.map((offer) => (
+          <ListRow
+            key={offer.listId}
+            icon={Mail}
+            title={tr.sharing.invitedTo(offer.fromName, offer.kind, offer.listName)}
+            subtitle={tr.sharing.roles[offer.role]}
+            chevron
+            onPress={() => router.push({ pathname: "/invite", params: { offer: offer.listId } })}
+          />
         ))}
       </Card>
     </SlideUp>

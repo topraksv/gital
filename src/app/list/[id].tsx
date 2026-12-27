@@ -313,21 +313,22 @@ function ListActions({
   onRemove: (list: ListSummary) => void;
 }) {
   if (!list || !roleKnown) return null;
+  // Sorting is a mode with one way out; the rest of the controls come back with it.
+  if (sorting) return <SortToggle sorting canSort={canSort} onChange={onSorting} />;
+  // Six 44-point targets and the back button take 308 of a 360-point phone's 328.
   return (
-    // No gap: six 44-point targets and the back mark take 298 of a 360-point phone's 328, and "Bitti" while sorting 25 more.
-    // The chips drawn inside the targets still stand 8 apart.
-    <View style={{ flexDirection: "row" }}>
+    <>
       <EditorsOnly viewer={viewer}>
-        <SortToggle sorting={sorting} canSort={canSort} onChange={onSorting} />
+        <SortToggle sorting={false} canSort={canSort} onChange={onSorting} />
         <IconButton icon={ClipboardPaste} label={tr.items.paste(list.name)} onPress={() => onPaste(list)} />
       </EditorsOnly>
       <IconButton icon={Share} label={tr.lists.share(list.name)} disabled={!canShare} onPress={() => onShare(list)} />
-      <PeopleActions list={list} userId={userId} role={role} back="/" crowded={sorting} deleteLabel={tr.lists.delete(list.name)} onDelete={() => onRemove(list)}>
+      <PeopleActions list={list} userId={userId} role={role} back="/" deleteLabel={tr.lists.delete(list.name)} onDelete={() => onRemove(list)}>
         <EditorsOnly viewer={viewer}>
           <EditLook list={list} label={tr.lists.edit(list.name)} />
         </EditorsOnly>
       </PeopleActions>
-    </View>
+    </>
   );
 }
 
@@ -704,6 +705,6 @@ function ItemRow({
 /** The basket's header, with what its priced items come to on the name's own line. */
 function BasketHeader({ spentMinor }: { spentMinor: number | null }) {
   const { palette } = useTheme();
-  const figure = spentMinor == null ? null : <Figure value={formatMinor(spentMinor)} label={tr.items.basket(spentMinor)} style={{ ...type.sectionTitle, color: palette.textStrong }} />;
+  const figure = spentMinor == null ? null : <Figure value={formatMinor(spentMinor)} label={tr.items.basket(spentMinor)} style={{ ...type.label, color: palette.textStrong }} />;
   return <SectionHeader trailing={figure}>{tr.items.basket(null)}</SectionHeader>;
 }

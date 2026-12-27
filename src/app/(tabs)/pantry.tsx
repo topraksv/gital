@@ -141,10 +141,14 @@ export default function Pantry() {
         selection,
         (chosen) => void remove(chosen),
         tr.tabs.pantry,
-        <HouseholdActions userId={userId} crowded={sorting}>
+        <HouseholdActions userId={userId} sorting={sorting}>
           <SortToggle sorting={sorting} canSort={pantry.data.length > 1} onChange={setSorting} />
-          <IconButton icon={ClipboardPaste} label={tr.pantry.paste} onPress={() => void paste()} />
-          <IconButton icon={Share} label={tr.pantry.share} disabled={pantry.data.length === 0} onPress={() => void share()} />
+          {sorting ? null : (
+            <>
+              <IconButton icon={ClipboardPaste} label={tr.pantry.paste} onPress={() => void paste()} />
+              <IconButton icon={Share} label={tr.pantry.share} disabled={pantry.data.length === 0} onPress={() => void share()} />
+            </>
+          )}
         </HouseholdActions>,
       )}
       width="workspace"
