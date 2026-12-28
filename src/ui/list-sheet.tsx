@@ -166,8 +166,8 @@ export function EditLook({ list, label }: { list: ComponentProps<typeof ListShee
 }
 
 const NEW = {
-  shop: [tr.lists.createTitle, tr.lists.createMessage, tr.placeholders.listName],
-  wish: [tr.wishes.createTitle, tr.wishes.createMessage, tr.placeholders.collectionName],
+  shop: [tr.lists.create, tr.lists.createMessage, tr.placeholders.listName],
+  wish: [tr.wishes.create, tr.wishes.createMessage, tr.placeholders.collectionName],
 } as const;
 
 const createNamed = (name: string, kind: "shop" | "wish") => createList(name, kind).then(selectionTap, () => void appError(tr.errors.saveFailed));

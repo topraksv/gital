@@ -96,7 +96,6 @@ export const tr = {
   lists: {
     notFound: "Bu liste artık yok ya da paylaşımdan çıkarıldın.",
     create: "Yeni Liste",
-    createTitle: "Yeni Liste",
     createMessage: "Listeye bir ad ver. Sonra değiştirebilirsin.",
     createConfirm: "Oluştur",
     edit: (name: string) => `${name} listesini düzenle`,
@@ -264,7 +263,6 @@ export const tr = {
     orders: { wanted: "Öncelik", cheapest: "En Ucuz", dearest: "En Pahalı" },
     orderLabel: (order: string) => `Sıralama: ${order}. Değiştirmek için dokun`,
     create: "Yeni Koleksiyon",
-    createTitle: "Yeni Koleksiyon",
     createMessage: "Ev, giyim, hediye… İsteklerini koleksiyonlara ayır.",
     emptyTitle: "Henüz istek yok",
     emptyHint: "“Keşke bende olsa” dediklerin için bir koleksiyon aç. Trendyol, Hepsiburada ya da Amazon'dan bir bağlantı yapıştırabilir, ya da yalnız adını yazabilirsin.",
@@ -491,7 +489,6 @@ export const tr = {
     removeTitle: "Kişiyi Çıkar",
     removeMessage: (name: string) => `${name} bunu artık görmeyecek. Geri gelmesi için yeni bir davet gerekir.`,
     invite: "Davet Et",
-    inviteSection: "Davet Et",
     inviteText: (name: string, link: string) => `Gital'da "${name}" listesine katıl: ${link}`,
     leave: (name: string) => `${name} listesinden ayrıl`,
     leaveTitle: "Listeden Ayrıl",

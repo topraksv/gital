@@ -369,7 +369,7 @@ function Invite({ list, household }: { list: { id: string; name: string }; house
 
   return (
     <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
-      <SectionHeader>{household ? tr.sharing.inviteHousehold : tr.sharing.inviteSection}</SectionHeader>
+      <SectionHeader>{household ? tr.sharing.inviteHousehold : tr.sharing.invite}</SectionHeader>
       {/* Everyone in a household keeps it: it has no one who only looks. */}
       {household ? null : (
         <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.sharing.inviteRole} style={{ flexDirection: "row", gap: spacing.sm }}>
