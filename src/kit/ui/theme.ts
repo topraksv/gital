@@ -910,12 +910,11 @@ export const menu = { minWidth: 172, padding: 6, radius: 16, item: { height: 44,
 export const morph = { closeMs: 380, contentDelay: 120, contentMs: 200, from: 0.5, sourceHide: 0.6 } as const;
 
 /**
- * A row's picture carried into the screen it opens, as one layer. Arriving, the new ground fades in over
- * `groundIn` and the text rises `textRise` over `textIn` after `textDelay`, behind the picture the eye follows.
- * Going back, the text is gone in `textOut`, the picture flies home in `back` and the ground fades over
- * `groundOut` after `groundOutDelay`, so the list is there when the picture lands.
+ * A row's mark carried into the screen its press opens, as one layer. `within` is how long after the press that
+ * screen's mark may still take off: long enough for a slow phone's first commit, and past it the page is already
+ * there and a mark would rise out of nowhere.
  */
-export const sharedLayer = { groundIn: 260, textIn: 300, textDelay: 160, textRise: 8, textOut: 120, groundOut: 300, groundOutDelay: 80, back: 420 } as const;
+export const sharedLayer = { within: 400 } as const;
 
 /**
  * The segmented control: a knob travelling inside a track. `knobAlpha` is the white of the knob in light and in
