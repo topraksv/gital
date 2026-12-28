@@ -8,6 +8,27 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
+## 2.0.0
+
+### Minor Changes
+
+- Ayarlar'da tema ve renk paleti, ekranın küçük resmini gösteren kutulardan seçiliyor. Paletler Amber, Petrol ve Adaçayı; Servi kullanıyorsan uygulama Adaçayı ile açılıyor.
+- Ekranların arkasına yavaşça hareket eden bir zemin geliyor, kartlar cam gibi görünüyor. Ayarlar'da "Canlı zemin" hareketi durduruyor, "Saydamlığı azalt" kartları düz renkle çiziyor.
+- Yazılar büyüyor ve cihazın kendi yazı tipiyle gösteriliyor.
+- Art arda silinen kayıtların her biri kendi "Geri Al" çubuğunu alıyor. Çubuktaki çizgi kalan süreyi gösteriyor.
+- Hesap silmek ve Bekleyen Kayıtlar'da bir kayıttan vazgeçmek için düğmeyi basılı tutman gerekiyor.
+- Hesap makinesi ve takvim ayrı bir pencerede değil, alanın altında açılıyor.
+- Bir listeye davet tek basışla hazırlanıyor: bağlantı oluşunca paylaşma ekranı kendiliğinden açılıyor.
+- Geçmiş'teki aylık çubuklar ve ürünün fiyat çizgisi, parmakla ya da klavyeyle gezilerek okunuyor. Seçilen ay ve tutarı grafiğin üstünde yazıyor.
+- Biten alışverişin fişi, toplamı ve hesap makinesi tek kartta, ürünlerin üstünde duruyor.
+- Ürün ve Kiler panellerinde miktar eksi ve artı düğmeleriyle değişiyor.
+- Bütün alanların adı üstünde yazıyor, alan dolunca da görünüyor.
+
+### Patch Changes
+
+- Kiler'de bir ürünün panelini kaydetmeden kapatınca değişiklikler sessizce kaybolmuyor, önce soruluyor.
+- Davet bağlantısı hazırlanırken rol değiştirilemiyor. Önceden bağlantı, ekranda seçili görünenden başka bir rol taşıyabiliyordu.
+
 ## 1.9.2
 
 ### Patch Changes
