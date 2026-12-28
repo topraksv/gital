@@ -23,6 +23,7 @@ bölümü olmayan sürüm yayımlanamaz.
 - Biten alışverişin fişi, toplamı ve hesap makinesi tek kartta, ürünlerin üstünde duruyor.
 - Ürün ve Kiler panellerinde miktar eksi ve artı düğmeleriyle değişiyor.
 - Bütün alanların adı üstünde yazıyor, alan dolunca da görünüyor.
+- Düğmelerin, başlıkların ve menü satırlarının yazısı her yerde aynı biçimde: kelimeler büyük harfle başlıyor ("Giriş Yap", "Geri Bildirim").
 
 ### Patch Changes
 
