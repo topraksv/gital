@@ -162,7 +162,7 @@ function QuantityFace({ ref, quantity, quiet = false, open, onPress }: { ref: Re
  * The calculator of a price or, given a `unit`, of a quantity in thousandths of it: what opens and closes it, the
  * pad to draw under its field while it is open, and the ref of the control that opened it, which takes focus back.
  */
-export function useCalculator(unit: Unit | undefined, onResult: (value: number) => void): [toggle: () => void, pad: ReactNode, mark: RefObject<ViewInstance | null>] {
+function useCalculator(unit: Unit | undefined, onResult: (value: number) => void): [toggle: () => void, pad: ReactNode, mark: RefObject<ViewInstance | null>] {
   const [Pad, setPad] = useState<Pad | null>(null);
   const mark = useRef<ViewInstance>(null);
   // Fetched while the field is on screen, so the worker has the chunk before

@@ -1,8 +1,8 @@
 {
-  "src": 1132120,
-  "srcLines": 28858,
-  "tests": 647733,
-  "testsLines": 15097,
+  "src": 1133200,
+  "srcLines": 28879,
+  "tests": 647807,
+  "testsLines": 15099,
   "raised": [
     {
       "on": "2026-11-30",
@@ -577,6 +577,14 @@
       "tests": 647733,
       "testsLines": 15097,
       "reason": "The kit's contract for the knob's ring (3:1 edge on a segment's and a tab's knob)"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 1133200,
+      "srcLines": 28879,
+      "tests": 647807,
+      "testsLines": 15099,
+      "reason": "A press during the theme circle lands, a closed prompt gives the focus back, a tinted icon button's edge is the accent (kit 215dd74)"
     }
   ]
 }
