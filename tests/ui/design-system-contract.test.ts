@@ -288,6 +288,21 @@ describe.each(schemes)("%s", (_, p, scheme, folds) => {
       least({ "off on the ground": off("ground"), "off on a pane": off("pane"), on: edge(rgb(p.primary), rgb(p.onPrimary)) }, NON_TEXT);
     });
 
+    // A segment's and a tab's knob is a paler glass on a pale track (1.14:1 where nothing shows through), so its ring
+    // is the edge.
+    it("shows the edge of a segment's and a tab's knob at 3:1", () => {
+      const at = scheme === "light" ? 0 : 1;
+      const edge = (place: "track" | "bar", white: number) =>
+        Math.min(
+          ...under[place].map((track) => {
+            const knob = mix(track, rgb(shine), white);
+            const ring = over(knob, p.controlBorder);
+            return Math.max(contrast(knob, track), contrast(ring, track), contrast(ring, knob));
+          }),
+        );
+      least({ segment: edge("track", segmented.knobAlpha[at]), tab: edge("bar", TAB_BAR.thumbAlpha[at]) }, NON_TEXT);
+    });
+
     // Inactive controls are left out (SC 1.4.3), the disabled main button among them. So is the instant of a press,
     // whose denser ink reads 4.13:1 at worst: an ink that passed there would leave no step between text and secondary.
     it.each(["ground", "pane"] as const)("text on a tinted fill reaches 4.5:1 on the %s, and hovered where it is a control", (place) => {

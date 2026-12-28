@@ -727,7 +727,6 @@ export const legalNotice = {
   acceptBox: 22,
   boxIcon: 14,
   boxStroke: 3,
-  closeIcon: 20,
   chevron: 16,
 } as const;
 

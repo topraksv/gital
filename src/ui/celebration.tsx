@@ -5,7 +5,6 @@
 
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import Check from "lucide-react-native/icons/check";
 import RotateCcw from "lucide-react-native/icons/rotate-ccw";
 
 import { useShops } from "../data/hooks";
@@ -18,7 +17,8 @@ import { Figure } from "../kit/ui/figure";
 import { pane } from "../kit/ui/glass";
 import { useReduceTransparency } from "../kit/ui/glass-state";
 import { useReducedMotion } from "../kit/ui/motion";
-import { celebration, circle, iconSize, iconStroke, radius, spacing, type, useTheme } from "./theme";
+import { SuccessMark } from "../kit/ui/states";
+import { celebration, radius, spacing, type, useTheme } from "./theme";
 
 export interface ShopSummary {
   bought: number;
@@ -71,18 +71,7 @@ export function FinishedCard({ summary, onUndo }: { summary: ShopSummary; onUndo
           gap: spacing.xs,
         }}
       >
-        <View
-          style={{
-            width: celebration.tick,
-            height: celebration.tick,
-            borderRadius: circle(celebration.tick),
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: palette.success,
-          }}
-        >
-          <Check accessible={false} size={iconSize.headerBack} color={palette.surface} strokeWidth={iconStroke.mark} />
-        </View>
+        <SuccessMark size={celebration.tick} />
         <Text accessibilityRole="header" aria-level={2} style={[type.sectionTitle, { color: palette.textStrong }]}>
           {tr.celebration.title}
         </Text>

@@ -300,7 +300,7 @@ function useRefusal(error: string | null | undefined, value: string | undefined)
  * notification where its service does.
  */
 export const CODE_LENGTH = 6;
-export const CODE_FIELD = {
+const CODE_FIELD = {
   autoCapitalize: "none",
   autoCorrect: false,
   keyboardType: "number-pad",
