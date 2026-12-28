@@ -9,7 +9,9 @@ import { spentByMonth } from "../../domain/money";
 import { tr } from "../../i18n/tr";
 import { AisleShares, MONTHS, MonthBars } from "../../ui/charts";
 import { ArrivalScope, Button, Card, EmptyState, ReadFailed, Screen, SectionHeader, SlideUp, Tile } from "../../ui/components";
+import { usePullSync } from "../../kit/ui/pull-sync";
 import { LinkCard } from "../../kit/ui/record-row";
+import { TiltLight } from "../../kit/ui/tilt";
 import { density, listCard, motion } from "../../ui/theme";
 
 /** Shops drawn a page at a time; the read stays whole, since the month chart reads the same query
@@ -20,12 +22,13 @@ export default function History() {
   const shops = useShops();
   const [shown, setShown] = useState(PAGE);
   const router = useRouter();
+  const pull = usePullSync();
   const months = spentByMonth(shops.data, new Date(), MONTHS);
   const priced = usePricedSince(months.at(-1)!.start);
   const aisles = aisleShares(priced.data).map(({ aisle, spentMinor }) => ({ name: tr.catalogue.aisles[aisle], spentMinor }));
 
   return (
-    <Screen title={tr.tabs.history} width="workspace">
+    <Screen title={tr.tabs.history} width="workspace" onRefresh={pull}>
       {shops.status === "error" || priced.status === "error" ? (
         <ReadFailed queries={[shops, priced]} />
       ) : shops.updatedAt != null && priced.updatedAt != null ? (
@@ -36,6 +39,7 @@ export default function History() {
             <View style={{ gap: density.list.rowGap }}>
               {months.some((month) => month.spentMinor != null) ? (
                 <Card>
+                  <TiltLight />
                   <SectionHeader flush>{tr.history.months}</SectionHeader>
                   <MonthBars months={months} />
                 </Card>

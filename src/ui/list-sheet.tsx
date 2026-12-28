@@ -4,6 +4,7 @@ import { useState, type ComponentProps, type ReactNode } from "react";
 import { View } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import Pencil from "lucide-react-native/icons/pencil";
+import Plus from "lucide-react-native/icons/plus";
 
 import { createList, editList } from "../data/lists";
 import { LIST_COLORS, LIST_ICONS, type ListColor, type ListIcon, type ListLook } from "../domain/lists";
@@ -16,6 +17,7 @@ import { borderWidth, circle, iconSize, iconStroke, listSheet, spacing, tileRadi
 import { Press } from "../kit/ui/press";
 import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { radioGroupKeys } from "../kit/ui/keys";
+import { MorphPrompt } from "../kit/ui/morph";
 import { FormSheet } from "../kit/ui/sheets";
 
 // The ring and a gap as wide as it, inside the cell.
@@ -168,9 +170,28 @@ const NEW = {
   wish: [tr.wishes.createTitle, tr.wishes.createMessage, tr.placeholders.collectionName],
 } as const;
 
+const createNamed = (name: string, kind: "shop" | "wish") => createList(name, kind).then(selectionTap, () => void appError(tr.errors.saveFailed));
+
 export async function createNamedList(kind: "shop" | "wish"): Promise<void> {
   const [title, message, examples] = NEW[kind];
   const name = await appPrompt(title, message, { examples, confirmLabel: tr.lists.createConfirm, maxLength: NAME_MAX });
   if (name == null) return;
-  await createList(name, kind).then(selectionTap, () => void appError(tr.errors.saveFailed));
+  await createNamed(name, kind);
+}
+
+/** The header's "+", which opens into the field that names the new list or collection. */
+export function NewListButton({ kind }: { kind: "shop" | "wish" }) {
+  const [title, message, examples] = NEW[kind];
+  return (
+    <MorphPrompt
+      icon={Plus}
+      label={kind === "shop" ? tr.lists.create : tr.wishes.create}
+      title={title}
+      message={message}
+      examples={examples}
+      confirmLabel={tr.lists.createConfirm}
+      maxLength={NAME_MAX}
+      onAnswer={(name) => void createNamed(name, kind)}
+    />
+  );
 }

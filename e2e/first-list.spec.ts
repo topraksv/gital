@@ -61,12 +61,19 @@ test("a first list is made, written on, ticked and kept @cross-browser", async (
   await page.mouse.move(resting.x + 20, resting.y + 300);
   await page.mouse.wheel(0, 2000);
   await expect(catalogue.getByText("Süt", { exact: true }).first()).not.toBeInViewport();
-  const title = (await heading.boundingBox())!;
-  expect(Math.abs(title.y - resting.y)).toBeLessThan(2);
-  await page.mouse.move(title.x + 20, title.y + 5);
-  await page.mouse.down();
-  await page.mouse.move(title.x + 20, title.y + 200, { steps: 8 });
-  await page.mouse.up();
+  // Small steps, as a hand moves: one past the title's own row would miss what takes the drag.
+  const pullTitle = async (distance: number) => {
+    const title = (await heading.boundingBox())!;
+    await page.mouse.move(title.x + 20, title.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(title.x + 20, title.y + 5 + distance, { steps: 20 });
+    await page.mouse.up();
+    return title.y;
+  };
+  // The first pull rests it half way down, still open; the next takes it away.
+  expect(Math.abs((await pullTitle(270)) - resting.y)).toBeLessThan(2);
+  await expect.poll(async () => (await heading.boundingBox())!.y - resting.y).toBeCloseTo(page.viewportSize()!.height * (130 / 310), 0);
+  await pullTitle(380);
   await expect(catalogue).toHaveCount(0);
 
   await page.reload();
@@ -101,13 +108,13 @@ test("what is already at home goes into the pantry by hand, and stays after a re
 
   // Right-click chooses a row (the web does not swipe); Escape leaves, Sil is one write with one undo.
   await page.getByRole("button", { name: "Un, 2 kg" }).click({ button: "right" });
-  await expect(page.getByText(/^1\s*seçildi$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^1\s*seçildi$/ })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByText(/seçildi$/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /seçildi$/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Un, 2 kg" }).click({ button: "right" });
   await page.getByRole("button", { name: "Tümünü seç" }).click();
-  await expect(page.getByText(/^3\s*seçildi$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^3\s*seçildi$/ })).toBeVisible();
   await page.getByRole("button", { name: "Sil", exact: true }).click();
   await expect(page.getByText(/3\s*ürün silindi/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Un, 2 kg" })).toHaveCount(0);

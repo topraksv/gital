@@ -42,6 +42,7 @@ import { isReducedMotion } from "../../kit/ui/motion";
 import { flightTo, landTab, tabCentre } from "../../kit/ui/tab-landing";
 import { ProductSuggestions } from "../../ui/suggestions";
 import { RowMotion } from "../../kit/ui/layout-motion";
+import { usePullSync } from "../../kit/ui/pull-sync";
 import { bornHere, type Birthplace } from "../../kit/ui/row-birth";
 import { RowSwipe } from "../../kit/ui/row-swipe";
 import { FormSheet } from "../../kit/ui/sheets";
@@ -60,6 +61,7 @@ export default function Pantry() {
   const pantry = usePantry();
   const moved = useMovedAisles();
   const products = useProducts();
+  const pull = usePullSync();
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const plus = useRef<ViewInstance>(null);
@@ -153,6 +155,7 @@ export default function Pantry() {
       )}
       width="workspace"
       scrollEnabled={!dragging}
+      onRefresh={pull}
     >
       <PantryAdd held={pantry.data} plus={plus} />
       {pantry.status === "error" || products.status === "error" ? (

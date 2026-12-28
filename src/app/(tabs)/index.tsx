@@ -15,9 +15,10 @@ import { useOffers } from "../../sync/sharing";
 import { ProgressRing } from "../../ui/charts";
 import { ArrivalScope, Button, Card, EmptyState, IconButton, ListRow, ReadFailed, Screen, SectionHeader, SlideUp, Tile, SortToggle } from "../../ui/components";
 import { DraggableList, ReorderGrip } from "../../kit/ui/drag-list";
-import { createNamedList } from "../../ui/list-sheet";
+import { NewListButton, createNamedList } from "../../ui/list-sheet";
 import { useShoppingNotices, useShoppingNow } from "../../ui/members-sheet";
 import { OwnedCard, deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
+import { usePullSync } from "../../kit/ui/pull-sync";
 import { useSelection } from "../../kit/ui/selection";
 import { FirstRunTour } from "../../kit/ui/tour";
 import { density, listCard, motion, spacing, type, useTheme, weight } from "../../ui/theme";
@@ -75,6 +76,7 @@ export default function Lists() {
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const router = useRouter();
+  const pull = usePullSync();
   const freshRows = useFresh(useSession((s) => s.userId) ?? "");
   const fresh = new Map(freshRows.data.map((row) => [row.listId, row.count]));
   // The Lists tab is the tabs' first screen and stays mounted under every list pushed over it, so the watcher lives here.
@@ -105,12 +107,13 @@ export default function Lists() {
           <>
             <SortToggle sorting={sorting} canSort={lists.data.length > 1} onChange={setSorting} />
             <IconButton icon={LogIn} text={tr.sharing.joinShort} label={tr.sharing.join} onPress={() => router.push("/invite")} />
-            <IconButton icon={Plus} label={tr.lists.create} tone="primary" onPress={create} />
+            <NewListButton kind="shop" />
           </>
         ) : null,
       )}
       width="workspace"
       scrollEnabled={!dragging}
+      onRefresh={pull}
     >
       {lists.status === "error" ? (
         <ReadFailed queries={[lists]} />

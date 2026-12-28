@@ -211,7 +211,7 @@ export function WishView({ wish, onClose }: { wish: Wish; onClose: () => void })
   const { palette } = useTheme();
   const lead = leadOf(wish.links.map((link) => ({ key: link.id, priceMinor: link.priceMinor })));
   return (
-    <ReadSheet visible title={wish.name} onClose={onClose}>
+    <ReadSheet visible detents title={wish.name} onClose={onClose}>
       {wish.note ? <Body muted>{wish.note}</Body> : null}
       {wish.links.length > 0 ? (
         <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>

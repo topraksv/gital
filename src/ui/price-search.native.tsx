@@ -399,7 +399,7 @@ function PriceSheet({ wishId, search, progress, status, view, models, onAdd, onC
   const { request, snapshot, done, list } = search;
 
   return (
-    <ReadSheet visible title={prices.title} onClose={onClose}>
+    <ReadSheet visible detents title={prices.title} onClose={onClose}>
       <Body muted>{prices.looked(request.listing.title, progress.answered)}</Body>
       {list ? (
         <View style={{ alignItems: "flex-start", marginTop: spacing.md }}>

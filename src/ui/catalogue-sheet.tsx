@@ -75,7 +75,7 @@ export function CatalogueSheet<T extends { name: string }>({
   };
 
   return (
-    <DialogShell title={tr.catalogue.title} titleRef={titleRef} onDismiss={onClose}>
+    <DialogShell title={tr.catalogue.title} titleRef={titleRef} onDismiss={onClose} detents>
       <SearchField value={query} onChangeText={setQuery} />
       {/* The same fold the search uses, so a field of spaces is no search. */}
       {foldName(query) !== "" ? (
