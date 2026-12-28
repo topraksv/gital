@@ -1,4 +1,4 @@
-/** The chips under an add field (SPEC 2.4, 2.13). They offer and never take: the field keeps its text and focus until a chip is pressed (`docs/UI.md` section 5). */
+/** The chips under an add field (SPEC 2.4, 2.13). They offer and never take: the field keeps its text and focus until a chip is pressed (`docs/UI-app.md` section 4). */
 
 import { ScrollView } from "react-native";
 import Plus from "lucide-react-native/icons/plus";

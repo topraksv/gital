@@ -273,7 +273,7 @@ function expiryPart(expiresOn: string | null, today: string) {
 }
 
 /** Finish flies the row to Listeler before it writes; − that empties it only bounces the tab,
- *  since the row cannot know beforehand that it will finish (`docs/UI.md` sections 6, 7). */
+ *  since the row cannot know beforehand that it will finish (`docs/UI-app.md` sections 3, 4). */
 function PantryRow({
   item,
   grip,

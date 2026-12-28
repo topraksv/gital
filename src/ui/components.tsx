@@ -23,7 +23,7 @@ export * from "../kit/ui/components";
  * Where things arrive. An entrance mounted with the scope came with the screen
  * and is drawn at rest; one mounted after the scope painted is an event —
  * typed, ticked, restored by undo, or synced in — and plays, so a screen
- * arriving never animates as a whole (`docs/UI.md` section 7). Decided at
+ * arriving never animates as a whole (`docs/UI.md` section 21). Decided at
  * mount, so a row that moves or is merged again never remounts. The scope sits
  * above the empty state, so a first row plays too.
  */
@@ -42,7 +42,7 @@ type TileLook = { color?: ListColor | null; icon?: ListIcon | null; picture?: Pr
 /**
  * A tile: a record's picture — a list's own, or a catalogue product's —
  * or its first letter, on its colour, or on one of the theme's three soft
- * tones, picked by its id, until it has one (`docs/UI.md` section 6).
+ * tones, picked by its id, until it has one (`docs/UI-app.md` section 3).
  */
 export function Tile({ id, name, size, color, icon, picture, photo, round = false }: { id: string; name: string; size: number; round?: boolean } & TileLook) {
   const { palette, scheme } = useTheme();
@@ -108,7 +108,7 @@ function detailOf(item: ShownItem): DetailPart[] {
     { text: item.notFound ? tr.items.notFound : "", tone: "warningText" },
     { text: item.boughtInstead ? tr.items.instead(item.boughtInstead) : "" },
     { text: item.priceMinor == null ? "" : formatMinor(item.priceMinor) },
-    // A count never parts from its noun (`docs/UI.md` section 6).
+    // A count never parts from its noun (`docs/UI-app.md` section 3).
     { text: formatQuantity(item).replace(/ /g, "\u00A0") },
     item.extra ?? { text: "" },
     { text: item.note ?? "" },
@@ -125,7 +125,7 @@ export function itemDetail(item: ShownItem): string {
 }
 
 /**
- * An item's tile, name, and a line under it (`docs/UI.md` section 6), as every
+ * An item's tile, name, and a line under it (`docs/UI-app.md` section 3), as every
  * row that shows an item draws them; `struck` is the basket's line through a
  * ticked one. The tile's tone is the product's, not the row's: history keeps
  * its own copy of a bought item, and "Süt" should wear one tone on its list
@@ -157,8 +157,8 @@ export function ItemLabel({ item, struck = false }: { item: ShownItem; struck?: 
 type TextLine = { x: number; y: number; width: number; height: number };
 
 /**
- * The name, and its strike drawn across each line it wraps to (`docs/UI.md`
- * section 7). The phone measures each line; the web does not, and sets the
+ * The name, and its strike drawn across each line it wraps to (`docs/UI-app.md`
+ * section 4). The phone measures each line; the web does not, and sets the
  * strike at once there, as with reduced motion.
  */
 function ItemName({ name, struck, checkedAt }: { name: string; struck: boolean; checkedAt: string | null }) {

@@ -61,10 +61,10 @@ export const catalogueSheet = { columns: 4, tile: 56, name: 32 } as const;
 /** `text` holds three lines of body, so the sheet does not jump as a slide's text changes length. */
 export const tour = { art: 122, text: 66, line: 5, block: 20, mark: 30, dot: { width: 6, active: 18 } } as const;
 
-/** The finished shop's card (`docs/UI.md` section 7): its tick, and how wide it may grow. */
+/** The finished shop's card (`docs/UI-app.md` section 4): its tick, and how wide it may grow. */
 export const celebration = { tick: 40, cardWidth: 280 } as const;
 
-/** An illustration fills this share of its tile (`docs/UI.md` section 6). */
+/** An illustration fills this share of its tile (`docs/UI-app.md` section 3). */
 export const illustrationShare = 0.72;
 
 /** An item's row: a smaller tile than a list's, since a list holds dozens. */
@@ -131,7 +131,7 @@ export const pageReader = { size: 1 } as const;
 export const screenshot = { thumb: 84, edge: 1600 } as const;
 
 /**
- * The chart grammar (`docs/UI.md` section 12): the
+ * The chart grammar (`docs/UI-app.md` section 6): the
  * month bars' plot, the price line's, the ring on a list's card. A bar with
  * any spend keeps `barFloor` of the plot, so a small month is still a mark.
  */

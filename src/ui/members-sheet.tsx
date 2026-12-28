@@ -38,7 +38,7 @@ import { controlSize, iconSize, iconStroke, itemRow, radius, spacing, type, useT
 import { clearUndo, showNotice } from "../kit/ui/undo";
 
 /**
- * From where a record's header holds the word "Davet et" beside the invite
+ * From where a record's header holds the word "Davet Et" beside the invite
  * mark (about 50 px more): a list's back button and six 44-point controls take
  * 308 of the 328 a 360-point phone has, and of the 398 at 430; a collection has
  * four, its order labelled. Kiler's has room at 360.
@@ -369,7 +369,7 @@ function Invite({ list, household }: { list: { id: string; name: string }; house
 
   return (
     <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
-      <SectionHeader>{household ? tr.sharing.inviteHousehold : tr.sharing.invite}</SectionHeader>
+      <SectionHeader>{household ? tr.sharing.inviteHousehold : tr.sharing.inviteSection}</SectionHeader>
       {/* Everyone in a household keeps it: it has no one who only looks. */}
       {household ? null : (
         <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.sharing.inviteRole} style={{ flexDirection: "row", gap: spacing.sm }}>

@@ -18,6 +18,7 @@ import { haptic } from "./haptics";
 import { interactionSurface } from "./interaction";
 import { isReducedMotion, useSpringTo } from "./motion";
 import { Press } from "./press";
+import { useRevealed } from "./reveal";
 
 interface Use<T> {
   /** The number as what the app stores, or `null` for one it cannot take. */
@@ -35,6 +36,7 @@ export default function CalculatorPad<T>(props: Use<T> | { [K in keyof Use<T>]?:
   const opens = props.onResult != null;
   const [arrival] = useState(() => new Animated.Value(opens && !isReducedMotion() ? 0 : 1));
   useSpringTo(arrival, 1);
+  useRevealed(root, opens);
   const result = resultOf(state);
   const value = props.onResult && !Number.isNaN(result) ? props.toValue(result) : null;
   const tap = (key: CalcKey) => {

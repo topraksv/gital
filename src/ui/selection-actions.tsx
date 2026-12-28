@@ -1,6 +1,6 @@
 /**
- * What Gital does with a selection (`docs/SPEC.md` 4.5, `docs/UI.md` section
- * 6): the header it takes over, the one undoable delete, the open list's own
+ * What Gital does with a selection (`docs/SPEC.md` 4.5, `docs/UI-app.md` section
+ * 5): the header it takes over, the one undoable delete, the open list's own
  * deletion, and the card a selection can choose. Choosing is the kit's
  * `selection.tsx`.
  */

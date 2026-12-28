@@ -660,7 +660,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 /**
- * An item's row (`docs/UI.md` section 6): the tile and the text open the item
+ * An item's row (`docs/UI-app.md` section 3): the tile and the text open the item
  * panel; the check is its own control at the trailing edge, the row's full
  * height, so a thumb in the aisle cannot open what it meant to tick.
  */

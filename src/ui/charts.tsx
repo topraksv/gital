@@ -1,5 +1,5 @@
 /**
- * Gital's charts (`docs/SPEC.md` 11.8, `docs/UI.md` section 12): six months'
+ * Gital's charts (`docs/SPEC.md` 11.8, `docs/UI-app.md` section 6): six months'
  * totals, the month's aisles, a product's price over time and a shop's
  * progress as a ring: a bar shape, line weight and markers without axes, which
  * serve long series. A finger moving across the months or the prices reads one of
@@ -7,7 +7,7 @@
  *
  * A mark mounted as an event grows from nothing; one arriving with its screen
  * is drawn where it stands, and after that it springs from what was last
- * drawn to the new value (`docs/UI.md` section 7).
+ * drawn to the new value (`docs/UI-app.md` section 4).
  */
 
 import { useState } from "react";
@@ -123,8 +123,8 @@ export function AisleShares({ rows }: { rows: readonly { name: string; spentMino
 
 function AisleShare({ row, share }: { row: { name: string; spentMinor: number }; share: number }) {
   const { palette } = useTheme();
-  // A width in percent, which only the JS driver animates; a handful of bars.
-  const grown = useShare(share, false);
+  const grown = useShare(share);
+  const [track, setTrack] = useState(0);
   return (
     <View style={{ gap: spacing.xs }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.sm }}>
@@ -133,15 +133,20 @@ function AisleShare({ row, share }: { row: { name: string; spentMinor: number };
         </Text>
         <Text style={[type.small, { color: palette.textStrong, fontWeight: weight.semibold }]}>{formatMinorShort(row.spentMinor)}</Text>
       </View>
-      <View style={{ height: chart.track, borderRadius: circle(chart.track), backgroundColor: palette.surfaceAlt, overflow: "hidden" }}>
-        <Animated.View
-          style={{
-            height: chart.track,
-            borderRadius: circle(chart.track),
-            backgroundColor: palette.primary,
-            width: grown.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
-          }}
-        />
+      {/* Slid rather than widened, so only a transform changes and the spring
+          runs on the native driver, which animates no width. */}
+      <View onLayout={(event) => setTrack(event.nativeEvent.layout.width)} style={{ height: chart.track, borderRadius: circle(chart.track), backgroundColor: palette.surfaceAlt, overflow: "hidden" }}>
+        {track > 0 ? (
+          <Animated.View
+            style={{
+              width: "100%",
+              height: chart.track,
+              borderRadius: circle(chart.track),
+              backgroundColor: palette.primary,
+              transform: [{ translateX: grown.interpolate({ inputRange: [0, 1], outputRange: [-track, 0] }) }],
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );

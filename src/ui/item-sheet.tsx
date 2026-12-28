@@ -1,4 +1,4 @@
-/** The item panel (`docs/UI.md` section 6, SPEC 4.3); the finish's not-found question (SPEC 3.15) shares its list tiles. */
+/** The item panel (`docs/UI-app.md` section 3, SPEC 4.3); the finish's not-found question (SPEC 3.15) shares its list tiles. */
 
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";

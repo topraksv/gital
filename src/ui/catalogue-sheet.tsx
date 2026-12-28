@@ -276,7 +276,7 @@ export function AisleChip({ label, selected, onPress }: { label: string; selecte
   );
 }
 
-/** A product's tile and name; on the list, the tick pops onto its corner (`docs/UI.md` section 7). */
+/** A product's tile and name; on the list, the tick pops onto its corner (`docs/UI-app.md` section 4). */
 function ProductTile({ product, added, onPress }: { product: Shown; added: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (

@@ -1,5 +1,5 @@
 /**
- * The finished shop's celebration (SPEC 3.11, `docs/UI.md` section 7), the finish's only feedback:
+ * The finished shop's celebration (SPEC 3.11, `docs/UI-app.md` section 4), the finish's only feedback:
  * confetti, an overlay and an undo bar beside it were confusing together.
  */
 

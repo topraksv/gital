@@ -61,7 +61,7 @@ export const tr = {
     /** The parts that are there, on one line. */
     joined: (...parts: (string | undefined)[]) => parts.filter(Boolean).join(tr.common.separator),
   },
-  /** Choosing rows to act on together (SPEC 4.5, `docs/UI.md` section 6). */
+  /** Choosing rows to act on together (SPEC 4.5, `docs/UI-app.md` section 5). */
   selection: {
     ...shared.selection,
     title: (count: number) => `${count}\u00A0seçildi`,
@@ -134,7 +134,7 @@ export const tr = {
     copied: "Liste panoya kopyalandı",
     openHint: "Listeyi aç",
     emptyTitle: "Henüz liste yok",
-    emptyHint: "Market, pazar, eczane — her alışveriş için bir liste aç.",
+    emptyHint: "Market, pazar, eczane: her alışveriş için bir liste aç.",
     /** A list card's second line: what is on it, and how far the shop has got. */
     summary: (total: number, inBasket: number) =>
       total === 0 ? "Boş" : inBasket === 0 ? `${total} ürün` : basketProgress(inBasket, total),
@@ -250,7 +250,7 @@ export const tr = {
     },
   },
   sets: {
-    make: "Bu listeden set yap",
+    make: "Bu Listeden Set Yap",
     makeTitle: "Yeni set",
     makeMessage: (count: number) => `Listede alınacak ${count} ürün sete girer.`,
     empty: "Listedeki alınacakları set olarak sakla; tek dokunuşla her listeye eklenir.",
@@ -318,7 +318,7 @@ export const tr = {
     /** What a shop's priced items cost (SPEC 3.8); nothing when none was priced, which is not ₺0. */
     spent: (spentMinor: number | null) => (spentMinor == null ? undefined : formatMinor(spentMinor)),
     openHint: "Alınanları gör",
-    older: "Daha eski alışverişler",
+    older: "Daha Eski Alışverişler",
     total: "Alışverişin toplamı",
     totalHint: "Fişteki tutarı yaz. Boş bırakırsan girilen fiyatların toplamı kalır.",
     addBack: (name: string) => `${name} ürününü listeye geri ekle`,
@@ -472,8 +472,8 @@ export const tr = {
     errAlreadyIn: "Bu kişi zaten içeride. Eşitlenince yetkisi burada görünür.",
     errNotShared: "Bu kişiyle artık ortak bir listen yok, bu yüzden davet gidemez.",
     open: (name: string) => `${name} kişileri`,
-    /** The owner's, whose button shows "Davet et": the name it is called by begins with that word. */
-    inviteOpen: (name: string) => `Davet et, ${name} kişileri`,
+    /** The owner's, whose button shows "Davet Et": the name it is called by begins with that word. */
+    inviteOpen: (name: string) => `Davet Et, ${name} kişileri`,
     fresh: "Yeni",
     freshCount: (count: number) => `${count} yeni`,
     /** SPEC 1.6, on the list the others are shopping. */
@@ -489,7 +489,8 @@ export const tr = {
     alone: "Henüz kimseyle paylaşılmadı.",
     removeTitle: "Kişiyi çıkar",
     removeMessage: (name: string) => `${name} bunu artık görmeyecek. Geri gelmesi için yeni bir davet gerekir.`,
-    invite: "Davet et",
+    invite: "Davet Et",
+    inviteSection: "Davet et",
     inviteText: (name: string, link: string) => `Gital'da "${name}" listesine katıl: ${link}`,
     leave: (name: string) => `${name} listesinden ayrıl`,
     leaveTitle: "Listeden ayrıl",

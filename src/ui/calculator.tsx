@@ -6,7 +6,7 @@
  * load fails.
  */
 
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps, type ViewInstance, type ViewStyle } from "react-native";
 import CalculatorIcon from "lucide-react-native/icons/calculator";
 
@@ -14,6 +14,7 @@ import { formatQuantity, quantityMilliOf, type Quantity, type Unit } from "../do
 import { formatMinor, formatMinorInput, formatPriceInput, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { FieldError, FieldLabel, TextField, fieldAccessoryStyle } from "./components";
+import { useEscape } from "../kit/ui/date-field";
 import { appError } from "../kit/ui/dialog";
 import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme, weight } from "./theme";
@@ -167,21 +168,4 @@ export function useCalculator(unit: Unit | undefined, onResult: (value: number) 
     </View>
   ) : null;
   return [toggle, pad, mark];
-}
-
-/** Escape closes the pad and not the sheet around it, which react-native-web closes on the document's keyup: as the kit's date field does. */
-function useEscape(open: boolean, within: RefObject<ViewInstance | null>, onEscape: () => void): void {
-  const escaped = useEffectEvent(onEscape);
-  useEffect(() => {
-    if (!open || Platform.OS !== "web") return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      const top = Array.from(document.querySelectorAll('[aria-modal="true"]')).at(-1);
-      if (top && !top.contains(within.current as unknown as Node)) return;
-      event.stopImmediatePropagation();
-      escaped();
-    };
-    window.addEventListener("keyup", onKey, true);
-    return () => window.removeEventListener("keyup", onKey, true);
-  }, [open, within]);
 }
