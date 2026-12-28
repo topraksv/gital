@@ -9,13 +9,16 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps, type ViewInstance, type ViewStyle } from "react-native";
 import CalculatorIcon from "lucide-react-native/icons/calculator";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 
-import { formatQuantity, quantityMilliOf, type Quantity, type Unit } from "../domain/items";
+import { formatQuantity, quantityMilliOf, quantityOrOne, stepQuantity, type Quantity, type Unit } from "../domain/items";
 import { formatMinor, formatMinorInput, formatPriceInput, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
-import { FieldError, FieldLabel, TextField, fieldAccessoryStyle } from "./components";
+import { FieldError, FieldLabel, IconButton, TextField, fieldAccessoryStyle } from "./components";
 import { useEscape } from "../kit/ui/date-field";
 import { appError } from "../kit/ui/dialog";
+import { selectionTap } from "../kit/ui/haptics";
 import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, iconStroke, itemPanel, radius, spacing, type, useTheme, weight } from "./theme";
 
@@ -88,12 +91,38 @@ export function PriceField({
   );
 }
 
+/** How much of `name`, in a panel: a step down, the quantity itself, which opens the calculator under the row, and a step up. */
+export function QuantityRow({ name, quantity, onChange }: { name: string; quantity: Quantity; onChange: (quantity: { quantityMilli: number; unit: Unit }) => void }) {
+  const { palette } = useTheme();
+  // Without a quantity it reads as one piece, so it is shown as one, quieter, until it is given its own.
+  const shown = quantityOrOne(quantity);
+  const [calculate, calculator, face] = useCalculator(shown.unit, (quantityMilli) => onChange({ quantityMilli, unit: shown.unit }));
+  const less = stepQuantity(quantity, -1);
+  const more = stepQuantity(quantity, 1);
+  const step = (next: typeof less) => {
+    if (!next) return;
+    selectionTap();
+    onChange(next);
+  };
+  return (
+    <View style={{ marginTop: spacing.lg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+        <Text style={[type.body, { color: palette.text, flex: 1 }]}>{tr.items.quantity}</Text>
+        <IconButton icon={Minus} label={tr.items.less(name)} disabled={!less} onPress={() => step(less)} />
+        <QuantityFace ref={face} quantity={shown} quiet={quantity.quantityMilli == null} open={calculator != null} onPress={calculate} />
+        <IconButton icon={Plus} label={tr.items.more(name)} disabled={!more} onPress={() => step(more)} />
+      </View>
+      {calculator}
+    </View>
+  );
+}
+
 /**
  * A quantity that opens the calculator, drawn as a field's own face so the
  * number reads as something to edit, as tall as the − and + faces beside it
  * inside the same target. A plain Pressable: focus goes back to it by its ref, which `Press` does not take.
  */
-export function QuantityFace({ ref, quantity, quiet = false, open, onPress }: { ref: RefObject<ViewInstance | null>; quantity: Quantity; quiet?: boolean; open: boolean; onPress: () => void }) {
+function QuantityFace({ ref, quantity, quiet = false, open, onPress }: { ref: RefObject<ViewInstance | null>; quantity: Quantity; quiet?: boolean; open: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (
     <Pressable

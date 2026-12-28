@@ -3,7 +3,6 @@ import {
   Animated,
   Easing,
   Platform,
-  Text,
   View,
   type TextInputInstance,
   type ViewInstance,
@@ -26,7 +25,7 @@ import { ENTRY_MAX, LIST_TEXT_MAX, foldName, formatList, parseEntry, parseList, 
 import { expiryOf, leavesSome } from "../../domain/pantry";
 import { shareText } from "../../kit/services/share";
 import { tr } from "../../i18n/tr";
-import { QuantityFace, useCalculator } from "../../ui/calculator";
+import { QuantityRow } from "../../ui/calculator";
 import { AisleHeader, ArrivalScope, EmptyState, IconButton, ItemLabel, ReadFailed, Screen, cardEdge, itemDetail, QuickAddRow, SortToggle, headed } from "../../ui/components";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
@@ -49,7 +48,7 @@ import { FormSheet } from "../../kit/ui/sheets";
 import { deleteWithUndo, selectionHeader } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { showNotice, showUndo } from "../../kit/ui/undo";
-import { density, itemRow, motion, spacing, type, useTheme } from "../../ui/theme";
+import { density, itemRow, motion, spacing, useTheme } from "../../ui/theme";
 
 /** The Listeler tab's route, where a finished product goes back onto its list. */
 const LISTS_TAB = "index";
@@ -400,7 +399,7 @@ function PantryCard({
 }
 
 /**
- * A product's panel: how much is at home, counted on the calculator (12.8),
+ * A product's panel: how much is at home, a step at a time or counted on the calculator (12.8),
  * the date printed on it, picked on the calendar or taken off (12.3), and a
  * way out of Kiler that puts it on no list, for what was never there.
  */
@@ -415,11 +414,9 @@ function PantrySheet({
   onRemove: () => void;
   onClose: () => void;
 }) {
-  const { palette } = useTheme();
   const [expiresOn, setExpiresOn] = useState(item.expiresOn);
   const [quantityMilli, setQuantityMilli] = useState(item.quantityMilli);
   const dirty = useDraftDirty(JSON.stringify({ expiresOn, quantityMilli }));
-  const [calculate, calculator, face] = useCalculator(item.unit, setQuantityMilli);
   const save = async () => {
     onClose();
     // Counted to nothing, it is finished, and a date on it would be the stay's.
@@ -444,11 +441,7 @@ function PantrySheet({
       onSave={() => void save()}
       deleteAction={<IconButton icon={Trash} label={tr.common.withDetail(item.name, tr.pantry.remove)} tone="danger" onPress={remove} />}
     >
-      <View style={{ marginTop: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        <Text style={[type.body, { color: palette.text, flex: 1 }]}>{tr.items.quantity}</Text>
-        <QuantityFace ref={face} quantity={{ quantityMilli, unit: item.unit }} open={calculator != null} onPress={calculate} />
-      </View>
-      {calculator}
+      <QuantityRow name={item.name} quantity={{ quantityMilli, unit: item.unit }} onChange={(quantity) => setQuantityMilli(quantity.quantityMilli)} />
       <View style={{ marginTop: spacing.lg }}>
         <DateField label={tr.pantry.expiry} value={expiresOn} onChange={setExpiresOn} onClear={() => setExpiresOn(null)} />
       </View>

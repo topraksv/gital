@@ -874,7 +874,11 @@ export const codeBox = { width: 44, height: 52, radius: 12, gap: 8, ring: 2, hal
 
 export const chip = { height: 44, padX: 14, radius: 22 } as const;
 
-/** A choice drawn as a tile: the chosen one carries a ring of the accent and a tick. */
+/**
+ * A choice drawn as a tile: the chosen one carries a ring of the accent and its tint. A tile laid out as a row adds
+ * the tick at its trailing end, whose room is always kept, and one with a picture above its label the disc of
+ * `appearanceTile` in its corner. One that stacks words alone has no tick: it would cover them.
+ */
 export const optionTile = { radius: 16, minHeight: 52, ring: 2, tick: 18 } as const;
 
 /** A sheet floats `inset` off the screen's edges; `padding` is its top, sides and bottom. Its grabber is the dialog's handle. */

@@ -229,7 +229,7 @@ export function ProgressRing({ value }: { value: number }) {
           cy={middle}
           r={r}
           fill="none"
-          stroke={value === 1 ? palette.success : palette.secondary}
+          stroke={value === 1 ? palette.success : palette.primary}
           strokeWidth={chart.ringWidth}
           // A round cap at nothing drawn would still paint a dot.
           strokeLinecap={value > 0 ? "round" : "butt"}

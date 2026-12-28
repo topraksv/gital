@@ -27,7 +27,7 @@ import { pane } from "../kit/ui/glass";
 import { useReduceTransparency } from "../kit/ui/glass-state";
 import { interactionSurface } from "../kit/ui/interaction";
 import { radioGroupKeys, webKeys } from "../kit/ui/keys";
-import { catalogueSheet, chip, controlSize, iconSize, iconStroke, offset, radius, spacing, type, useTheme, weight } from "./theme";
+import { catalogueSheet, chip, controlSize, iconSize, iconStroke, offset, radius, sheet, spacing, type, useTheme, weight } from "./theme";
 import { Press } from "../kit/ui/press";
 import { Segmented } from "../kit/ui/segmented";
 
@@ -86,18 +86,9 @@ export function CatalogueSheet<T extends { name: string }>({
             <Segmented label={tr.catalogue.title} options={SHELVES} chosen={shown} onChoose={setShown} />
           </View>
           {shown === "catalogue" ? (
-            <ScrollView
-              horizontal
-              role="radiogroup" {...radioGroupKeys()}
-              accessibilityLabel={tr.catalogue.aisle}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.sm }}
-              style={{ marginTop: spacing.sm }}
-            >
-              {AISLES.map((each) => (
-                <AisleChip key={each} label={tr.catalogue.aisles[each]} selected={each === aisle} onPress={() => setAisle(each)} />
-              ))}
-            </ScrollView>
+            <View style={{ marginTop: spacing.sm }}>
+              <AisleChips label={tr.catalogue.aisle} aisles={AISLES} chosen={aisle} onChoose={setAisle} />
+            </View>
           ) : shown === "sets" ? (
             <SetsShelf addSet={addSet} open={open} onClose={onClose} />
           ) : shelf.length === 0 ? (
@@ -262,8 +253,31 @@ function SetRow({ set, onAdd, onDelete }: { set: ProductSet; onAdd: () => void; 
   );
 }
 
-/** The kit's chip, for a row that scrolls sideways: its `Chips` wrap, and the aisles would push the grid off a phone. */
-export function AisleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+const SHEET_SIDE = sheet.padding[1];
+
+/**
+ * The aisles of a sheet, one chosen: a row that scrolls sideways out to the sheet's own edges, so a chip leaves
+ * under the edge rather than being cut short of it. The kit's `Chips` wrap: seven lines of aisles, which would push
+ * the catalogue's grid off a phone.
+ */
+export function AisleChips<A extends Aisle | "other">({ label, aisles, chosen, onChoose }: { label: string; aisles: readonly A[]; chosen: A; onChoose: (aisle: A) => void }) {
+  return (
+    <ScrollView
+      horizontal
+      role="radiogroup" {...radioGroupKeys()}
+      accessibilityLabel={label}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: SHEET_SIDE }}
+      style={{ marginHorizontal: -SHEET_SIDE }}
+    >
+      {aisles.map((each) => (
+        <AisleChip key={each} label={tr.catalogue.aisles[each]} selected={each === chosen} onPress={() => onChoose(each)} />
+      ))}
+    </ScrollView>
+  );
+}
+
+function AisleChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { palette } = useTheme();
   return (
     <Press {...radioChoice({ label, selected, onPress })} style={{ minHeight: chip.height, justifyContent: "center" }}>

@@ -35,13 +35,14 @@ export const tr = {
   placeholders: {
     ...shared.placeholders,
     listName: ["Market", "Pazar", "Eczane", "Manav", "Kasap", "Fırın", "Hafta sonu"],
-    itemAdd: ["2 kg domates, süt ve ekmek", "1 lt süt ve 10 yumurta", "3 limon, maydanoz", "deterjan ve çamaşır suyu", "1 kg kıyma, 2 soğan", "iki kilo elma ve bir de peynir"],
+    // As short as the add field of a 360-point phone, between its two buttons: a longer one is cut.
+    itemAdd: ["1 lt süt ve ekmek", "10 yumurta, tuz", "3 limon, nane", "sünger, deterjan", "2 kg soğan, un", "iki kilo elma, süt"],
     itemNote: ["Pınar olsun", "Laktozsuz", "Tam buğday", "Büyük boy", "İndirimdeyse iki tane", "Son kullanma tarihine bak"],
     instead: ["Sütaş", "Başka marka", "Küçük paket", "Organik olanı"],
     price: ["45,90", "129,50", "18,75", "89,00", "7,50"],
     setName: ["Kahvaltı", "Mangal", "Temizlik", "Misafir", "Bebek", "Aylık erzak"],
     collectionName: ["Ev", "Mutfak", "Hediye", "Bahçe", "Kitaplar", "Giyim"],
-    wishAdd: ["Kahve makinesi", "Yürüyüş ayakkabısı", "https://www.trendyol.com/…", "Kitaplık", "https://www.hepsiburada.com/…"],
+    wishAdd: ["Kahve makinesi", "Yürüyüş ayakkabısı", "trendyol.com/…", "Kitaplık", "hepsiburada.com/…"],
     wishNote: ["Siyah, 42 numara", "Mat renk", "XL beden", "İndirimi bekle", "Doğum gününe"],
     link: ["https://www.trendyol.com/…", "https://www.hepsiburada.com/…", "https://www.amazon.com.tr/…"],
     estimate: ["1.250", "349,90", "4.500", "89,90"],
@@ -460,7 +461,7 @@ export const tr = {
       suggestion: "Bozuk bir şey yok; şöyle olsa daha iyi olur.",
       other: "Yukarıdakilerden hiçbiri.",
     },
-    privacy: "Yalnızca yazdığın metin, seçtiğin kategori, eklediğin görseller ve hesabının e-posta adresi gönderilir. Listelerinin hiçbiri gitmez.",
+    privacy: "Yalnızca yazdığın metin, seçtiğin kategori, eklediğin fotoğraflar ve hesabının e-posta adresi gönderilir. Listelerinin hiçbiri gitmez.",
   },
   sharing: {
     ...shared.sharing,

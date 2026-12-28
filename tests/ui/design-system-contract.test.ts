@@ -13,6 +13,7 @@ import {
   glass,
   ground,
   groundStrength,
+  holdButton,
   INTERACTION_ALPHA,
   PALETTES,
   menu,
@@ -269,7 +270,7 @@ describe.each(schemes)("%s", (_, p, scheme, folds) => {
       for (const [pair, read] of Object.entries(pairs)) expect(read, pair).toBeGreaterThanOrEqual(floor);
     };
 
-    it.each(["text", "textSecondary", "accentText", "successText", "errorText", "warningText"] as const)("%s reaches 4.5:1 on the pane", (role) => {
+    it.each(["text", "textSecondary", "textMuted", "accentText", "successText", "errorText", "warningText"] as const)("%s reaches 4.5:1 on the pane", (role) => {
       expect(worst("pane", p[role])).toBeGreaterThanOrEqual(TEXT);
     });
 
@@ -306,7 +307,9 @@ describe.each(schemes)("%s", (_, p, scheme, folds) => {
       expect(worst(place, p.errorText, p.surfaceAlt, hover), "a delete's icon on a fill").toBeGreaterThanOrEqual(NON_TEXT);
     });
 
-    it("text straight on the ground, a consent's and a row's hover reach 4.5:1", () => {
+    it("text straight on the ground, a consent's and a row's hover, and a held delete reach 4.5:1", () => {
+      // The hold's fill over the button's own tint of the same red, as the one alpha the two make.
+      const held = Math.round(255 - (255 - Number.parseInt(alpha.noticeTint, 16)) * (1 - holdButton.fillAlpha)).toString(16);
       least(
         {
           "secondary on the ground": worst("ground", p.textSecondary),
@@ -316,6 +319,9 @@ describe.each(schemes)("%s", (_, p, scheme, folds) => {
           "consent, action": worst("pane", p.accentText, p.success + alpha.selectedTint, hover),
           "secondary on a hovered row": worst("pane", p.textSecondary, undefined, hover),
           "accent on a hovered ghost": worst("ground", p.accentText, undefined, hover),
+          "secondary on a hovered tile": worst("pane", p.textSecondary, p.surfaceAlt, hover),
+          "a delete to be held, hovered": worst("pane", p.errorText, p.error + alpha.noticeTint, hover),
+          "a delete while it is held": worst("pane", p.text, p.error + held),
         },
         TEXT,
       );
@@ -323,11 +329,12 @@ describe.each(schemes)("%s", (_, p, scheme, folds) => {
 
     // A state's pill stands on the solid surface under its tint, so neither the ground nor a row's hover moves it.
     it("a row says its state, its hover and the tilt's light without losing its words", () => {
-      const pill = (role: "error" | "warning") => contrast(rgb(p[`${role}Text`]), rgb(composite(p.surface, p[role], Number.parseInt(alpha.noticeTint, 16) / 255)));
+      const pill = (role: "error" | "success" | "warning") => contrast(rgb(p[`${role}Text`]), rgb(composite(p.surface, p[role], Number.parseInt(alpha.noticeTint, 16) / 255)));
       const wash = p.primary + Math.round(motion.hoverLift.tint * 255).toString(16).padStart(2, "0");
       least(
         {
           "error pill": pill("error"),
+          "success pill": pill("success"),
           "warning pill": pill("warning"),
           "secondary on the row's wash": worst("pane", p.textSecondary, wash),
           "accent on the row's wash": worst("pane", p.accentText, wash),

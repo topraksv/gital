@@ -1,9 +1,7 @@
 /** The item panel (`docs/UI-app.md` section 3, SPEC 4.3); the finish's not-found question (SPEC 3.15) shares its list tiles. */
 
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import Minus from "lucide-react-native/icons/minus";
-import Plus from "lucide-react-native/icons/plus";
+import { Text, View } from "react-native";
 import Star from "lucide-react-native/icons/star";
 import Trash from "lucide-react-native/icons/trash";
 
@@ -12,12 +10,12 @@ import { setAisle, setStarred } from "../data/products";
 import { AISLES, aisleOf, catalogueProduct, type Aisle } from "../domain/catalogue";
 import type { ItemSave } from "../data/items";
 import type { PhotoChange } from "../kit/data/photos";
-import { NOTE_MAX, foldName, quantityOrOne, stepQuantity, type Quantity } from "../domain/items";
+import { NOTE_MAX, foldName, type Quantity } from "../domain/items";
 import { formatMinorInput, pastOf, priceRise, readPrice, type Bought as BoughtBefore } from "../domain/money";
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
-import { PriceField, QuantityFace, useCalculator } from "./calculator";
-import { AisleChip } from "./catalogue-sheet";
+import { PriceField, QuantityRow } from "./calculator";
+import { AisleChips } from "./catalogue-sheet";
 import { PriceLine } from "./charts";
 import { Body, Card, ChoiceTile, IconButton, TextField, ToggleRow, rowsOf, type ShownItem, FieldLabel } from "./components";
 import { appError } from "../kit/ui/dialog";
@@ -102,7 +100,6 @@ export function ItemSheet({
   onDelete: () => void;
   onClose: () => void;
 }) {
-  const { palette } = useTheme();
   const before = useBought(item.id).data;
   const starred = useProducts().data.some((product) => product.starred && foldName(product.name) === foldName(item.name));
   const placed = aisleOf(item.name, useMovedAisles());
@@ -127,10 +124,6 @@ export function ItemSheet({
   const to = lists.find((list) => list.id === destination && list.id !== listId);
   // Moving, the tick and what was found stay with this list's shop, so they are not asked.
   const moving = to != null && !keep;
-  const shownQuantity = quantityOrOne(quantity);
-  const [calculate, calculator, face] = useCalculator(shownQuantity.unit, (quantityMilli) => setQuantity({ quantityMilli, unit: shownQuantity.unit }));
-  const less = stepQuantity(quantity, -1);
-  const more = stepQuantity(quantity, 1);
   // Offered on an item still to find, a substitute or a price typed while
   // planning ("Sütaş if there is no Pınar") would tick it as bought.
   const offersBought = !moving && (item.checkedAt != null || outcome === "other");
@@ -149,11 +142,6 @@ export function ItemSheet({
   const submits = { returnKeyType: "done", onSubmitEditing: save } as const;
   // The star is not here: it is written the moment it is pressed.
   const dirty = useDraftDirty(JSON.stringify({ aisle, name, note, quantity, urgent, outcome, instead, price, photo: photo !== undefined, destination, keep }));
-  const step = (next: typeof less) => {
-    if (!next) return;
-    selectionTap();
-    setQuantity(next);
-  };
 
   return (
     <FormSheet
@@ -184,18 +172,7 @@ export function ItemSheet({
         style={{ marginTop: spacing.lg }}
       />
       <PhotoField name={item.name} photoId={item.photoId} thumb={item.photo} value={photo} onChange={setPhoto} />
-      <View style={{ marginTop: spacing.lg }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <Text style={[type.body, { color: palette.text, flex: 1 }]}>{tr.items.quantity}</Text>
-          <IconButton icon={Minus} label={tr.items.less(item.name)} disabled={!less} onPress={() => step(less)} />
-          {/* An item without a quantity reads as one piece, so it is shown as
-              one, quieter, until − or + or the calculator gives it a
-              quantity of its own. */}
-          <QuantityFace ref={face} quantity={shownQuantity} quiet={quantity.quantityMilli == null} open={calculator != null} onPress={calculate} />
-          <IconButton icon={Plus} label={tr.items.more(item.name)} disabled={!more} onPress={() => step(more)} />
-        </View>
-        {calculator}
-      </View>
+      <QuantityRow name={item.name} quantity={quantity} onChange={setQuantity} />
       <Card rows style={{ marginTop: spacing.lg, marginBottom: 0 }}>
         <ToggleRow value={urgent} onValueChange={setUrgent} title={tr.items.urgent} />
         {/* A ticked item was found. */}
@@ -256,17 +233,7 @@ function AislePicker({ name, value, onChange }: { name: string; value: Aisle | "
   return (
     <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
       <FieldLabel>{tr.items.aisle}</FieldLabel>
-      <ScrollView
-        horizontal
-        role="radiogroup" {...radioGroupKeys()}
-        accessibilityLabel={tr.items.aisle}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.sm }}
-      >
-        {shelves.map((each) => (
-          <AisleChip key={each} label={tr.catalogue.aisles[each]} selected={each === value} onPress={() => onChange(each)} />
-        ))}
-      </ScrollView>
+      <AisleChips label={tr.items.aisle} aisles={shelves} chosen={value} onChoose={onChange} />
     </View>
   );
 }

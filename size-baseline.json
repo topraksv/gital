@@ -1,8 +1,8 @@
 {
-  "src": 1120350,
-  "srcLines": 28597,
-  "tests": 644801,
-  "testsLines": 15040,
+  "src": 1129030,
+  "srcLines": 28803,
+  "tests": 646344,
+  "testsLines": 15063,
   "raised": [
     {
       "on": "2026-11-30",
@@ -553,6 +553,14 @@
       "tests": 644801,
       "testsLines": 15040,
       "reason": "The family's new design language from the kit: glass, the live ground, three palettes, and every screen rebuilt on the kit's parts"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 1129030,
+      "srcLines": 28803,
+      "tests": 646344,
+      "testsLines": 15063,
+      "reason": "The new design language's proposals from the kit: the page sets back under a sheet, sheets rest at half height, a plus opens into its field, pull to sync, the tilt light, the switch's ringed knob, glass choice tiles with a tick"
     }
   ]
 }
