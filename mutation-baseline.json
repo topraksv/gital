@@ -395,6 +395,17 @@
       "measuredOn": "8ad9f893915d0494c9e9aaf09fd8abe7fde37335",
       "measuredDate": "2026-10-19"
     },
+    "src/kit/domain/typed-amount.ts": {
+      "score": 92.75,
+      "killed": 125,
+      "timeout": 3,
+      "survived": 10,
+      "noCoverage": 0,
+      "cost": 409,
+      "ms": 7592,
+      "measuredOn": "1ed85ec26eed1bb03d36fee64dd52d5d63cd9dc8",
+      "measuredDate": "2026-12-29"
+    },
     "src/kit/domain/web-security.ts": {
       "score": 96.36,
       "killed": 53,
