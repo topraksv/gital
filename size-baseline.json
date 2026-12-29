@@ -1,8 +1,8 @@
 {
-  "src": 1144233,
+  "src": 1144228,
   "srcLines": 29070,
-  "tests": 655223,
-  "testsLines": 15241,
+  "tests": 655211,
+  "testsLines": 15238,
   "raised": [
     {
       "on": "2026-11-30",

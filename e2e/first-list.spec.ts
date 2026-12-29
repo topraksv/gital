@@ -73,6 +73,8 @@ test("a first list is made, written on, ticked and kept @cross-browser", async (
   // The first pull rests it half way down, still open; the next takes it away.
   expect(Math.abs((await pullTitle(270)) - resting.y)).toBeLessThan(2);
   await expect.poll(async () => (await heading.boundingBox())!.y - resting.y).toBeCloseTo(page.viewportSize()!.height * (130 / 310), 0);
+  // A selected title is dragged by the browser, and the sheet stays where it is.
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
   await pullTitle(380);
   await expect(catalogue).toHaveCount(0);
 
