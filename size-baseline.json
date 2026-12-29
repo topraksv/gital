@@ -1,6 +1,6 @@
 {
-  "src": 1133427,
-  "srcLines": 28883,
+  "src": 1133605,
+  "srcLines": 28888,
   "tests": 648372,
   "testsLines": 15108,
   "raised": [
@@ -601,6 +601,14 @@
       "tests": 648374,
       "testsLines": 15109,
       "reason": "Redesign: a failed restore is told apart by a function its test holds"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 1133605,
+      "srcLines": 28888,
+      "tests": 648372,
+      "testsLines": 15108,
+      "reason": "Redesign review: a growing panel is as wide as the phone's page wherever its button stands"
     }
   ]
 }
