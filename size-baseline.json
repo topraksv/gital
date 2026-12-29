@@ -1,6 +1,6 @@
 {
-  "src": 1133605,
-  "srcLines": 28888,
+  "src": 1133745,
+  "srcLines": 28890,
   "tests": 648372,
   "testsLines": 15108,
   "raised": [
@@ -609,6 +609,14 @@
       "tests": 648372,
       "testsLines": 15108,
       "reason": "Redesign review: a growing panel is as wide as the phone's page wherever its button stands"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 1133745,
+      "srcLines": 28890,
+      "tests": 648372,
+      "testsLines": 15108,
+      "reason": "Redesign review: the launch mark's drawing is asked for with its module, so the first paint does not wait for a request"
     }
   ]
 }
