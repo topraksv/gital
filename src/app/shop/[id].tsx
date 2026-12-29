@@ -16,7 +16,7 @@ import { PhotoField } from "../../kit/ui/photo-field";
 import { appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import { useShare } from "../../ui/members-sheet";
-import { controlSize, density, motion, spacing, type, useTheme, weight } from "../../ui/theme";
+import { controlSize, density, motion, offset, spacing, type, useTheme, weight } from "../../ui/theme";
 
 /** What one finished shop bought (SPEC 3.5), each item one tap from its list again. */
 export default function ShopScreen() {
@@ -55,7 +55,7 @@ export default function ShopScreen() {
         <ReadFailed queries={queries} />
       ) : shop && queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
-          <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.md }]}>
+          <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.md, paddingHorizontal: density.list.cardPadding }]}>
             {tr.history.summary(shop.finishedAt, shop.bought)}
           </Text>
           <ReceiptCard shop={shop} viewer={viewer} />
@@ -86,6 +86,7 @@ function ReceiptCard({ shop, viewer }: { shop: Shop; viewer: boolean }) {
   return (
     <Card style={{ marginBottom: spacing.lg }}>
       <PhotoField
+        flush
         title={tr.history.receipt}
         name={tr.history.receiptOf(shop.listName)}
         enlargeLabel={tr.history.enlargeReceipt}
@@ -149,7 +150,7 @@ function ReceiptTotal({ shop }: { shop: Shop }) {
 /** `onAddBack` is `null` for a viewer, who is offered nothing to press. */
 function BoughtRow({ item, added, onAddBack }: { item: ShownItem & { name: string }; added: boolean; onAddBack: (() => void) | null }) {
   return (
-    <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 0 }}>
+    <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 0, paddingRight: spacing.sm, paddingVertical: spacing.md - offset.tight }}>
       <ItemLabel item={item} />
       {added ? (
         // The control's own box, so the row does not move when the mark replaces it.

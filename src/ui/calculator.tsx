@@ -16,6 +16,7 @@ import { formatQuantity, quantityMilliOf, quantityOrOne, stepQuantity, type Quan
 import { formatMinor, formatMinorInput, formatPriceInput, minorOf } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { FieldError, FieldLabel, IconButton, TextField, fieldAccessoryStyle } from "./components";
+import { typeAmount, type TypedAmount } from "../kit/domain/typed-amount";
 import { useEscape } from "../kit/ui/date-field";
 import { appError } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
@@ -51,9 +52,13 @@ export function PriceField({
   examples?: readonly string[];
   style?: StyleProp<ViewStyle>;
 }) {
+  // Every key changes `value`, and with it all this draws: the compiler's cache would only miss.
+  "use no memo";
   const { palette } = useTheme();
+  const last = useRef<TypedAmount | null>(null);
   const [toggle, pad, mark] = useCalculator(undefined, (minor) => {
     const text = formatMinorInput(minor);
+    last.current = null;
     onChangeText(text);
     onResult?.(text);
   });
@@ -64,7 +69,10 @@ export function PriceField({
         <TextField
           {...props}
           value={value}
-          onChangeText={(typed) => onChangeText(formatPriceInput(typed))}
+          onChangeText={(typed) => {
+            last.current = typeAmount(value, typed, last.current, formatPriceInput);
+            onChangeText(last.current.text);
+          }}
           accessibilityLabel={label}
           keyboardType="decimal-pad"
           inputMode="decimal"

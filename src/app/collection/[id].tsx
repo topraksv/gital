@@ -148,7 +148,7 @@ export default function CollectionScreen() {
                 bought.length > 0 ? (
                   <RowMotion key="bought">
                     <SlideUp distance={motion.travel.bar}>
-                      <SectionHeader>{tr.wishes.bought}</SectionHeader>
+                      <SectionHeader stacked>{tr.wishes.bought}</SectionHeader>
                     </SlideUp>
                   </RowMotion>
                 ) : null,

@@ -30,8 +30,9 @@ type Accept = (name: string, bring: readonly PantryItem[] | undefined) => Promis
  *  The phone, in Expo Go, is not the link's target, so it arrives here with the link pasted. */
 export default function InviteScreen() {
   const params = useLocalSearchParams<{ token?: string; offer?: string }>();
+  // `String`: an address that names `token` twice hands over a list.
   const [linked] = useState<string | null>(
-    () => (params.token ? inviteTokenFrom(params.token) : null) ?? (Platform.OS === "web" && typeof location !== "undefined" ? inviteFromPage(location) : null),
+    () => (params.token ? inviteTokenFrom(String(params.token)) : null) ?? (Platform.OS === "web" && typeof location !== "undefined" ? inviteFromPage(location) : null),
   );
   // Held as the screen opened with it, since answering takes it out of the store.
   const [offer] = useState(() => (params.offer ? (useOffers.getState().received.find((held) => held.listId === params.offer) ?? null) : undefined));

@@ -203,14 +203,16 @@ export function ItemSheet({
       </PanelPart>
       {lists.length > 1 ? (
         <PanelPart>
-          <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+          <View style={{ marginTop: spacing.lg }}>
             <FieldLabel>{tr.items.list}</FieldLabel>
-            <ListPicker lists={lists} value={to ? to.id : listId} onChange={setDestination} />
-            {to ? (
-              <PanelPart appears>
-                <ToggleRow value={keep} onValueChange={setKeep} title={tr.items.keepHere} />
-              </PanelPart>
-            ) : null}
+            <View style={{ gap: spacing.sm }}>
+              <ListPicker lists={lists} value={to ? to.id : listId} onChange={setDestination} />
+              {to ? (
+                <PanelPart appears>
+                  <ToggleRow value={keep} onValueChange={setKeep} title={tr.items.keepHere} />
+                </PanelPart>
+              ) : null}
+            </View>
           </View>
         </PanelPart>
       ) : null}
@@ -231,7 +233,7 @@ function moveProduct(name: string, aisle: Aisle | "other") {
 function AislePicker({ name, value, onChange }: { name: string; value: Aisle | "other"; onChange: (aisle: Aisle | "other") => void }) {
   const shelves = catalogueProduct(name) ? AISLES : [...AISLES, "other" as const];
   return (
-    <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+    <View style={{ marginTop: spacing.lg }}>
       <FieldLabel>{tr.items.aisle}</FieldLabel>
       <AisleChips label={tr.items.aisle} aisles={shelves} chosen={value} onChoose={onChange} />
     </View>

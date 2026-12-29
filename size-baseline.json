@@ -1,8 +1,8 @@
 {
-  "src": 1133745,
-  "srcLines": 28890,
-  "tests": 648372,
-  "testsLines": 15108,
+  "src": 1144233,
+  "srcLines": 29070,
+  "tests": 654921,
+  "testsLines": 15237,
   "raised": [
     {
       "on": "2026-11-30",
@@ -617,6 +617,30 @@
       "tests": 648372,
       "testsLines": 15108,
       "reason": "Redesign review: the launch mark's drawing is asked for with its module, so the first paint does not wait for a request"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 1137745,
+      "srcLines": 28953,
+      "tests": 649489,
+      "testsLines": 15131,
+      "reason": "Redesign review: every tab icon moves when chosen, the chosen tab's pill fits its label, sheets and menus stay clear of the keyboard"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 1142212,
+      "srcLines": 29032,
+      "tests": 653975,
+      "testsLines": 15225,
+      "reason": "Redesign review: typed amounts keep their dots, headings and cards share one rhythm, choices fill a phone's line"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 1144233,
+      "srcLines": 29070,
+      "tests": 654921,
+      "testsLines": 15237,
+      "reason": "Redesign review: the feedback form in two columns under titles, and one gap for one role; a pasted sum's dot is the comma"
     }
   ]
 }

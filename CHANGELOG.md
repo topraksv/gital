@@ -23,10 +23,17 @@ bölümü olmayan sürüm yayımlanamaz.
 - Biten alışverişin fişi, toplamı ve hesap makinesi tek kartta, ürünlerin üstünde duruyor.
 - Ürün ve Kiler panellerinde miktar eksi ve artı düğmeleriyle değişiyor.
 - Bütün alanların adı üstünde yazıyor, alan dolunca da görünüyor.
+- Alttaki çubukta seçilen her simge kendi hareketini yapıyor. Seçili sekmenin arkasındaki yuvarlak sekmenin adına göre genişliyor.
+- E-posta alanı "@" yazınca gmail.com, hotmail.com, outlook.com ve icloud.com'u öneriyor.
 - Düğmelerin, başlıkların ve menü satırlarının yazısında kelimeler büyük harfle başlıyor ("Giriş Yap", "Geri Bildirim").
+- Geri Bildirim'de konular iki sütunda duruyor, bölüm adları başlık gibi büyük yazılıyor.
 
 ### Patch Changes
 
+- Fiyat alanına noktasıyla yazılan "1.234,56" olduğu gibi kalıyor. Önceden noktadan sonrası kuruş sayılıyor, alanda 1,23 kalıyordu.
+- Fiyat alanına yapıştırılan "45.90" 45,90 olarak okunuyor. Önceden 4.590 oluyordu.
+- Edge'de şifre alanında tek göz düğmesi var. Önceden tarayıcının kendi düğmesi de görünüyordu.
+- Tema seçimi görünümü değiştirmediğinde (açık telefonda "Sistem"den "Açık"a) telefonda ekranın üstünde soluk bir örtü kalmıyor.
 - Kiler'de bir ürünün panelini kaydetmeden kapatınca değişiklikler sessizce kaybolmuyor, önce soruluyor.
 - Davet bağlantısı hazırlanırken rol değiştirilemiyor. Önceden bağlantı, ekranda seçili görünenden başka bir rol taşıyabiliyordu.
 

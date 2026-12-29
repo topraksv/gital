@@ -89,7 +89,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "overrides": {
-    "node-forge": "1.4.4",
+    "node-forge": "1.6.0",
     "esbuild": "^0.25.12",
     "typed-rest-client": {
       "qs": "6.16.1"

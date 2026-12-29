@@ -90,7 +90,7 @@ function Greeting() {
         <Text accessibilityRole="header" aria-level={2} style={[type.heading, { color: palette.textStrong }]}>
           {tr.settings.greeting[partOfDay(now)]}
         </Text>
-        <Body muted>{tr.settings.welcome(name)}</Body>
+        <Body muted style={type.small}>{tr.settings.welcome(name)}</Body>
       </View>
     </View>
   );

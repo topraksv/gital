@@ -54,7 +54,7 @@ function ListSheet({
         onSubmitEditing={save}
         style={{ marginTop: spacing.lg }}
       />
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      <View style={{ marginTop: spacing.lg }}>
         <FieldLabel>{tr.lists.color}</FieldLabel>
         <Grid label={tr.lists.color}>
           {([null, ...LIST_COLORS] as (ListColor | null)[]).map((hue) => (
@@ -64,7 +64,7 @@ function ListSheet({
           ))}
         </Grid>
       </View>
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      <View style={{ marginTop: spacing.lg }}>
         <FieldLabel>{tr.lists.picture}</FieldLabel>
         <Grid label={tr.lists.picture}>
           {([null, ...LIST_ICONS] as (ListIcon | null)[]).map((picture) => (

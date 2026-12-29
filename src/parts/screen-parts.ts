@@ -12,11 +12,11 @@ import { tr } from "../i18n/tr";
 import type { TabMotion } from "../kit/ui/tab-bar";
 
 /** The tabs before Settings, which every app ends on. */
-export const TABS: readonly { name: string; title: string; Icon: LucideIcon; moves?: TabMotion; startsOver?: boolean }[] = [
-  { name: "index", title: tr.tabs.lists, Icon: ListChecks },
-  { name: "pantry", title: tr.tabs.pantry, Icon: Refrigerator },
-  { name: "wishes", title: tr.tabs.wishes, Icon: Heart },
-  { name: "history", title: tr.tabs.history, Icon: ReceiptTurkishLira },
+export const TABS: readonly { name: string; title: string; Icon: LucideIcon; moves: TabMotion; startsOver?: boolean }[] = [
+  { name: "index", title: tr.tabs.lists, Icon: ListChecks, moves: "slide" },
+  { name: "pantry", title: tr.tabs.pantry, Icon: Refrigerator, moves: "door" },
+  { name: "wishes", title: tr.tabs.wishes, Icon: Heart, moves: "beat" },
+  { name: "history", title: tr.tabs.history, Icon: ReceiptTurkishLira, moves: "unroll" },
 ];
 
 /** The picture under the sign-in greeting: three steps of a household's shopping, the first one lit. */

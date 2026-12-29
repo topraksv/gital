@@ -626,7 +626,7 @@ function Restock({ listId, purchases, items, onPick }: { listId: string; purchas
   if (lasted.updatedAt == null || due.length === 0) return null;
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={[type.small, { color: palette.textSecondary }]}>{tr.items.restockTitle}</Text>
+      <Text style={[type.small, { color: palette.textSecondary, paddingHorizontal: density.list.cardPadding }]}>{tr.items.restockTitle}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
         {due.map(({ key, name, quantityMilli, unit, everyDays }) => (
           <View key={key} style={{ flexDirection: "row" }}>
@@ -651,7 +651,7 @@ function Progress({ done, total }: { done: number; total: number }) {
   if (total === 0) return null;
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-      <Text accessibilityLiveRegion="polite" style={[type.small, { color: palette.textSecondary }]}>
+      <Text accessibilityLiveRegion="polite" style={[type.small, { color: palette.textSecondary, paddingHorizontal: density.list.cardPadding }]}>
         {tr.items.progress(done, total)}
       </Text>
       <ProgressBar value={done / total} />
@@ -706,5 +706,5 @@ function ItemRow({
 function BasketHeader({ spentMinor }: { spentMinor: number | null }) {
   const { palette } = useTheme();
   const figure = spentMinor == null ? null : <Figure value={formatMinor(spentMinor)} label={tr.items.basket(spentMinor)} style={{ ...type.label, color: palette.textStrong }} />;
-  return <SectionHeader trailing={figure}>{tr.items.basket(null)}</SectionHeader>;
+  return <SectionHeader stacked trailing={figure}>{tr.items.basket(null)}</SectionHeader>;
 }

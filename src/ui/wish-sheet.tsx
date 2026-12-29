@@ -117,7 +117,7 @@ export function WishSheet({
         style={{ marginTop: spacing.lg }}
       />
       <PhotoField name={wish.name} photoId={wish.photoId} thumb={wish.photo} value={photo} onChange={setPhoto} />
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      <View style={{ marginTop: spacing.lg }}>
         <FieldLabel>{tr.wishes.priority}</FieldLabel>
         <View role="radiogroup" {...radioGroupKeys()} accessibilityLabel={tr.wishes.priority} style={{ flexDirection: "row", gap: spacing.sm }}>
           {PRIORITIES.map((level) => (
@@ -144,60 +144,62 @@ export function WishSheet({
         {...submits}
         style={{ marginTop: spacing.lg }}
       />
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+      <View style={{ marginTop: spacing.lg }}>
         <FieldLabel>{tr.wishes.links}</FieldLabel>
-        {links.map((link, at) => {
-          const shop = shopOf(link.url);
-          return (
-            <Card key={link.key} style={CARD}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
-                  <Text numberOfLines={1} style={[type.small, { color: palette.textSecondary }]}>
-                    {links.length > 1 && lead?.key === link.key && lead.priceMinor != null ? tr.common.joined(tr.wishes.cheapest, link.url) : link.url}
-                  </Text>
+        <View style={{ gap: spacing.sm }}>
+          {links.map((link, at) => {
+            const shop = shopOf(link.url);
+            return (
+              <Card key={link.key} style={CARD}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
+                    <Text numberOfLines={1} style={[type.small, { color: palette.textSecondary }]}>
+                      {links.length > 1 && lead?.key === link.key && lead.priceMinor != null ? tr.common.joined(tr.wishes.cheapest, link.url) : link.url}
+                    </Text>
+                  </View>
+                  <IconButton icon={ExternalLink} label={tr.wishes.linkOpen(shop)} onPress={() => openLink(link.url)} />
+                  <IconButton icon={X} label={tr.wishes.linkRemove(shop)} onPress={() => setLinks(links.filter((other) => other.key !== link.key))} />
                 </View>
-                <IconButton icon={ExternalLink} label={tr.wishes.linkOpen(shop)} onPress={() => openLink(link.url)} />
-                <IconButton icon={X} label={tr.wishes.linkRemove(shop)} onPress={() => setLinks(links.filter((other) => other.key !== link.key))} />
-              </View>
-              <PriceField
-                value={link.price}
-                onChangeText={(price) => setLinks(links.map((other, index) => (index === at ? { ...other, price } : other)))}
-                label={tr.wishes.linkPrice(shop)}
-                named
-                examples={tr.placeholders.price}
-                error={attempted && !prices[at]!.ok ? tr.forms.priceInvalid : null}
-                {...submits}
-              />
-            </Card>
-          );
-        })}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <TextField
-            label={tr.wishes.linkAdd}
-            value={typedLink}
-            onChangeText={(typed) => {
-              setTypedLink(typed);
-              setRefused(false);
-            }}
-            onSubmitEditing={addLink}
-            blurOnSubmit={false}
-            autoCapitalize="none"
-            keyboardType="url"
-            examples={tr.placeholders.link}
-            maxLength={LINK_MAX}
-            style={{ flex: 1 }}
+                <PriceField
+                  value={link.price}
+                  onChangeText={(price) => setLinks(links.map((other, index) => (index === at ? { ...other, price } : other)))}
+                  label={tr.wishes.linkPrice(shop)}
+                  named
+                  examples={tr.placeholders.price}
+                  error={attempted && !prices[at]!.ok ? tr.forms.priceInvalid : null}
+                  {...submits}
+                />
+              </Card>
+            );
+          })}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+            <TextField
+              label={tr.wishes.linkAdd}
+              value={typedLink}
+              onChangeText={(typed) => {
+                setTypedLink(typed);
+                setRefused(false);
+              }}
+              onSubmitEditing={addLink}
+              blurOnSubmit={false}
+              autoCapitalize="none"
+              keyboardType="url"
+              examples={tr.placeholders.link}
+              maxLength={LINK_MAX}
+              style={{ flex: 1 }}
+            />
+            <IconButton icon={Plus} label={tr.wishes.linkAdd} tone="primary" onPress={addLink} />
+          </View>
+          {/* Under the row, not in the field, where it would pull the button off the field's middle. */}
+          {refused ? <FieldError text={tr.wishes.linkInvalid} /> : null}
+          <PriceSearch
+            wishId={wish.id}
+            name={name}
+            links={links.map((link, at) => ({ url: link.url, priceMinor: prices[at]!.ok ? prices[at]!.minor : null }))}
+            onAdd={(url, priceMinor) => setLinks((now) => [...now, { key: `new-${(added.current += 1)}`, url, price: formatMinorInput(priceMinor) }])}
           />
-          <IconButton icon={Plus} label={tr.wishes.linkAdd} tone="primary" onPress={addLink} />
         </View>
-        {/* Under the row, not in the field, where it would pull the button off the field's middle. */}
-        {refused ? <FieldError text={tr.wishes.linkInvalid} /> : null}
-        <PriceSearch
-          wishId={wish.id}
-          name={name}
-          links={links.map((link, at) => ({ url: link.url, priceMinor: prices[at]!.ok ? prices[at]!.minor : null }))}
-          onAdd={(url, priceMinor) => setLinks((now) => [...now, { key: `new-${(added.current += 1)}`, url, price: formatMinorInput(priceMinor) }])}
-        />
       </View>
     </FormSheet>
   );
@@ -214,25 +216,27 @@ export function WishView({ wish, onClose }: { wish: Wish; onClose: () => void })
     <ReadSheet visible detents title={wish.name} onClose={onClose}>
       {wish.note ? <Body muted>{wish.note}</Body> : null}
       {wish.links.length > 0 ? (
-        <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+        <View style={{ marginTop: spacing.lg }}>
           <FieldLabel>{tr.wishes.links}</FieldLabel>
-          {wish.links.map((link) => {
-            const shop = shopOf(link.url);
-            const price = link.priceMinor == null ? null : formatMinor(link.priceMinor);
-            return (
-              <Card key={link.id} style={{ ...CARD, flexDirection: "row", alignItems: "center" }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
-                  {price ? (
-                    <Text style={[type.small, { color: palette.textSecondary }]}>
-                      {wish.links.length > 1 && lead?.key === link.id ? tr.common.joined(tr.wishes.cheapest, price) : price}
-                    </Text>
-                  ) : null}
-                </View>
-                <IconButton icon={ExternalLink} label={tr.wishes.linkOpen(shop)} onPress={() => openLink(link.url)} />
-              </Card>
-            );
-          })}
+          <View style={{ gap: spacing.sm }}>
+            {wish.links.map((link) => {
+              const shop = shopOf(link.url);
+              const price = link.priceMinor == null ? null : formatMinor(link.priceMinor);
+              return (
+                <Card key={link.id} style={{ ...CARD, flexDirection: "row", alignItems: "center" }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.medium }]}>{shop}</Text>
+                    {price ? (
+                      <Text style={[type.small, { color: palette.textSecondary }]}>
+                        {wish.links.length > 1 && lead?.key === link.id ? tr.common.joined(tr.wishes.cheapest, price) : price}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <IconButton icon={ExternalLink} label={tr.wishes.linkOpen(shop)} onPress={() => openLink(link.url)} />
+                </Card>
+              );
+            })}
+          </View>
         </View>
       ) : null}
     </ReadSheet>

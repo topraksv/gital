@@ -226,6 +226,6 @@ export const headed = <T,>(sections: readonly Section<T>[]) =>
   sections.map(({ key, aisle, items }, at) => ({ key, items, header: aisle ? <AisleHeader aisle={aisle} first={at === 0} /> : null }));
 
 export function AisleHeader({ aisle, first }: { aisle: Aisle | "other"; first: boolean }) {
-  return <SectionHeader flush={first}>{tr.catalogue.aisles[aisle]}</SectionHeader>;
+  return <SectionHeader stacked flush={first}>{tr.catalogue.aisles[aisle]}</SectionHeader>;
 }
 

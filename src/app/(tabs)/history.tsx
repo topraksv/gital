@@ -38,14 +38,14 @@ export default function History() {
           ) : (
             <View style={{ gap: density.list.rowGap }}>
               {months.some((month) => month.spentMinor != null) ? (
-                <Card>
+                <Card style={{ marginBottom: 0 }}>
                   <TiltLight />
                   <SectionHeader flush>{tr.history.months}</SectionHeader>
                   <MonthBars months={months} />
                 </Card>
               ) : null}
               {aisles.length > 1 ? (
-                <Card>
+                <Card style={{ marginBottom: 0 }}>
                   <SectionHeader flush>{tr.history.aisles}</SectionHeader>
                   <AisleShares rows={aisles} />
                 </Card>
