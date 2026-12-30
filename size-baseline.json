@@ -1,6 +1,6 @@
 {
-  "src": 1217243,
-  "srcLines": 29719,
+  "src": 1218491,
+  "srcLines": 29750,
   "tests": 653817,
   "testsLines": 15206,
   "raised": [
@@ -737,6 +737,30 @@
       "tests": 653817,
       "testsLines": 15206,
       "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, a shorter item panel, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1218366,
+      "srcLines": 29748,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1218426,
+      "srcLines": 29749,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1218491,
+      "srcLines": 29750,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "A theme change that answers the press at once: a disc on the UI thread, and tabs behind that take the look afterwards"
     }
   ]
 }

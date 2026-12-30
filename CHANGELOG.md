@@ -24,6 +24,7 @@ bölümü olmayan sürüm yayımlanamaz.
 
 ### Patch Changes
 
+- Telefonda tema ya da renk paleti değişince ekran takılmıyor: bastığın anda daire açılıyor, sayfa altında değişip yumuşakça geliyor.
 - Açılışta sepetin örülmesi telefonda takılmadan akıyor.
 - Kiler'deki kişiler "İçinde" ve "Sahibi" diye yazıyor. "Düzenleyebilir" Kiler için bir şey anlatmıyordu.
 - Liste seçerken listenin kendi resmi adının yanında görünüyor.
