@@ -32,7 +32,7 @@ import { shareText } from "../../kit/services/share";
 import { AisleHeader, ArrivalScope, Body, Button, Card, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, SortToggle, headed } from "../../ui/components";
 import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
-import { appError, appPrompt } from "../../kit/ui/dialog";
+import { Leave, appError, appPrompt } from "../../kit/ui/dialog";
 import { selectionTap, successNotice } from "../../kit/ui/haptics";
 import { FinishedCard, type ShopSummary } from "../../ui/celebration";
 import { SortSections } from "../../kit/ui/drag-list";
@@ -268,17 +268,19 @@ export default function ListScreen() {
       ) : (
         <Missing query={lists} text={tr.lists.notFound} found={list != null} />
       )}
-      {editing ? (
-        <ItemSheet
-          key={editing.id}
-          item={editing}
-          listId={id}
-          lists={destinations}
-          onSave={(change, to) => save(editing, change, to)}
-          onDelete={() => removeItem(editing)}
-          onClose={() => setEditing(null)}
-        />
-      ) : null}
+      <Leave>
+        {editing ? (
+          <ItemSheet
+            key={editing.id}
+            item={editing}
+            listId={id}
+            lists={destinations}
+            onSave={(change, to) => save(editing, change, to)}
+            onDelete={() => removeItem(editing)}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+      </Leave>
       {finishing.question}
     </Screen>
   );
@@ -418,16 +420,19 @@ function useFinish(listId: string, open: readonly Item[], basket: readonly Item[
   }, [settled]);
   return {
     ask: () => (missed.length > 0 && lists.length > 1 ? setAsking(true) : void finish(listId)),
-    question:
-      asking && missed.length > 0 ? (
-        <CarrySheet
-          names={missed.map((item) => item.name)}
-          listId={listId}
-          lists={lists}
-          onFinish={(to) => void finish(to)}
-          onClose={() => setAsking(false)}
-        />
-      ) : null,
+    question: (
+      <Leave>
+        {asking && missed.length > 0 ? (
+          <CarrySheet
+            names={missed.map((item) => item.name)}
+            listId={listId}
+            lists={lists}
+            onFinish={(to) => void finish(to)}
+            onClose={() => setAsking(false)}
+          />
+        ) : null}
+      </Leave>
+    ),
     card: settled ? <FinishedCard key="finished" summary={finished.summary} onUndo={finished.undo} /> : null,
   };
 }
@@ -542,19 +547,21 @@ function QuickAdd({
           </Card>
         </SlideUp>
       ) : null}
-      {browsing ? (
-        <CatalogueSheet
-          items={items}
-          open={items.filter((item) => item.checkedAt == null)}
-          addSet={async (entries) => {
-            const written = await importEntries(listId, entries);
-            return written && { count: written.writes.length, undo: () => undoSave(written, listId) };
-          }}
-          onAdd={(product) => add([{ name: product.name, quantityMilli: null, unit: null }])}
-          onRemove={onRemove}
-          onClose={() => setBrowsing(false)}
-        />
-      ) : null}
+      <Leave>
+        {browsing ? (
+          <CatalogueSheet
+            items={items}
+            open={items.filter((item) => item.checkedAt == null)}
+            addSet={async (entries) => {
+              const written = await importEntries(listId, entries);
+              return written && { count: written.writes.length, undo: () => undoSave(written, listId) };
+            }}
+            onAdd={(product) => add([{ name: product.name, quantityMilli: null, unit: null }])}
+            onRemove={onRemove}
+            onClose={() => setBrowsing(false)}
+          />
+        ) : null}
+      </Leave>
       {/* Mounted while anything is typed rather than while a product is, so
           the products are read once an entry, not again after every comma. */}
       {text ? (

@@ -94,32 +94,8 @@ export const itemPanel = { quantityWidth: 84, listColumns: 3, listCellBasis: "25
  */
 export const photoPreview = { height: 220, source: 108, disc: 44, icon: 22 } as const;
 
-/**
- * The mark drawing itself (`src/ui/brand.tsx`), on the brand kit's timeline:
- * the G is traced, then its leaf opens from the stem, swinging in by `leafTurn`
- * degrees. Milliseconds from the first frame.
- */
-export const brandMark = {
-  draw: 900,
-  leafAt: 900,
-  leaf: 220,
-  leafTurn: 8,
-  /**
-   * A cold start's name under the mark (owner, 2026-10-02): it starts writing
-   * as the G is half drawn and finishes with the leaf. Its cap height is the
-   * kit's wordmark files' own, not the lockup's 1.6 scaled to the splash mark,
-   * which would make the name twice as wide as the mark it sits under.
-   */
-  wordAt: 450,
-  word: 670,
-  wordCap: 44,
-  /** A cold start's mark: the same timeline stretched to `draw`; what follows is the kit's `launchMelt`. */
-  launch: { draw: 2000 },
-  /** The kit's own inks; only the G follows the palette. */
-  weave: "#C98D4C",
-  weaveShade: "#B87C40",
-  leafInk: "#8B9583",
-} as const;
+/** How long a cold start's mark takes to draw itself; what follows is the kit's `launchMelt`. */
+export const brandMark = { launch: { draw: 1700 } } as const;
 
 /**
  * The WebView a wish's page is read in (`src/ui/page-reader.native.tsx`):

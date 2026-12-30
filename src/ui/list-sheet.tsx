@@ -11,7 +11,7 @@ import { LIST_COLORS, LIST_ICONS, type ListColor, type ListIcon, type ListLook }
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { IconButton, TextField, Tile, ToggleRow, radioChoice, rowsOf, FieldLabel } from "./components";
-import { appError, appPrompt } from "../kit/ui/dialog";
+import { Leave, appError, appPrompt } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
 import { borderWidth, circle, iconSize, iconStroke, listSheet, spacing, tileRadius, useTheme } from "./theme";
 import { Press } from "../kit/ui/press";
@@ -43,7 +43,7 @@ function ListSheet({
   const dirty = useDraftDirty(JSON.stringify({ name, color, icon, pantry }));
 
   return (
-    <FormSheet visible title={list.name} dirty={dirty} onClose={onClose} onSave={save}>
+    <FormSheet title={list.name} dirty={dirty} onClose={onClose} onSave={save}>
       <TextField
         label={tr.lists.nameLabel}
         value={name}
@@ -160,7 +160,7 @@ export function EditLook({ list, label }: { list: ComponentProps<typeof ListShee
   return (
     <>
       <IconButton icon={Pencil} label={label} onPress={() => setOpen(true)} />
-      {open ? <ListSheet list={list} onSave={save} onClose={() => setOpen(false)} /> : null}
+      <Leave>{open ? <ListSheet list={list} onSave={save} onClose={() => setOpen(false)} /> : null}</Leave>
     </>
   );
 }

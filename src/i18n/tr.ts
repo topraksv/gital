@@ -250,10 +250,10 @@ export const tr = {
     },
   },
   sets: {
-    make: "Bu Listeden Set Yap",
+    make: "Buradakilerden Set Yap",
     makeTitle: "Yeni Set",
-    makeMessage: (count: number) => `Listede alınacak ${count} ürün sete girer.`,
-    empty: "Listedeki alınacakları set olarak sakla; tek dokunuşla her listeye eklenir.",
+    makeMessage: (count: number) => `Buradaki ${count} ürün sete girer.`,
+    empty: "Buradaki ürünleri set olarak sakla; sonra tek dokunuşla eklenir.",
     add: (name: string) => `${name} setindekileri ekle`,
     added: (name: string, count: number) => `${name}: ${count} ürün eklendi`,
     delete: (name: string) => `${name} setini sil`,
@@ -327,8 +327,8 @@ export const tr = {
     /** A bar as it is read: the month, and what it cost or that nothing was priced. */
     monthSpent: (month: { start: string; spentMinor: number | null }) => `${MONTH_LONG.format(new Date(month.start))} ${month.spentMinor == null ? "fiyat yok" : formatMinor(month.spentMinor)}`,
     monthsLabel: (months: readonly { start: string; spentMinor: number | null }[]) => `Son 6 ay: ${months.map(tr.history.monthSpent).join(", ")}`,
-    aisles: "Bu Ay Reyonlar",
-    aislesLabel: (rows: readonly { name: string; spentMinor: number }[]) => `Bu ay reyonlar: ${rows.map((row) => `${row.name} ${formatMinor(row.spentMinor)}`).join(", ")}`,
+    aisles: "Bu Ayın Reyonları",
+    aislesLabel: (rows: readonly { name: string; spentMinor: number }[]) => `Bu ayın reyonları: ${rows.map((row) => `${row.name} ${formatMinor(row.spentMinor)}`).join(", ")}`,
   },
   pantry: {
     emptyTitle: "Kiler boş",
@@ -368,9 +368,7 @@ export const tr = {
   },
   settings: {
     ...shared.settings,
-    welcome: (name: string | null) => (name ? `Hoş geldin, ${name}.` : "Gital'a hoş geldin."),
-    name: "Adın",
-    nameDesc: (name: string | null) => (name ? `${name} · paylaştığın listelerde böyle görünürsün` : "Paylaştığın listelerde görünecek adın"),
+    welcome: "Gital'a hoş geldin.",
     nameMessage: "Paylaştığın listelerdeki herkes seni bu adla görür.",
     stayAwake: "Ekran açık kalsın",
     stayAwakeHint: "Gital açıkken ekran kendiliğinden kararmaz.",
@@ -554,7 +552,7 @@ export const tr = {
   /** The waiting page, one per account operation, each named. */
   operation: {
     ...shared.operation,
-    delete: { title: "Hesap siliniyor", body: "Hesabın, listelerin ve fotoğrafların kalıcı olarak kaldırılıyor" },
+    delete: { title: "Hesap siliniyor", body: "Hesabın, listelerin ve fotoğrafların kalıcı olarak kaldırılıyor." },
   },
   account: {
     ...shared.account,

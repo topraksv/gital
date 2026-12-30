@@ -77,7 +77,7 @@ export function CarrySheet({
   // A list deleted while the sheet is open is no longer a destination.
   const to = lists.some((list) => list.id === chosen) ? chosen : listId;
   return (
-    <FormSheet visible title={tr.items.carryTitle} message={tr.items.carryMessage(names)} dirty={false} saveLabel={tr.items.finish} onClose={onClose} onSave={() => onFinish(to)}>
+    <FormSheet title={tr.items.carryTitle} message={tr.items.carryMessage(names)} dirty={false} saveLabel={tr.items.finish} onClose={onClose} onSave={() => onFinish(to)}>
       <View style={{ marginTop: spacing.lg }}>
         <ListPicker lists={lists} value={to} onChange={setChosen} />
       </View>
@@ -145,7 +145,6 @@ export function ItemSheet({
 
   return (
     <FormSheet
-      visible
       title={item.name}
       dirty={dirty}
       onClose={onClose}

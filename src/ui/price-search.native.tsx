@@ -34,6 +34,7 @@ import { kv } from "../kit/services/kv";
 import { notifyNow, remindersAllowed } from "../kit/services/reminders";
 import { dropNotices } from "../parts/reminder-parts";
 import { announce, Body, Button, Card, cardEdge, IconButton, ProgressBar, Tile } from "./components";
+import { Leave } from "../kit/ui/dialog";
 import { pane } from "../kit/ui/glass";
 import { useReduceTransparency } from "../kit/ui/glass-state";
 import { interactionSurface } from "../kit/ui/interaction";
@@ -340,22 +341,24 @@ export function PriceSearch({ wishId, name, links, onAdd }: PriceSearchProps) {
           <IconButton icon={RefreshCw} label={prices.again} disabled={!request} onPress={start} />
         </View>
       )}
-      {open && search ? (
-        <PriceSheet
-          wishId={wishId}
-          search={search}
-          progress={progress}
-          status={status}
-          view={view}
-          models={models}
-          onAdd={(row) => {
-            if (!row.take) return;
-            onAdd(row.take.url, row.take.priceMinor);
-            announce(prices.added(row.shop));
-          }}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
+      <Leave>
+        {open && search ? (
+          <PriceSheet
+            wishId={wishId}
+            search={search}
+            progress={progress}
+            status={status}
+            view={view}
+            models={models}
+            onAdd={(row) => {
+              if (!row.take) return;
+              onAdd(row.take.url, row.take.priceMinor);
+              announce(prices.added(row.shop));
+            }}
+            onClose={() => setOpen(false)}
+          />
+        ) : null}
+      </Leave>
     </Card>
   );
 }
@@ -399,7 +402,7 @@ function PriceSheet({ wishId, search, progress, status, view, models, onAdd, onC
   const { request, snapshot, done, list } = search;
 
   return (
-    <ReadSheet visible detents title={prices.title} onClose={onClose}>
+    <ReadSheet detents title={prices.title} onClose={onClose}>
       <Body muted>{prices.looked(request.listing.title, progress.answered)}</Body>
       {list ? (
         <View style={{ alignItems: "flex-start", marginTop: spacing.md }}>

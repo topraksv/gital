@@ -30,7 +30,7 @@ import { AisleHeader, ArrivalScope, EmptyState, IconButton, ItemLabel, ReadFaile
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { CatalogueSheet } from "../../ui/catalogue-sheet";
 import { DateField } from "../../kit/ui/date-field";
-import { appError, appPrompt } from "../../kit/ui/dialog";
+import { Leave, appError, appPrompt } from "../../kit/ui/dialog";
 import { useDraftDirty } from "../../kit/ui/dirty-exit";
 import { SortSections } from "../../kit/ui/drag-list";
 import { pane } from "../../kit/ui/glass";
@@ -237,20 +237,22 @@ function PantryAdd({ held, plus }: { held: readonly PantryItem[]; plus: Birthpla
           <IconButton icon={Plus} label={tr.pantry.add} tone="primary" field onPress={() => void add()} />
         </View>
       </QuickAddRow>
-      {browsing ? (
-        <CatalogueSheet
-          items={held}
-          open={held.map(listed)}
-          // A tile already at home adds another: nothing here takes one back but
-          // its panel. The tile looks the same after, so the undo bar says so.
-          onAdd={(product) => void another(product.name)}
-          addSet={async (entries) => {
-            const written = await stockPantry(entries);
-            return { count: entries.length, undo: () => undoFinish(written) };
-          }}
-          onClose={() => setBrowsing(false)}
-        />
-      ) : null}
+      <Leave>
+        {browsing ? (
+          <CatalogueSheet
+            items={held}
+            open={held.map(listed)}
+            // A tile already at home adds another: nothing here takes one back but
+            // its panel. The tile looks the same after, so the undo bar says so.
+            onAdd={(product) => void another(product.name)}
+            addSet={async (entries) => {
+              const written = await stockPantry(entries);
+              return { count: entries.length, undo: () => undoFinish(written) };
+            }}
+            onClose={() => setBrowsing(false)}
+          />
+        ) : null}
+      </Leave>
       {text ? (
         <ProductSuggestions
           text={text}
@@ -392,7 +394,7 @@ function PantryCard({
             )}
           </View>
         )}
-        {open ? <PantrySheet item={item} onCount={onCount} onRemove={onRemove} onClose={() => setOpen(false)} /> : null}
+        <Leave>{open ? <PantrySheet item={item} onCount={onCount} onRemove={onRemove} onClose={() => setOpen(false)} /> : null}</Leave>
       </View>
     </RowSwipe>
   );
@@ -434,7 +436,6 @@ function PantrySheet({
   };
   return (
     <FormSheet
-      visible
       title={item.name}
       dirty={dirty}
       onClose={onClose}

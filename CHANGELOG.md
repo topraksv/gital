@@ -8,6 +8,22 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
+## 2.1.0
+
+### Minor Changes
+
+- Uygulamanın işareti yeniden çizildi: simgesi, açılışı, girişteki ve ayarlardaki hâli yeni. Rengi her palette Amber. Açılışta G harfi biçimindeki sepet örülüyor, yaprağı açılıyor.
+- Telefonda tema ya da renk paleti değişince yeni görünüm, bastığın kutudan daire gibi açılıyor.
+- Bir satırı silmek ya da işaretlemek için kaydırınca işlemin rengi satırı boydan boya geçiyor, iş ondan sonra yapılıyor. Önceden parmağını kaldırdığın anda yapılıyordu.
+- Açılan bir pencere kapanırken sönerek iniyor, arkadaki sayfa yerine yumuşakça geliyor. Önceden ikisi de bir anda değişiyordu.
+- Tanıtım turunda adımlar yana kayarak geçiyor, pencere boy değiştirmiyor.
+- Hesap Güvenliği'nde "Cihazlar" bölümü kalktı. Eşitleme kartı Ayarlar'da "Hesap ve Güvenlik" altında duruyor.
+
+### Patch Changes
+
+- Kiler'in kataloğundaki set düğmesi "Buradakilerden Set Yap" diyor. Önceden Kiler'de de "Bu Listeden" yazıyordu.
+- Expo Go'da başka bir uygulamadan geçince ya da aynı uygulamaya yeniden girince arkadaki canlı zemin görünüyor. Önceden Expo Go tamamen kapatılana kadar düz renk kalıyordu.
+
 ## 2.0.0
 
 ### Minor Changes

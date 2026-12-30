@@ -16,7 +16,7 @@ import { tr } from "../../i18n/tr";
 import { ArrivalScope, Body, Card, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile } from "../../ui/components";
 import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
-import { appError } from "../../kit/ui/dialog";
+import { Leave, appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import type { MemberRole } from "../../parts/schema";
 import { EditLook } from "../../ui/list-sheet";
@@ -160,16 +160,18 @@ export default function CollectionScreen() {
       ) : (
         <Missing query={collections} text={tr.wishes.notFound} found={collection != null} />
       )}
-      {editing ? (
-        <WishPanel
-          key={editing.id}
-          viewer={viewer}
-          wish={editing}
-          onSave={(change) => save(editing, change)}
-          onDelete={() => removeWish(editing)}
-          onClose={() => setEditing(null)}
-        />
-      ) : null}
+      <Leave>
+        {editing ? (
+          <WishPanel
+            key={editing.id}
+            viewer={viewer}
+            wish={editing}
+            onSave={(change) => save(editing, change)}
+            onDelete={() => removeWish(editing)}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+      </Leave>
     </Screen>
   );
 }

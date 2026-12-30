@@ -29,7 +29,7 @@ import { useSession } from "../kit/auth/session";
 import { useModalAccessibility } from "../kit/ui/accessibility";
 import { Body, Button, ChoiceTile, IconButton, Notice, SectionHeader, TextField, Tile } from "./components";
 import { radioGroupKeys } from "../kit/ui/keys";
-import { Actions, DialogShell, appConfirm, appError } from "../kit/ui/dialog";
+import { Actions, DialogShell, Leave, appConfirm, appError } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
 import { navigateBack } from "../kit/ui/navigation";
 import { Press } from "../kit/ui/press";
@@ -184,7 +184,7 @@ export function PeopleActions({
       ) : (
         <IconButton icon={LogOut} label={tr.sharing.leave(list.name)} tone="danger" onPress={() => void leave()} />
       )}
-      {open ? <MembersSheet list={list} userId={userId} onClose={() => setOpen(false)} /> : null}
+      <Leave>{open ? <MembersSheet list={list} userId={userId} onClose={() => setOpen(false)} /> : null}</Leave>
     </>
   );
 }
@@ -222,7 +222,7 @@ export function HouseholdActions({ userId, sorting, children }: { userId: string
         onPress={() => setOpen(true)}
       />
       {home === userId ? null : <IconButton icon={LogOut} label={tr.sharing.leaveHousehold} tone="danger" onPress={() => void leave()} />}
-      {open ? <MembersSheet list={{ id: home, name: tr.tabs.pantry }} userId={userId} household onClose={() => setOpen(false)} /> : null}
+      <Leave>{open ? <MembersSheet list={{ id: home, name: tr.tabs.pantry }} userId={userId} household onClose={() => setOpen(false)} /> : null}</Leave>
     </>
   );
 }

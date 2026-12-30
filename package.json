@@ -1,6 +1,6 @@
 {
   "name": "gital",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "main": "expo-router/entry",
   "license": "UNLICENSED",
   "private": true,
@@ -97,7 +97,7 @@
     "@expo/cli": {
       "zod": "^4.6.6"
     },
-    "minimatch@^10": "11.0.10",
+    "minimatch@^10": "11.0.25",
     "domutils": "4.1.0"
   }
 }

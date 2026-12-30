@@ -64,7 +64,7 @@ değil.
 <tr>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-wishes-dark.png"><img src="assets/screenshots/m-wishes-light.png" alt="İstekler: bir koleksiyonun ürünleri, öncelik sırasıyla" width="215"></picture></td>
 <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-history-dark.png"><img src="assets/screenshots/m-history-light.png" alt="Geçmiş: biten alışverişler, harcanan ve ayların toplamı" width="215"></picture></td>
-<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-settings-dark.png"><img src="assets/screenshots/m-settings-light.png" alt="Ayarlar: hesap, eşitleme, tema, palet ve hatırlatıcılar" width="215"></picture></td>
+<td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-settings-dark.png"><img src="assets/screenshots/m-settings-light.png" alt="Ayarlar: tema, renk paleti, alışveriş bildirimleri ve eşitleme" width="215"></picture></td>
 </tr>
 <tr>
 <td align="center"><b>İstek listesi</b><br><sub>Bir ad ya da Trendyol, Hepsiburada, Amazon bağlantısı; telefonda adı, resmi ve fiyatı kendiliğinden gelir.</sub></td>
@@ -74,11 +74,11 @@ değil.
 </table>
 
 <details>
-<summary><b>Giriş ekranı</b> — sepet uçar, alevleri oynar</summary>
+<summary><b>Giriş ekranı</b></summary>
 <br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/m-signin-dark.png">
-  <img src="assets/screenshots/m-signin-light.png" alt="Giriş: Gital'ın işareti, Yaz · Al · Hatırla şeridi ve giriş formu" width="300">
+  <img src="assets/screenshots/m-signin-light.png" alt="Giriş: Gital'ın işareti ve giriş formu" width="300">
 </picture>
 </details>
 
@@ -134,15 +134,19 @@ bir EAS Build profili (`eas.json` `production`) hazır, henüz hiç koşmadı.
 
 ## Tasarım
 
-Gital, Helix'in tasarım dilini taşır ve ona biraz daha hareket ekler.
+Gital, Helix ve Fiala ile aynı tasarım dilini taşır: aynı bileşenler, aynı
+ölçüler, aynı üç palet.
 
-- **Palet:** Amber (pişmiş toprak), Petrol (mineral mavi), Servi (taş ve koyu
-  yeşil). Ayarlar'dan anında değişir.
-- **Hareket öğededir.** İşaretlenen ürün, biten alışverişin konfetisi, giriş
-  ekranındaki sepetin alevleri; sayfa geçişi oynamaz. Hareket azaltma tercihi
-  hepsini durdurur.
-- **Tipografi:** içerik Inter, başlıklar IBM Plex Serif. Türkçe büyük harf
-  `tr-TR` kurallarıyla.
+- **İşaret:** hasır örgülü, G harfi biçiminde bir sepet. Uygulama açılırken
+  örülür, yaprağı açılır.
+- **Palet:** Amber (pişmiş toprak), Petrol (mineral mavi), Adaçayı (gri yeşil).
+  Ayarlar'dan anında değişir.
+- **Zemin yaşar.** Ekranların arkasında yavaşça hareket eden bir renk zemini var,
+  kartlar üstünde cam gibi durur. Ayarlar'dan hareketi durdurulur, saydamlığı
+  kapatılır.
+- **Hareket öğededir.** İşaretlenen ürün, biten alışveriş, alttaki çubuğun
+  simgeleri kendi hareketini yapar. Hareket azaltma tercihi hepsini durdurur.
+- **Tipografi:** cihazın kendi yazı tipi, rakamlar eşit genişlikte.
 - **Resim addan gelir.** Bir liste adına uyan çizimi kendisi seçer, bir ürün
   adına uyan simgeyi; ikisi de değiştirilebilir.
 - **Erişilebilirlik ölçülür.** Metin kontrastı iki temada da hesaplanır; her

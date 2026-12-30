@@ -27,6 +27,7 @@ for (const icon of ["check", "chevron-down", "chevron-left", "chevron-right", "c
   vi.doMock(`lucide-react-native/icons/${icon}`, () => ({ default: "Icon" }));
 }
 vi.mock("../../src/ui/components", () => ({}));
+vi.mock("../../src/kit/ui/dialog", () => ({}));
 vi.mock("../../src/kit/ui/glass", () => ({}));
 vi.mock("../../src/kit/ui/glass-state", () => ({}));
 vi.mock("../../src/kit/ui/interaction", () => ({}));

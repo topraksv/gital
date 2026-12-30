@@ -1,8 +1,8 @@
 {
-  "src": 1144228,
-  "srcLines": 29070,
-  "tests": 655150,
-  "testsLines": 15236,
+  "src": 1200372,
+  "srcLines": 29311,
+  "tests": 653850,
+  "testsLines": 15204,
   "raised": [
     {
       "on": "2026-11-30",
@@ -649,6 +649,46 @@
       "tests": 655223,
       "testsLines": 15241,
       "reason": "Redesign review: a pasted sum's dot is the comma, held for a phone that redraws late"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1177753,
+      "srcLines": 29272,
+      "tests": 653849,
+      "testsLines": 15204,
+      "reason": "the marks drawn again, a theme's circle on a phone, sheets that leave, swipes that are seen"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1177841,
+      "srcLines": 29273,
+      "tests": 653849,
+      "testsLines": 15204,
+      "reason": "the marks drawn again, a theme's circle on a phone, sheets that leave, swipes that are seen"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1199153,
+      "srcLines": 29297,
+      "tests": 653850,
+      "testsLines": 15204,
+      "reason": "The woven basket that is Gital's mark, and the settings page every app shares"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1200120,
+      "srcLines": 29312,
+      "tests": 653850,
+      "testsLines": 15204,
+      "reason": "The mark is drawn in sheets, so a phone draws only what moves"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1200372,
+      "srcLines": 29311,
+      "tests": 653850,
+      "testsLines": 15204,
+      "reason": "A sheet leaves whole even under a finger, and the launch hears the drawing end"
     }
   ]
 }
