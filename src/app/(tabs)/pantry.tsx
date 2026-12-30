@@ -268,12 +268,12 @@ function PantryAdd({ held, plus }: { held: readonly PantryItem[]; plus: Birthpla
   );
 }
 
-/** The day while it is far; how near, in colour, once it is soon or past (SPEC 12.3). */
+/** The day while it is far; how near, as a pill, once it is soon or past (SPEC 12.3). */
 function expiryPart(expiresOn: string | null, today: string) {
   if (expiresOn == null) return undefined;
   const { days, soon } = expiryOf(expiresOn, today);
   if (!soon) return { text: tr.pantry.expiresOn(expiresOn) };
-  return { text: tr.pantry.expiryLeft(days), tone: days < 0 ? ("errorText" as const) : ("warningText" as const) };
+  return { text: tr.pantry.expiryLeft(days), tone: days < 0 ? ("error" as const) : ("warning" as const) };
 }
 
 /** Finish flies the row to Listeler before it writes; − that empties it only bounces the tab,
@@ -385,7 +385,7 @@ function PantryCard({
         {choosing ? (
           <RowTick selected={selected} label={item.name} onToggle={onToggle} />
         ) : (
-          <View style={{ flexDirection: "row", paddingRight: spacing.sm }}>
+          <View style={{ flexDirection: "row", paddingRight: grip ? 0 : spacing.sm }}>
             {grip ?? (
               <>
                 {leavesSome(item) ? <IconButton icon={Minus} label={tr.pantry.less(item.name)} onPress={onLess} /> : null}

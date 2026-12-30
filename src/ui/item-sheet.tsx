@@ -1,13 +1,16 @@
 /** The item panel (`docs/UI-app.md` section 3, SPEC 4.3); the finish's not-found question (SPEC 3.15) shares its list tiles. */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronUp from "lucide-react-native/icons/chevron-up";
 import Star from "lucide-react-native/icons/star";
 import Trash from "lucide-react-native/icons/trash";
 
 import { useBought, useMovedAisles, useProducts } from "../data/hooks";
 import { setAisle, setStarred } from "../data/products";
 import { AISLES, aisleOf, catalogueProduct, type Aisle } from "../domain/catalogue";
+import type { ListLook } from "../domain/lists";
 import type { ItemSave } from "../data/items";
 import type { PhotoChange } from "../kit/data/photos";
 import { NOTE_MAX, foldName, type Quantity } from "../domain/items";
@@ -17,7 +20,7 @@ import { tr } from "../i18n/tr";
 import { PriceField, QuantityRow } from "./calculator";
 import { AisleChips } from "./catalogue-sheet";
 import { PriceLine } from "./charts";
-import { Body, Card, ChoiceTile, IconButton, TextField, ToggleRow, rowsOf, type ShownItem, FieldLabel } from "./components";
+import { Body, Button, Card, ChoiceTile, IconButton, TextField, Tile, ToggleRow, rowsOf, type ShownItem, FieldLabel } from "./components";
 import { appError } from "../kit/ui/dialog";
 import { useDraftDirty } from "../kit/ui/dirty-exit";
 import { selectionTap } from "../kit/ui/haptics";
@@ -27,7 +30,7 @@ import { PanelPart } from "../kit/ui/layout-motion";
 import { PhotoField } from "../kit/ui/photo-field";
 import { FormSheet } from "../kit/ui/sheets";
 
-type ListChoice = { id: string; name: string };
+type ListChoice = ListLook & { id: string };
 
 /** Another list the save sends the item to, and whether it stays on this one too. */
 export type ItemDestination = { list: ListChoice; keep: boolean };
@@ -46,8 +49,11 @@ function ListPicker({ lists, value, onChange }: { lists: readonly ListChoice[]; 
               selected={list.id === value}
               minHeight={controlSize.minimumTarget}
               basis={itemPanel.listCellBasis}
+              layout="row"
               onPress={() => onChange(list.id)}
-            />
+            >
+              <Tile id={list.id} name={list.name} size={itemPanel.listTile} color={list.color} icon={list.icon} />
+            </ChoiceTile>
           ))}
           {/* Empty cells keep a short last row's tiles as wide as the rest. */}
           {Array.from({ length: columns - row.length }, (_, cell) => (
@@ -161,16 +167,6 @@ export function ItemSheet({
         {...submits}
         style={{ marginTop: spacing.lg }}
       />
-      <TextField
-        label={tr.items.noteLabel}
-        value={note}
-        maxLength={NOTE_MAX}
-        onChangeText={setNote}
-        examples={tr.placeholders.itemNote}
-        {...submits}
-        style={{ marginTop: spacing.lg }}
-      />
-      <PhotoField name={item.name} photoId={item.photoId} thumb={item.photo} value={photo} onChange={setPhoto} />
       <QuantityRow name={item.name} quantity={quantity} onChange={setQuantity} />
       <Card rows style={{ marginTop: spacing.lg, marginBottom: 0 }}>
         <ToggleRow value={urgent} onValueChange={setUrgent} title={tr.items.urgent} />
@@ -196,26 +192,53 @@ export function ItemSheet({
           </PanelPart>
         ) : null}
       </Card>
-      <PanelPart>
-        <Past before={before} name={item.name} />
-        <AislePicker name={item.name} value={aisle} onChange={setShelf} />
-      </PanelPart>
-      {lists.length > 1 ? (
+      <Details item={item}>
+        <TextField
+          label={tr.items.noteLabel}
+          value={note}
+          maxLength={NOTE_MAX}
+          onChangeText={setNote}
+          examples={tr.placeholders.itemNote}
+          {...submits}
+          style={{ marginTop: spacing.lg }}
+        />
+        <PhotoField name={item.name} photoId={item.photoId} thumb={item.photo} value={photo} onChange={setPhoto} />
         <PanelPart>
-          <View style={{ marginTop: spacing.lg }}>
-            <FieldLabel>{tr.items.list}</FieldLabel>
-            <View style={{ gap: spacing.sm }}>
-              <ListPicker lists={lists} value={to ? to.id : listId} onChange={setDestination} />
-              {to ? (
-                <PanelPart appears>
-                  <ToggleRow value={keep} onValueChange={setKeep} title={tr.items.keepHere} />
-                </PanelPart>
-              ) : null}
-            </View>
-          </View>
+          <Past before={before} name={item.name} />
+          <AislePicker name={item.name} value={aisle} onChange={setShelf} />
         </PanelPart>
-      ) : null}
+        {lists.length > 1 ? (
+          <PanelPart>
+            <View style={{ marginTop: spacing.lg }}>
+              <FieldLabel>{tr.items.list}</FieldLabel>
+              <View style={{ gap: spacing.sm }}>
+                <ListPicker lists={lists} value={to ? to.id : listId} onChange={setDestination} />
+                {to ? (
+                  <PanelPart appears>
+                    <ToggleRow value={keep} onValueChange={setKeep} title={tr.items.keepHere} />
+                  </PanelPart>
+                ) : null}
+              </View>
+            </View>
+          </PanelPart>
+        ) : null}
+      </Details>
     </FormSheet>
+  );
+}
+
+/** In a shop the panel is opened for how much and "Bulunamadı": the rest waits here, open from the start when there is something in it to see. */
+function Details({ item, children }: { item: ShownItem; children: ReactNode }) {
+  const [shown, setShown] = useState((item.note ?? item.photoId) != null);
+  return (
+    <>
+      <PanelPart>
+        <View style={{ marginTop: spacing.lg }}>
+          <Button icon={shown ? ChevronUp : ChevronDown} label={tr.items.details} variant="secondary" expanded={shown} onPress={() => setShown(!shown)} />
+        </View>
+      </PanelPart>
+      {shown ? <PanelPart appears>{children}</PanelPart> : null}
+    </>
   );
 }
 

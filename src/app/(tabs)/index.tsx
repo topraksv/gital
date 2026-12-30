@@ -61,10 +61,11 @@ function SortLists({ lists, onDragging }: { lists: readonly ListSummary[]; onDra
       onReorder={(keys) => setListOrder(keys)}
       onDragging={onDragging}
       renderRow={(list, handle, position) => (
-        <Card style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: 0 }}>
+        // The grip stands at the card's edge, as on an item's row: three controls leave a small phone little for the name.
+        <Card style={{ flexDirection: "row", alignItems: "center", marginBottom: 0, paddingRight: 0 }}>
           <Tile id={list.id} name={list.name} size={listCard.tile} color={list.color} icon={list.icon} />
-          <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, flex: 1 }]}>{list.name}</Text>
-          <ReorderGrip handle={handle} label={tr.items.reorder(list.name)} position={position + 1} count={lists.length} />
+          <Text style={[type.body, { color: palette.textStrong, fontWeight: weight.semibold, flex: 1, minWidth: 0, marginLeft: spacing.md }]}>{list.name}</Text>
+          <ReorderGrip handle={handle} label={tr.items.reorder(list.name)} position={position + 1} count={lists.length} steps />
         </Card>
       )}
     />
@@ -106,8 +107,13 @@ export default function Lists() {
         answered ? (
           <>
             <SortToggle sorting={sorting} canSort={lists.data.length > 1} onChange={setSorting} />
-            <IconButton icon={LogIn} text={tr.sharing.joinShort} label={tr.sharing.join} onPress={() => router.push("/invite")} />
-            <NewListButton kind="shop" />
+            {/* Sorting is a mode with one way out, as on a list and in Kiler. */}
+            {sorting ? null : (
+              <>
+                <IconButton icon={LogIn} text={tr.sharing.joinShort} label={tr.sharing.join} onPress={() => router.push("/invite")} />
+                <NewListButton kind="shop" />
+              </>
+            )}
           </>
         ) : null,
       )}

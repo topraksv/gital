@@ -10,12 +10,13 @@ import { setMemberName } from "../data/settings";
 import { NAME_MAX } from "../kit/domain/names";
 import { tr } from "../i18n/tr";
 import { pantryToBring, syncNow } from "../sync/engine";
-import { acceptInvite, answerOffer, inviteFromPage, inviteTokenFrom, peekInvite, useOffers, type InvitePeek, type ListOffer } from "../sync/sharing";
+import { acceptInvite, answerOffer, heldInvite, inviteFromPage, inviteTokenFrom, peekInvite, useOffers, type InvitePeek, type ListOffer } from "../sync/sharing";
 import { Body, Button, Card, ChoiceTile, Notice, Screen, TextField } from "../ui/components";
 import { appError } from "../kit/ui/dialog";
 import { successNotice } from "../kit/ui/haptics";
 import { radioGroupKeys } from "../kit/ui/keys";
 import { navigateBack } from "../kit/ui/navigation";
+import { TabButton } from "../ui/selection-actions";
 import { controlSize, spacing } from "../ui/theme";
 import { showNotice } from "../kit/ui/undo";
 
@@ -62,7 +63,6 @@ export default function InviteScreen() {
  * that sync, and the screen then becomes it; until then it says it will.
  */
 function JoinedTo({ joined }: { joined: Joined }) {
-  const router = useRouter();
   const lists = useLists();
   const collections = useCollections();
   if (joined.kind === "pantry") return <Redirect href="/pantry" />;
@@ -74,16 +74,32 @@ function JoinedTo({ joined }: { joined: Joined }) {
       <Card style={CARD}>
         <Body>{tr.sharing.joinedLater}</Body>
       </Card>
-      <Button label={tr.tabs.lists} onPress={() => router.replace("/")} />
+      <TabButton tab="/" />
+    </View>
+  );
+}
+
+/** An invitation that cannot be joined: why, and the way on. */
+function Refused({ text }: { text: string }) {
+  return (
+    <View>
+      <Notice tone="error" text={text} />
+      <TabButton tab="/" />
     </View>
   );
 }
 
 /** The link the page opened with, or one pasted here, and what it is to. */
 function Invitation({ linked, onJoined }: { linked: string | null; onJoined: (joined: Joined) => void }) {
+  const router = useRouter();
   const [typed, setTyped] = useState("");
   const token = linked ?? inviteTokenFrom(typed);
-  const peek = usePeek(token);
+  const { peek, again } = usePeek(token);
+  // A link's refusal stays on this device: the server takes a link up or lets it lapse, and has no answer for one turned down (SPEC 1.4). So nothing is said to have been told.
+  const decline = async () => {
+    await heldInvite({ take: true });
+    navigateBack(router, "/");
+  };
   return (
     <View style={{ gap: spacing.lg }}>
       {linked ? null : (
@@ -99,9 +115,14 @@ function Invitation({ linked, onJoined }: { linked: string | null; onJoined: (jo
           />
         </Card>
       )}
-      {peek === null ? <Notice tone="error" text={tr.sharing.errInvite} /> : null}
-      {peek && "refused" in peek ? <Notice tone="error" text={peek.refused} /> : null}
-      {token && peek && !("refused" in peek) ? <Join invite={peek} accept={(name, bring) => acceptInvite(token, name, bring)} onJoined={onJoined} /> : null}
+      {peek === null ? <Refused text={tr.sharing.errInvite} /> : null}
+      {peek && "refused" in peek ? (
+        <View style={{ gap: spacing.lg }}>
+          <Notice tone="error" text={peek.refused} />
+          <Button label={tr.common.retry} onPress={again} />
+        </View>
+      ) : null}
+      {token && peek && !("refused" in peek) ? <Join invite={peek} accept={(name, bring) => acceptInvite(token, name, bring)} decline={decline} onJoined={onJoined} /> : null}
     </View>
   );
 }
@@ -109,7 +130,7 @@ function Invitation({ linked, onJoined }: { linked: string | null; onJoined: (jo
 /** An offer made in the app (SPEC 1.4); `null` when it was answered or withdrawn before the screen opened. */
 function Offered({ offer, onJoined }: { offer: ListOffer | null; onJoined: (joined: Joined) => void }) {
   const router = useRouter();
-  if (!offer) return <Notice tone="error" text={tr.sharing.errInvite} />;
+  if (!offer) return <Refused text={tr.sharing.errInvite} />;
 
   const decline = async () => {
     const answer = await answerOffer(offer.listId, false, "");
@@ -129,9 +150,10 @@ function Offered({ offer, onJoined }: { offer: ListOffer | null; onJoined: (join
   );
 }
 
-/** What `token` is to, asked once per token; `undefined` while it is being asked. */
-function usePeek(token: string | null): Peeked | undefined {
+/** What `token` is to, asked once per token and `again` when the asking failed; `undefined` while it is being asked. */
+function usePeek(token: string | null): { peek: Peeked | undefined; again: () => void } {
   const [peeked, setPeeked] = useState<{ token: string; answer: Peeked } | null>(null);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (!token) return;
     let current = true;
@@ -142,19 +164,28 @@ function usePeek(token: string | null): Peeked | undefined {
     return () => {
       current = false;
     };
-  }, [token]);
+  }, [token, asked]);
+  const again = () => {
+    setPeeked(null);
+    setAsked(asked + 1);
+  };
   // An answer about another token, while the next is being asked, is no answer.
-  return peeked?.token === token ? peeked.answer : undefined;
+  return { peek: peeked?.token === token ? peeked.answer : undefined, again };
 }
 
-/** `decline` is an offer's: one press waits on the other, so a join and a refusal never cross. */
-function Join({ invite, accept, decline, onJoined }: { invite: InvitePeek; accept: Accept; decline?: () => Promise<void>; onJoined: (joined: Joined) => void }) {
+/** The refusals that are no answer from the server. */
+const LOST = new Set<string>([tr.sync.errNetwork, tr.sharing.errGeneric]);
+
+/** One press waits on the other, so a join and a refusal never cross. */
+function Join({ invite, accept, decline, onJoined }: { invite: InvitePeek; accept: Accept; decline: () => Promise<void>; onJoined: (joined: Joined) => void }) {
   const userId = useSession((s) => s.userId) ?? "";
   const own = usePantry();
   const known = useMemberName();
   const [named, setNamed] = useState("");
   const [bring, setBring] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<"join" | "decline" | null>(null);
+  // The answer to a join was lost: the server may hold it, so there is nothing left here to decline.
+  const [unsure, setUnsure] = useState(false);
   const name = known ?? named.trim();
   const choosing = invite.kind === "pantry" && own.data.length > 0;
 
@@ -173,7 +204,10 @@ function Join({ invite, accept, decline, onJoined }: { invite: InvitePeek; accep
     const counted = invite.kind !== "pantry" ? undefined : bring ? await pantryToBring(userId) : [];
     if (counted === null) return void appError(tr.sharing.errGeneric);
     const answer = await accept(name, counted);
-    if ("refused" in answer) return void appError(answer.refused);
+    if ("refused" in answer) {
+      if (LOST.has(answer.refused)) setUnsure(true);
+      return void appError(answer.refused);
+    }
     successNotice();
     await syncNow(userId).catch(() => false);
     onJoined({ id: answer.listId, kind: invite.kind });
@@ -213,9 +247,11 @@ function Join({ invite, accept, decline, onJoined }: { invite: InvitePeek; accep
           disabled={own.updatedAt == null || busy !== null || name === "" || (choosing && bring == null)}
           onPress={() => void hold("join", join)}
         />
-        {decline ? (
+        {unsure ? (
+          <Body muted>{tr.sharing.joinUnsure}</Body>
+        ) : (
           <Button label={tr.sharing.decline} variant="ghost" loading={busy === "decline"} disabled={busy !== null} onPress={() => void hold("decline", decline)} />
-        ) : null}
+        )}
       </View>
     </>
   );

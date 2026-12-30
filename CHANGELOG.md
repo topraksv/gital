@@ -8,6 +8,28 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 `scripts/release-notes.mjs` bir bölümü etiketinin GitHub sürüm notuna çevirir;
 bölümü olmayan sürüm yayımlanamaz.
 
+## 2.2.0
+
+### Minor Changes
+
+- Uygulamanın işareti canlı: yaprağı hafifçe sallanıyor, dokununca ve eşitleme bitince karşılık veriyor. "Canlı zemin" kapalıyken duruyor.
+- Silinen ya da seninle paylaşımı biten bir liste, koleksiyon ya da alışveriş bunu kendi sayfasında söylüyor. Önceden seni sessizce başka bir sayfaya atıyordu.
+- Bağlantıyla gelen daveti "Reddet" ile kapatabiliyorsun. Geçersiz bir davetin altında "Listeler" düğmesi var.
+- Geçmişten listeye eklediğin ürünü "Geri Al" ile çıkarabiliyorsun, hangi listeye eklendiği de yazıyor.
+- Acil, bulunamadı, öncelikli, yeni ve tarihi yaklaşan ürünler renkli birer etiketle gösteriliyor.
+- Ürün paneli kısaldı: ad, miktar, acil ve bulunamadı önde, not, fotoğraf, reyon ve liste "Ayrıntılar" altında. Notu ya da fotoğrafı olan ürün açık geliyor.
+- Listelerini sıralarken yukarı ve aşağı düğmeleri var.
+- Ayarlar'daki "Bekleyen Kayıtlar" satırı kaç kayıt olduğunu söylüyor.
+- Kaydeden ve gönderen büyük düğmeler iş sürerken halkaya dönüşüyor, bitince yeniden açılıyor.
+
+### Patch Changes
+
+- Açılışta sepetin örülmesi telefonda takılmadan akıyor.
+- Kiler'deki kişiler "İçinde" ve "Sahibi" diye yazıyor. "Düzenleyebilir" Kiler için bir şey anlatmıyordu.
+- Liste seçerken listenin kendi resmi adının yanında görünüyor.
+- Yeşillik artık yeşil yaprak resmini kullanıyor.
+- Dar ekranda hızlı ekleme satırının artı düğmesi kesilmiyor.
+
 ## 2.1.0
 
 ### Minor Changes

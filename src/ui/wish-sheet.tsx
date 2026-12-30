@@ -188,7 +188,7 @@ export function WishSheet({
               maxLength={LINK_MAX}
               style={{ flex: 1 }}
             />
-            <IconButton icon={Plus} label={tr.wishes.linkAdd} tone="primary" onPress={addLink} />
+            <IconButton icon={Plus} label={tr.wishes.linkAdd} tone="primary" field="float" onPress={addLink} />
           </View>
           {/* Under the row, not in the field, where it would pull the button off the field's middle. */}
           {refused ? <FieldError text={tr.wishes.linkInvalid} /> : null}

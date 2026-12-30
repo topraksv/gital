@@ -31,7 +31,6 @@ import { Body, Button, ChoiceTile, IconButton, Notice, SectionHeader, TextField,
 import { radioGroupKeys } from "../kit/ui/keys";
 import { Actions, DialogShell, Leave, appConfirm, appError } from "../kit/ui/dialog";
 import { selectionTap } from "../kit/ui/haptics";
-import { navigateBack } from "../kit/ui/navigation";
 import { Press } from "../kit/ui/press";
 import { interactionSurface } from "../kit/ui/interaction";
 import { controlSize, iconSize, iconStroke, itemRow, radius, spacing, type, useTheme } from "./theme";
@@ -133,17 +132,6 @@ export function useShoppingNotices(shoppers: ReturnType<typeof useShoppingNow>):
   }, [shoppers, userId]);
 }
 
-async function confirmLeave(title: string, message: string, listId: string, userId: string, left: string, after?: () => void): Promise<void> {
-  if (!(await appConfirm(title, message, tr.sharing.leaveConfirm))) return;
-  try {
-    await leaveList(listId, userId);
-    showNotice(left);
-    after?.();
-  } catch {
-    void appError(tr.errors.saveFailed);
-  }
-}
-
 /**
  * A shared record's header actions. The server forgets a leaver at once; the device lets go at the next sync.
  */
@@ -151,30 +139,29 @@ export function PeopleActions({
   list,
   userId,
   role,
-  back,
+  header,
   deleteLabel,
   onDelete,
+  onLeave,
   children,
 }: {
   list: { id: string; name: string };
   userId: string;
   role: MemberRole;
-  back: "/" | "/wishes";
+  header: "list" | "collection";
   deleteLabel: string;
   onDelete: () => void;
+  onLeave: () => Promise<void>;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const viewport = useWindowDimensions();
   const [open, setOpen] = useState(false);
-  const leave = () =>
-    confirmLeave(tr.sharing.leaveTitle, tr.sharing.leaveMessage(list.name), list.id, userId, tr.sharing.left(list.name), () => navigateBack(router, back));
   return (
     <>
       {/* The owner's sheet is where an invitation is made, so its mark says so, in a word where the header has room; anyone else's only lists the people. */}
       <IconButton
         icon={role === "owner" ? UserPlus : Users}
-        text={role === "owner" && inviteWordFits(viewport, back === "/" ? "list" : "collection") ? tr.sharing.invite : undefined}
+        text={role === "owner" && inviteWordFits(viewport, header) ? tr.sharing.invite : undefined}
         label={role === "owner" ? tr.sharing.inviteOpen(list.name) : tr.sharing.open(list.name)}
         onPress={() => setOpen(true)}
       />
@@ -182,7 +169,7 @@ export function PeopleActions({
       {role === "owner" ? (
         <IconButton icon={Trash} label={deleteLabel} tone="danger" onPress={onDelete} />
       ) : (
-        <IconButton icon={LogOut} label={tr.sharing.leave(list.name)} tone="danger" onPress={() => void leave()} />
+        <IconButton icon={LogOut} label={tr.sharing.leave(list.name)} tone="danger" onPress={() => void onLeave()} />
       )}
       <Leave>{open ? <MembersSheet list={list} userId={userId} onClose={() => setOpen(false)} /> : null}</Leave>
     </>
@@ -210,7 +197,10 @@ export function HouseholdActions({ userId, sorting, children }: { userId: string
   // The word waits for the read: until then a member's Kiler would wear the owner's.
   const word = home === userId && held.updatedAt != null && inviteWordFits(viewport, "household");
   const [open, setOpen] = useState(false);
-  const leave = () => confirmLeave(tr.sharing.leaveHousehold, tr.sharing.leaveHouseholdMessage, home, userId, tr.sharing.leftHousehold);
+  const leave = async () => {
+    if (!(await appConfirm(tr.sharing.leaveHousehold, tr.sharing.leaveHouseholdMessage, tr.sharing.leaveConfirm))) return;
+    await leaveList(home, userId).then(() => showNotice(tr.sharing.leftHousehold), () => appError(tr.errors.saveFailed));
+  };
   if (sorting) return children;
   return (
     <>
@@ -247,7 +237,7 @@ function MembersSheet({ list, userId, household = false, onClose }: { list: { id
             member={member}
             me={member.userId === userId}
             manage={owner && member.role !== "owner"}
-            roles={!household}
+            household={household}
             onOpen={member.userId === userId ? undefined : () => openPerson(member)}
           />
         ))}
@@ -261,7 +251,7 @@ function MembersSheet({ list, userId, household = false, onClose }: { list: { id
 }
 
 /** `onOpen` is the person's access to what this person owns (SPEC 1.4), for anyone but oneself. */
-function MemberRow({ member, me, manage, roles, onOpen }: { member: Member; me: boolean; manage: boolean; roles: boolean; onOpen?: () => void }) {
+function MemberRow({ member, me, manage, household, onOpen }: { member: Member; me: boolean; manage: boolean; household: boolean; onOpen?: () => void }) {
   const { palette } = useTheme();
   const name = member.name || tr.sharing.unnamed;
   const act = (work: () => Promise<void>) => () =>
@@ -277,7 +267,8 @@ function MemberRow({ member, me, manage, roles, onOpen }: { member: Member; me: 
         <Text numberOfLines={1} style={[type.body, { color: palette.textStrong }]}>
           {me ? tr.sharing.you(name) : name}
         </Text>
-        <Text style={[type.small, { color: palette.textSecondary }]}>{tr.sharing.roles[member.role]}</Text>
+        {/* A household has one role beside its owner's, so being in is all there is to say. */}
+        <Text style={[type.small, { color: palette.textSecondary }]}>{household && member.role !== "owner" ? tr.sharing.member : tr.sharing.roles[member.role]}</Text>
       </View>
     </>
   );
@@ -299,13 +290,13 @@ function MemberRow({ member, me, manage, roles, onOpen }: { member: Member; me: 
       )}
       {manage ? (
         <>
-          {roles ? (
+          {household ? null : (
             <IconButton
               icon={viewer ? Pencil : Eye}
               label={viewer ? tr.sharing.makeEditor(name) : tr.sharing.makeViewer(name)}
               onPress={act(() => setMemberRole(member.id, viewer ? "editor" : "viewer"))}
             />
-          ) : null}
+          )}
           <IconButton icon={UserMinus} label={tr.sharing.remove(name)} tone="danger" onPress={() => void remove()} />
         </>
       ) : null}

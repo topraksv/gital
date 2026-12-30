@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, ScrollView, StyleSheet, Text, View, type TextInputInstance, type ViewInstance } from "react-native";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import Check from "lucide-react-native/icons/check";
 import CheckCheck from "lucide-react-native/icons/check-check";
 import ClipboardPaste from "lucide-react-native/icons/clipboard-paste";
@@ -29,7 +29,7 @@ import { tr } from "../../i18n/tr";
 import { lookUpBarcode, type ScannedProduct } from "../../services/barcode";
 import { canScan, launchScanner, onScanned } from "../../kit/services/barcode-scan";
 import { shareText } from "../../kit/services/share";
-import { AisleHeader, ArrivalScope, Body, Button, Card, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, SortToggle, headed } from "../../ui/components";
+import { AisleHeader, ArrivalScope, Body, Button, Card, EmptyState, IconButton, ItemLabel, itemDetail, ProgressBar, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, announce, SortToggle, headed } from "../../ui/components";
 import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { Leave, appError, appPrompt } from "../../kit/ui/dialog";
@@ -46,7 +46,7 @@ import { bornHere, type Birthplace } from "../../kit/ui/row-birth";
 import { RowSwipe } from "../../kit/ui/row-swipe";
 import { useValueFlash } from "../../ui/figure-motion";
 import { density, motion, spacing, type, useTheme } from "../../ui/theme";
-import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
+import { RecordGone, deleteWithUndo, selectionHeader, useLeaving } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { showNotice, showUndo } from "../../kit/ui/undo";
 import { ProductSuggestions } from "../../ui/suggestions";
@@ -62,9 +62,9 @@ export default function ListScreen() {
   const { members, userId, role, viewer } = useShare(id);
   const queries = [lists, items, purchases, members, products];
   useSeenOnLeave(id, userId, items.data, members.data);
-  // The list this screen is deleting, held so its title stays while the screen
-  // animates away, and so nothing on it can be pressed a second time.
-  const { leaving, remove } = useLeaveDeleted<ListSummary>("/");
+  // The list this screen is deleting or leaving, held so its title stays while the
+  // screen animates away, and so nothing on it can be pressed a second time.
+  const { leaving, remove, leave } = useLeaving<ListSummary>("/");
   const [editing, setEditing] = useState<Item | null>(null);
   const [sorting, setSorting] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -78,8 +78,8 @@ export default function ListScreen() {
   const destinations = lists.data.filter((candidate) => !candidate.viewer || candidate.id === id);
   const finishing = useFinish(id, open, basket, destinations);
 
-  // A link to a list that is not here — deleted elsewhere, or never existed.
-  if (lists.updatedAt != null && !list) return <Redirect href="/" />;
+  // Deleted elsewhere, no longer shared, or never here.
+  if (!list) return <RecordGone query={lists} text={tr.lists.notFound} tab="/" />;
 
   const sections = listSections(open, moved);
 
@@ -182,7 +182,7 @@ export default function ListScreen() {
       {...selectionHeader(
         selection,
         (chosen) => void removeItems(chosen),
-        list?.name,
+        list.name,
         <ListActions
           list={leaving ? undefined : list}
           roleKnown={members.updatedAt != null}
@@ -196,6 +196,7 @@ export default function ListScreen() {
           onPaste={paste}
           onShare={share}
           onRemove={remove}
+          onLeave={leave}
         />,
       )}
       width="workspace"
@@ -203,7 +204,7 @@ export default function ListScreen() {
     >
       {queries.some((query) => query.status === "error") ? (
         <ReadFailed queries={queries} />
-      ) : list && queries.every((query) => query.updatedAt != null) ? (
+      ) : queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
           <ListNotice listId={list.id} viewer={viewer} />
           <EditorsOnly viewer={viewer}>
@@ -265,9 +266,7 @@ export default function ListScreen() {
             </>
           )}
         </ArrivalScope>
-      ) : (
-        <Missing query={lists} text={tr.lists.notFound} found={list != null} />
-      )}
+      ) : null}
       <Leave>
         {editing ? (
           <ItemSheet
@@ -300,6 +299,7 @@ function ListActions({
   onPaste,
   onShare,
   onRemove,
+  onLeave,
 }: {
   list: ListSummary | undefined;
   roleKnown: boolean;
@@ -313,6 +313,7 @@ function ListActions({
   onPaste: (list: ListSummary) => void;
   onShare: (list: ListSummary) => void;
   onRemove: (list: ListSummary) => void;
+  onLeave: (list: ListSummary, userId: string) => Promise<void>;
 }) {
   if (!list || !roleKnown) return null;
   // Sorting is a mode with one way out; the rest of the controls come back with it.
@@ -325,7 +326,7 @@ function ListActions({
         <IconButton icon={ClipboardPaste} label={tr.items.paste(list.name)} onPress={() => onPaste(list)} />
       </EditorsOnly>
       <IconButton icon={Share} label={tr.lists.share(list.name)} disabled={!canShare} onPress={() => onShare(list)} />
-      <PeopleActions list={list} userId={userId} role={role} back="/" deleteLabel={tr.lists.delete(list.name)} onDelete={() => onRemove(list)}>
+      <PeopleActions list={list} userId={userId} role={role} header="list" deleteLabel={tr.lists.delete(list.name)} onDelete={() => onRemove(list)} onLeave={() => onLeave(list, userId)}>
         <EditorsOnly viewer={viewer}>
           <EditLook list={list} label={tr.lists.edit(list.name)} />
         </EditorsOnly>

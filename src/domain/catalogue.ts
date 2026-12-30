@@ -45,7 +45,7 @@ const SHELVES: Record<Aisle, readonly (readonly [name: string, picture: ProductP
     ["Avokado", "avocado"], ["Limon", "lemon"], ["Maydanoz", "herb"], ["Dereotu", "herb"], ["Nane", "herb"], ["Fesleğen", "herb"], ["Tere", "herb"],
     ["Semizotu", "herb"], ["Pırasa", "herb"], ["Kereviz", "herb"], ["Turp", "carrot"], ["Pancar", "sweet-potato"], ["Tatlı patates", "sweet-potato"],
     ["Zencefil", "ginger"], ["Enginar", "leafy-green"], ["Salata", "salad"], ["Cherry domates", "tomato"],
-    ["Biber", "hot-pepper"], ["Kırmızı biber", "bell-pepper"], ["Soğan", "onion"], ["Sebze", "broccoli"], ["Yeşillik", "herb"], ["Misket limonu", "lemon"], ["Mor lahana", "leafy-green"], ["Kuşkonmaz", "herb"], ["Bal kabağı", "sweet-potato"], ["Börülce", "pea-pod"], ["Fasulye", "pea-pod"],
+    ["Biber", "hot-pepper"], ["Kırmızı biber", "bell-pepper"], ["Soğan", "onion"], ["Sebze", "broccoli"], ["Yeşillik", "leafy-green"], ["Misket limonu", "lemon"], ["Mor lahana", "leafy-green"], ["Kuşkonmaz", "herb"], ["Bal kabağı", "sweet-potato"], ["Börülce", "pea-pod"], ["Fasulye", "pea-pod"],
   ],
   fruit: [
     ["Elma", "red-apple"], ["Yeşil elma", "green-apple"], ["Armut", "pear"], ["Portakal", "tangerine"], ["Mandalina", "tangerine"],

@@ -1,7 +1,7 @@
 {
-  "src": 1200372,
-  "srcLines": 29311,
-  "tests": 653961,
+  "src": 1217243,
+  "srcLines": 29719,
+  "tests": 653817,
   "testsLines": 15206,
   "raised": [
     {
@@ -697,6 +697,46 @@
       "tests": 653961,
       "testsLines": 15206,
       "reason": "The sign-in's test holds a tie and a date that is no date"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1215723,
+      "srcLines": 29691,
+      "tests": 653961,
+      "testsLines": 15206,
+      "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1215940,
+      "srcLines": 29693,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, a shorter item panel, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1216070,
+      "srcLines": 29700,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, a shorter item panel, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1216841,
+      "srcLines": 29714,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, a shorter item panel, marks that wait and answer"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 1217243,
+      "srcLines": 29719,
+      "tests": 653817,
+      "testsLines": 15206,
+      "reason": "Gone pages, an invite declined, an item added back with undo, state pills, sort steps, a shorter item panel, marks that wait and answer"
     }
   ]
 }

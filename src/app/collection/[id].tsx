@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Text, View, type TextInputInstance, type ViewInstance } from "react-native";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import ArrowUpDown from "lucide-react-native/icons/arrow-up-down";
 import Check from "lucide-react-native/icons/check";
 import Gift from "lucide-react-native/icons/gift";
@@ -13,7 +13,7 @@ import { addWish, deleteWishes, restoreWish, saveWish, toggleWishBought, type Co
 import { LINK_MAX, WISH_ORDERS, leadOf, shopOf, sortWishes, type Wish, type WishOrder } from "../../domain/wishes";
 import { formatMinor } from "../../domain/money";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, Body, Card, EmptyState, IconButton, Missing, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile } from "../../ui/components";
+import { ArrivalScope, Body, Card, EmptyState, IconButton, ReadFailed, Screen, SectionHeader, SlideUp, QuickAddRow, Tile, detailLine, type DetailPart } from "../../ui/components";
 import { Figure } from "../../kit/ui/figure";
 import { RowOpen, RowTick } from "../../kit/ui/record-row";
 import { Leave, appError } from "../../kit/ui/dialog";
@@ -27,7 +27,7 @@ import { RowSwipe } from "../../kit/ui/row-swipe";
 import { readLinkPages, readUnreadPages, useReadingWish } from "../../ui/page-reader";
 import { density, itemRow, motion, offset, spacing, type, useTheme, weight } from "../../ui/theme";
 import { WishSuggestions } from "../../ui/suggestions";
-import { deleteWithUndo, selectionHeader, useLeaveDeleted } from "../../ui/selection-actions";
+import { RecordGone, deleteWithUndo, selectionHeader, useLeaving } from "../../ui/selection-actions";
 import { useSelection } from "../../kit/ui/selection";
 import { WishSheet, WishView } from "../../ui/wish-sheet";
 
@@ -39,7 +39,7 @@ export default function CollectionScreen() {
   // A collection is shared as a list is (SPEC 7.8).
   const { members, userId, role, viewer } = useShare(id);
   const queries = [collections, wishes, members];
-  const { leaving, remove } = useLeaveDeleted<Collection>("/wishes");
+  const { leaving, remove, leave } = useLeaving<Collection>("/wishes");
   const [editing, setEditing] = useState<Wish | null>(null);
   // How the open wishes are ordered, for this visit: a price order is a question asked now.
   const [order, setOrder] = useState<WishOrder>("wanted");
@@ -53,7 +53,7 @@ export default function CollectionScreen() {
     if (reads) readUnreadPages(wishes.data);
   }, [reads, wishes.data]);
 
-  if (collections.updatedAt != null && !collection) return <Redirect href="/wishes" />;
+  if (!collection) return <RecordGone query={collections} text={tr.wishes.notFound} tab="/wishes" />;
 
   const open = shown.filter((wish) => wish.boughtAt == null);
   const bought = shown.filter((wish) => wish.boughtAt != null);
@@ -116,7 +116,7 @@ export default function CollectionScreen() {
       {...selectionHeader(
         selection,
         (chosen) => void removeWishes(chosen),
-        collection?.name,
+        collection.name,
         <CollectionActions
           collection={leaving ? undefined : collection}
           roleKnown={members.updatedAt != null}
@@ -127,13 +127,14 @@ export default function CollectionScreen() {
           canOrder={open.length >= 2}
           onOrder={setOrder}
           onRemove={remove}
+          onLeave={leave}
         />,
       )}
       width="workspace"
     >
       {queries.some((query) => query.status === "error") ? (
         <ReadFailed queries={queries} />
-      ) : collection && queries.every((query) => query.updatedAt != null) ? (
+      ) : queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
           <EditorsOnly viewer={viewer} fallback={<Card style={{ marginBottom: spacing.lg }}><Body muted>{tr.sharing.viewOnly}</Body></Card>}>
             <AddWish listId={collection.id} open={open} plus={plus} />
@@ -157,9 +158,7 @@ export default function CollectionScreen() {
             </View>
           )}
         </ArrivalScope>
-      ) : (
-        <Missing query={collections} text={tr.wishes.notFound} found={collection != null} />
-      )}
+      ) : null}
       <Leave>
         {editing ? (
           <WishPanel
@@ -192,6 +191,7 @@ function CollectionActions({
   canOrder,
   onOrder,
   onRemove,
+  onLeave,
 }: {
   collection: Collection | undefined;
   roleKnown: boolean;
@@ -202,6 +202,7 @@ function CollectionActions({
   canOrder: boolean;
   onOrder: (order: WishOrder) => void;
   onRemove: (collection: Collection) => void;
+  onLeave: (collection: Collection, userId: string) => Promise<void>;
 }) {
   if (!collection || !roleKnown) return null;
   return (
@@ -214,7 +215,7 @@ function CollectionActions({
           onPress={() => onOrder(WISH_ORDERS[(WISH_ORDERS.indexOf(order) + 1) % WISH_ORDERS.length]!)}
         />
       ) : null}
-      <PeopleActions list={collection} userId={userId} role={role} back="/wishes" deleteLabel={tr.wishes.delete(collection.name)} onDelete={() => onRemove(collection)}>
+      <PeopleActions list={collection} userId={userId} role={role} header="collection" deleteLabel={tr.wishes.delete(collection.name)} onDelete={() => onRemove(collection)} onLeave={() => onLeave(collection, userId)}>
         <EditorsOnly viewer={viewer}>
           <EditLook list={collection} label={tr.wishes.edit(collection.name)} />
         </EditorsOnly>
@@ -282,10 +283,10 @@ function AddWish({ listId, open, plus }: { listId: string; open: readonly { name
 }
 
 /** What a wish's row says under its name: wanted most, where it is cheapest and for how much, or the guess. */
-function detailOf(wish: Wish): { text: string; wanted?: boolean }[] {
+function detailOf(wish: Wish): DetailPart[] {
   const lead = leadOf(wish.links);
-  const parts: { text: string; wanted?: boolean }[] = [];
-  if (wish.priority === 2) parts.push({ text: tr.wishes.wanted, wanted: true });
+  const parts: DetailPart[] = [];
+  if (wish.priority === 2) parts.push({ text: tr.wishes.wanted, tone: "warning" });
   if (lead) parts.push({ text: shopOf(lead.url) });
   if (lead?.priceMinor != null) parts.push({ text: formatMinor(lead.priceMinor) });
   else if (wish.estimateMinor != null) parts.push({ text: tr.wishes.estimated(wish.estimateMinor) });
@@ -326,16 +327,7 @@ function WishRow({
           >
             {wish.name}
           </Text>
-          {parts.length > 0 ? (
-            <Text style={[type.small, { color: palette.textSecondary }]}>
-              {parts.map((part, at) => (
-                <Text key={at} style={part.wanted ? { fontWeight: weight.semibold, color: palette.warningText } : null}>
-                  {at > 0 ? tr.common.separator : null}
-                  {part.text}
-                </Text>
-              ))}
-            </Text>
-          ) : null}
+          {detailLine(parts, palette)}
         </View>
       </RowOpen>
       <RowTick

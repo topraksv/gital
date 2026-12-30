@@ -1,6 +1,6 @@
 /** The primitives every screen is built from: screens, cards, fields, rows, tiles, buttons and notices. */
 
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Animated, Easing, Image, Platform, Text, View } from "react-native";
 import ArrowUpDown from "lucide-react-native/icons/arrow-up-down";
 import Check from "lucide-react-native/icons/check";
@@ -11,11 +11,11 @@ import type { ListColor, ListIcon } from "../domain/lists";
 import { formatMinor } from "../domain/money";
 import { tr } from "../i18n/tr";
 import { initialOf, tileTone } from "../kit/domain/names";
-import { IconButton, ScopePainted, SectionHeader } from "../kit/ui/components";
+import { IconButton, ScopePainted, SectionHeader, StatusPill, type Status } from "../kit/ui/components";
 import { useReducedMotion } from "../kit/ui/motion";
 import { LIST_PICTURES } from "./list-look";
 import { PRODUCT_IMAGES } from "./product-pictures";
-import { circle, illustrationShare, itemRow, LIST_HUES, motion, offset, strike, tileRadius, type, useTheme, weight } from "./theme";
+import { circle, illustrationShare, itemRow, LIST_HUES, motion, offset, type Palette, spacing, strike, tileRadius, type, useTheme, weight } from "./theme";
 
 export * from "../kit/ui/components";
 
@@ -79,7 +79,8 @@ export function Tile({ id, name, size, color, icon, picture, photo, round = fals
   );
 }
 
-type DetailPart = { text: string; tone?: "errorText" | "warningText" | "accentText" };
+/** A part of a row's second line; one with a `tone` is a state, drawn as a pill. */
+export type DetailPart = { text: string; tone?: Status["tone"] };
 
 /**
  * `extra` is a part only one screen draws, after the quantity: a pantry row's
@@ -97,15 +98,14 @@ export type ShownItem = ItemChange & {
 
 /**
  * An item's second line: whether it is urgent while it is still to buy, and
- * whether it was not found, which a ticked item never is, each in its own
- * colour; then what was bought in its place, what was paid, its quantity and
- * its note.
+ * whether it was not found, which a ticked item never is; then what was bought
+ * in its place, what was paid, its quantity and its note.
  */
 function detailOf(item: ShownItem): DetailPart[] {
   const parts: DetailPart[] = [
-    { text: item.fresh ? tr.sharing.fresh : "", tone: "accentText" },
-    { text: item.urgent && item.checkedAt == null ? tr.items.urgent : "", tone: "errorText" },
-    { text: item.notFound ? tr.items.notFound : "", tone: "warningText" },
+    { text: item.fresh ? tr.sharing.fresh : "", tone: "primary" },
+    { text: item.urgent && item.checkedAt == null ? tr.items.urgent : "", tone: "error" },
+    { text: item.notFound ? tr.items.notFound : "", tone: "warning" },
     { text: item.boughtInstead ? tr.items.instead(item.boughtInstead) : "" },
     { text: item.priceMinor == null ? "" : formatMinor(item.priceMinor) },
     // A count never parts from its noun (`docs/UI-app.md` section 3).
@@ -125,6 +125,26 @@ export function itemDetail(item: ShownItem): string {
 }
 
 /**
+ * What a row says under its name: the states as pills, then the words, which
+ * drop under the pills where the two do not fit side by side. A function and
+ * not a component, so a long list's rows gain no hook by it.
+ */
+export function detailLine(parts: readonly DetailPart[], palette: Palette): ReactNode {
+  const states = parts.filter((part) => part.tone);
+  const words = parts.filter((part) => !part.tone).map((part) => part.text).join(tr.common.separator);
+  const line = [type.small, { color: palette.textSecondary }];
+  if (states.length === 0) return words ? <Text style={line}>{words}</Text> : null;
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: offset.tight }}>
+      {states.map(({ text, tone }) => (
+        <StatusPill key={text} tone={tone!} label={text} />
+      ))}
+      {words ? <Text style={[line, { flexShrink: 1 }]}>{words}</Text> : null}
+    </View>
+  );
+}
+
+/**
  * An item's tile, name, and a line under it (`docs/UI-app.md` section 3), as every
  * row that shows an item draws them; `struck` is the basket's line through a
  * ticked one. The tile's tone is the product's, not the row's: history keeps
@@ -133,22 +153,12 @@ export function itemDetail(item: ShownItem): string {
  */
 export function ItemLabel({ item, struck = false }: { item: ShownItem; struck?: boolean }) {
   const { palette } = useTheme();
-  const parts = detailOf(item);
   return (
     <>
       <Tile id={foldName(item.name)} name={item.name} picture={pictureOf(item.name)} photo={item.photo} size={itemRow.tile} />
       <View style={{ flex: 1, minWidth: 0, gap: offset.tight }}>
         <ItemName name={item.name} struck={struck} checkedAt={item.checkedAt} />
-        {parts.length > 0 ? (
-          <Text style={[type.small, { color: palette.textSecondary }]}>
-            {parts.map((part, at) => (
-              <Fragment key={at}>
-                {at > 0 ? tr.common.separator : null}
-                {part.tone ? <Text style={{ fontWeight: weight.semibold, color: palette[part.tone] }}>{part.text}</Text> : part.text}
-              </Fragment>
-            ))}
-          </Text>
-        ) : null}
+        {detailLine(detailOf(item), palette)}
       </View>
     </>
   );

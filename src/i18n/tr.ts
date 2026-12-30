@@ -3,6 +3,7 @@
 import { formatQuantity, type Unit } from "../domain/items";
 import { formatMinor } from "../domain/money";
 import { dateTimeLabel, shared } from "../kit/i18n/shared";
+import { screens } from "../kit/i18n/shared-screens";
 
 const DATE = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long" });
 
@@ -23,6 +24,9 @@ function dateLabel(iso: string): string {
 function basketProgress(done: number, total: number): string {
   return done === total ? "Hepsi sepette" : `${done}/${total} sepette`;
 }
+
+/** Said on the page of a record that is there no more. */
+const gone = (what: string) => `Bu ${what} artık yok ya da paylaşımdan çıkarıldın.`;
 
 export const tr = {
   /** The browser tab, the search result and a shared link's headline: what Gital is for, not its name alone. */
@@ -94,7 +98,7 @@ export const tr = {
     history: "Geçmiş",
   },
   lists: {
-    notFound: "Bu liste artık yok ya da paylaşımdan çıkarıldın.",
+    notFound: gone("liste"),
     create: "Yeni Liste",
     createMessage: "Listeye bir ad ver. Sonra değiştirebilirsin.",
     createConfirm: "Oluştur",
@@ -154,6 +158,7 @@ export const tr = {
     nameLabel: "Ürünün adı",
     quantity: "Miktar",
     noteLabel: "Not",
+    details: "Ayrıntılar",
     urgent: "Acil",
     favourite: "Favori",
     aisle: "Reyon",
@@ -207,7 +212,7 @@ export const tr = {
     stocked: (count: number) => `${count}\u00a0ürün kilere gitti`,
   },
   photos: {
-    ...shared.photos,
+    ...screens.photos,
     denied: "Kamera izni verilmedi. Telefonun ayarlarından Gital'a kamera izni verebilirsin.",
     refused: "Bu fotoğraf buluta yüklenemedi: depolama alanın dolu olabilir. Yalnız bu cihazda duruyor; başka cihazların ve paylaştığın kişiler göremez.",
   },
@@ -259,7 +264,7 @@ export const tr = {
     delete: (name: string) => `${name} setini sil`,
   },
   wishes: {
-    notFound: "Bu koleksiyon artık yok.",
+    notFound: gone("koleksiyon"),
     orders: { wanted: "Öncelik", cheapest: "En Ucuz", dearest: "En Pahalı" },
     orderLabel: (order: string) => `Sıralama: ${order}. Değiştirmek için dokun`,
     create: "Yeni Koleksiyon",
@@ -306,7 +311,7 @@ export const tr = {
     searchStoresHint: "Bu bilgisayardaki gital uygun fiyat eklentisinde açılır.",
   },
   history: {
-    notFound: "Bu alışveriş artık yok.",
+    notFound: gone("alışveriş"),
     receipt: "Fiş",
     receiptOf: (list: string) => `${list} alışverişinin fişi`,
     enlargeReceipt: "Fişi büyüt",
@@ -322,6 +327,7 @@ export const tr = {
     totalHint: "Fişteki tutarı yaz. Boş bırakırsan girilen fiyatların toplamı kalır.",
     addBack: (name: string) => `${name} ürününü listeye geri ekle`,
     addedBack: (name: string) => `${name} listeye eklendi`,
+    addedTo: (name: string, list: string) => `${name}, ${list} listesine eklendi`,
     months: "Son 6 Ay",
     month: (start: string) => MONTH.format(new Date(start)),
     /** A bar as it is read: the month, and what it cost or that nothing was priced. */
@@ -448,7 +454,7 @@ export const tr = {
     signUpNotice: "Hesap oluşturduğunda e-postan ve listelerin cihazından çıkıp bulut sunucusunda tutulmaya başlar. Nereye ve neden olduğu Aydınlatma Metni'nde yazıyor.",
   },
   feedback: {
-    ...shared.feedback,
+    ...screens.feedback,
     categoryHint: {
       visual: "Bozuk görünüm, kayan hizalama, üst üste binen ya da kesilen yazı.",
       functional: "Basınca tepki vermeyen bir kontrol, açılmayan bir ekran.",
@@ -463,6 +469,8 @@ export const tr = {
     ...shared.sharing,
     errNotOwner: "Liste henüz sunucuya ulaşmadı. İnternete bağlanınca tekrar dene.",
     errInvite: "Bu davet geçersiz: kullanılmış, süresi dolmuş ya da liste silinmiş olabilir.",
+    /** Under a join whose answer never came: the server may have taken it. */
+    joinUnsure: "Katılmış olabilirsin, liste o zaman eşitlenince görünür.",
     errOtherHousehold: "Başka bir evin kilerindesin. Önce o evden ayrıl.",
     errHasHousehold: "Kilerinde başkaları var. Başka bir eve katılmak için önce onları çıkar.",
     errUpdate: "Bu davet için Gital'ın yeni sürümü gerekiyor. Uygulamayı güncelleyip tekrar dene.",
@@ -551,11 +559,11 @@ export const tr = {
   },
   /** The waiting page, one per account operation, each named. */
   operation: {
-    ...shared.operation,
+    ...screens.operation,
     delete: { title: "Hesap siliniyor", body: "Hesabın, listelerin ve fotoğrafların kalıcı olarak kaldırılıyor." },
   },
   account: {
-    ...shared.account,
+    ...screens.account,
     signOutDescription: "Bu cihazdaki oturum kapanır; hesabın ve buluttaki listelerin korunur.",
     freezeSignatureDescription: "Hesabın geçici olarak askıya alınır; listelerin korunur ve tekrar girişte yeniden açılır.",
     deleteBody: "Hesabın, bütün listelerin, geçmişin, isteklerin ve fotoğrafların hem bu cihazdan hem sunucudan kalıcı olarak silinir. Bu geri alınamaz.",
@@ -563,7 +571,7 @@ export const tr = {
     freezeBody: "Listelerin, geçmişin ve isteklerin silinmez. Bu cihazdan çıkış yapılır; diğer cihazlarında hesap, şifrenle yeniden açılana kadar kilitli kalır. Yeniden giriş yapınca hesabın açılır.",
   },
   dataReset: {
-    ...shared.dataReset,
+    ...screens.dataReset,
     scope: {
       lists: "Listeler",
       history: "Geçmiş",

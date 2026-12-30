@@ -1,21 +1,24 @@
 import { useState } from "react";
-import { AccessibilityInfo, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import Plus from "lucide-react-native/icons/plus";
 
 import { useShopItems, useShops } from "../../data/hooks";
-import { addEntries, type Item } from "../../data/items";
+import { importEntries, undoSave, type Item } from "../../data/items";
 import { rowPeople } from "../../data/members";
 import { setShopReceipt, setShopTotal, type Shop } from "../../data/shops";
+import { bareEntry } from "../../domain/items";
 import { formatMinor, formatMinorInput, readPrice } from "../../domain/money";
 import { tr } from "../../i18n/tr";
-import { ArrivalScope, Card, CheckMark, IconButton, ItemLabel, Missing, ReadFailed, Screen, SlideUp, type ShownItem } from "../../ui/components";
+import { ArrivalScope, Card, CheckMark, IconButton, ItemLabel, ReadFailed, Screen, SlideUp, type ShownItem } from "../../ui/components";
 import { PriceField } from "../../ui/calculator";
 import { Figure } from "../../kit/ui/figure";
 import { PhotoField } from "../../kit/ui/photo-field";
 import { appError } from "../../kit/ui/dialog";
 import { selectionTap } from "../../kit/ui/haptics";
 import { useShare } from "../../ui/members-sheet";
+import { RecordGone } from "../../ui/selection-actions";
+import { showNotice, showUndo } from "../../kit/ui/undo";
 import { controlSize, density, motion, offset, spacing, type, useTheme, weight } from "../../ui/theme";
 
 /** What one finished shop bought (SPEC 3.5), each item one tap from its list again. */
@@ -34,26 +37,29 @@ export default function ShopScreen() {
   const boughtBy = (item: Item): ShownItem => ({ ...item, people: tr.sharing.by(null, rowPeople(item, members.data, userId).checked) || null });
 
   // Undone, or its list deleted, since the link was made.
-  if (shops.updatedAt != null && !shop) return <Redirect href="/history" />;
+  if (!shop) return <RecordGone query={shops} text={tr.history.notFound} tab="/history" />;
 
-  const addBack = async (listId: string, item: Item) => {
+  const mark = (id: string, on: boolean) => setAdded((current) => new Set(on ? [...current, id] : [...current].filter((each) => each !== id)));
+  const addBack = async (item: Item) => {
     try {
-      await addEntries(listId, [item]);
+      const written = await importEntries(shop.listId, [bareEntry(item)]);
       selectionTap();
-      setAdded((current) => new Set(current).add(item.id));
-      // Said aloud: the button that had focus is gone, and a live region
-      // mounted with its text is not announced.
-      AccessibilityInfo.announceForAccessibility(tr.history.addedBack(item.name));
+      mark(item.id, true);
+      if (!written) return showNotice(tr.items.alreadyListed([item.name]));
+      showUndo(tr.history.addedTo(item.name, shop.listName), async () => {
+        await undoSave(written, shop.listId);
+        mark(item.id, false);
+      });
     } catch {
       void appError(tr.errors.saveFailed);
     }
   };
 
   return (
-    <Screen back="/history" title={shop?.listName} width="workspace">
+    <Screen back="/history" title={shop.listName} width="workspace">
       {queries.some((query) => query.status === "error") ? (
         <ReadFailed queries={queries} />
-      ) : shop && queries.every((query) => query.updatedAt != null) ? (
+      ) : queries.every((query) => query.updatedAt != null) ? (
         <ArrivalScope>
           <Text style={[type.small, { color: palette.textSecondary, marginBottom: spacing.md, paddingHorizontal: density.list.cardPadding }]}>
             {tr.history.summary(shop.finishedAt, shop.bought)}
@@ -62,14 +68,12 @@ export default function ShopScreen() {
           <View style={{ gap: density.list.rowGap }}>
             {items.data.map((item) => (
               <SlideUp key={item.id} distance={motion.travel.bar}>
-                <BoughtRow item={boughtBy(item)} added={added.has(item.id)} onAddBack={viewer ? null : () => addBack(shop.listId, item)} />
+                <BoughtRow item={boughtBy(item)} added={added.has(item.id)} onAddBack={viewer ? null : () => addBack(item)} />
               </SlideUp>
             ))}
           </View>
         </ArrivalScope>
-      ) : (
-        <Missing query={shops} text={tr.history.notFound} found={shop != null} />
-      )}
+      ) : null}
     </Screen>
   );
 }

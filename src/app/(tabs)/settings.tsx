@@ -15,6 +15,7 @@ import { setStayAwakeAllowed, stayAwakeAvailable, useStayAwakeAllowed } from "..
 import { Body, ChoiceTile, ToggleRow, rowsOf } from "../../ui/components";
 import { appError } from "../../kit/ui/dialog";
 import { SettingsPage } from "../../kit/ui/settings-page";
+import { useWaitingRecords } from "../../kit/ui/waiting-records";
 import { Chips } from "../../kit/ui/tiles";
 import { controlSize, spacing } from "../../ui/theme";
 import { radioGroupKeys } from "../../kit/ui/keys";
@@ -33,6 +34,7 @@ export default function SettingsScreen() {
           {remindersAvailable ? <Reminders /> : null}
         </>
       }
+      waiting={useWaitingRecords()}
       signOut={{ onPress: () => void leaveAccount(), description: tr.account.signOutDescription }}
       footer={tr.settings.footer}
     />
